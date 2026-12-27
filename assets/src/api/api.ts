@@ -49,6 +49,7 @@ import {
   CreateFileService,
   CreateViewerSessionService,
   DeleteFileService,
+  DeleteReport,
   DeleteUploadSessionService,
   DirectLink,
   FileResponse,
@@ -66,6 +67,8 @@ import {
   PatchViewSyncService,
   PinFileService,
   RenameFileService,
+  RestoreFileService,
+  RestoreReport,
   Share,
   ShareCreateService,
   UnlockFileService,
@@ -337,7 +340,7 @@ export function getUserCapacity(): ThunkResponse<Capacity> {
   };
 }
 
-export function sendDeleteFiles(req: DeleteFileService): ThunkResponse {
+export function sendDeleteFiles(req: DeleteFileService, accountId?: string): ThunkResponse<DeleteReport | undefined> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -348,7 +351,8 @@ export function sendDeleteFiles(req: DeleteFileService): ThunkResponse {
         },
         {
           ...defaultOpts,
-          skipBatchError: req.uris.length == 1,
+          accountId,
+          skipBatchError: !req.report && req.uris.length === 1,
         },
       ),
     );
@@ -459,7 +463,7 @@ export function sendMoveFile(req: MoveFileService): ThunkResponse<void> {
   };
 }
 
-export function sendRestoreFile(req: DeleteFileService): ThunkResponse<void> {
+export function sendRestoreFile(req: RestoreFileService, accountId?: string): ThunkResponse<RestoreReport | undefined> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -470,7 +474,8 @@ export function sendRestoreFile(req: DeleteFileService): ThunkResponse<void> {
         },
         {
           ...defaultOpts,
-          skipBatchError: req.uris.length == 1,
+          accountId,
+          skipBatchError: !req.report && req.uris.length === 1,
         },
       ),
     );

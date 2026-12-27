@@ -245,8 +245,29 @@ export interface FileThumbResponse {
 
 export interface DeleteFileService {
   uris: string[];
+  file_ids?: string[];
+  report?: boolean;
   unlink?: boolean;
   skip_soft_delete?: boolean;
+}
+
+export interface TrashedItem {
+  id: string;
+  path: string;
+}
+
+export interface DeleteReport {
+  trashed: TrashedItem[];
+}
+
+export interface RestoreFileService {
+  uris: string[];
+  dst?: string;
+  report?: boolean;
+}
+
+export interface RestoreReport {
+  restored: string[];
 }
 
 export interface LockApplication {

@@ -17,6 +17,9 @@ export interface requestOpts {
   skipLockConflict?: boolean;
   withHost?: boolean;
   acceptBatchPartialSuccess?: boolean;
+  // Personal changes must not continue under a replacement login, including
+  // automatic retries after a lock conflict.
+  accountId?: string;
 }
 
 export const defaultOpts: requestOpts = {
@@ -193,7 +196,9 @@ export function send<T = any>(
   opts: requestOpts = defaultOpts,
 ): ThunkResponse<T> {
   return async (dispatch, _getState) => {
+    const sameAccount = () => !opts.accountId || SessionManager.currentLoginOrNull()?.user.id === opts.accountId;
     try {
+      if (!sameAccount()) throw new Error("Session changed");
       let axiosConf: AxiosRequestConfig = {
         ...config,
         headers: {
@@ -209,7 +214,9 @@ export function send<T = any>(
         }
       }
 
+      if (!sameAccount()) throw new Error("Session changed");
       const resp = await instance.request<Response<T>>(axiosConf);
+      if (!sameAccount()) throw new Error("Session changed");
 
       if (resp.data.code !== undefined && resp.data.code !== Code.Success) {
         switch (resp.data.code) {
@@ -228,6 +235,7 @@ export function send<T = any>(
       }
       return resp.data.data;
     } catch (e) {
+      if (!sameAccount()) throw e;
       let partialSuccessResponse: any = undefined;
       if (e instanceof Error) {
         // Handle lock conflict error
@@ -238,6 +246,7 @@ export function send<T = any>(
           } catch (e) {
             rejected = true;
           }
+          if (!sameAccount()) throw e;
           if (!rejected) {
             return await dispatch(send(url, config, opts));
           }
