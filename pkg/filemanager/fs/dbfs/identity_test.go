@@ -317,3 +317,62 @@ func TestIdentitySharedEditorUsesExistingPermissionsAndOwnerQuota(t *testing.T) 
 		})
 	}
 }
+
+func TestIdentityCreateOnlyConflictsAndChargesOneConcurrentWinner(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+	request := func(uri *fs.URI) *fs.UploadRequest {
+		req := f.request(uri, "")
+		req.Props.EntityType = nil // manager.Update with fs.WithNoEntityType
+		req.Mode = fs.ModeNone
+		return req
+	}
+	for _, uri := range []*fs.URI{f.uri, newMyUri().Join(f.original.Name)} {
+		_, err := f.PrepareUpload(ctx, request(uri))
+		require.ErrorIs(t, err, fs.ErrFileExisted)
+	}
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+
+	type outcome struct {
+		session *fs.UploadSession
+		err     error
+	}
+	start := make(chan struct{})
+	done := make(chan outcome, 2)
+	for range 2 {
+		writer := f.session(t, f.user)
+		writer.storagePolicyClient = f.storagePolicyClient
+		go func() {
+			req := request(newMyUri().Join("save-as.txt"))
+			<-start
+			session, err := writer.PrepareUpload(ctx, req)
+			if err == nil {
+				_, err = writer.CompleteUpload(ctx, session)
+			}
+			done <- outcome{session, err}
+		}()
+	}
+	close(start)
+	var winners []*fs.UploadSession
+	for range 2 {
+		res := <-done
+		if res.err == nil {
+			winners = append(winners, res.session)
+		} else {
+			require.Nil(t, res.session, res.err)
+			require.Contains(t, []int{serializer.CodeObjectExist, serializer.CodeLockConflict}, serializer.Err(ctx, res.err).Code)
+		}
+	}
+	require.Len(t, winners, 1)
+	require.True(t, winners[0].NewFileCreated)
+	row := f.db.File.Query().Where(file.Name("save-as.txt")).OnlyX(ctx)
+	require.Equal(t, winners[0].FileID, row.ID)
+	require.Equal(t, winners[0].EntityID, row.PrimaryEntity)
+	require.Equal(t, 1, row.QueryEntities().CountX(ctx))
+	require.Equal(t, 3, f.db.Entity.Query().CountX(ctx))
+	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+	for _, prior := range []*ent.File{f.original, f.replacement} {
+		require.Equal(t, f.current.ID, f.db.File.GetX(ctx, prior.ID).PrimaryEntity)
+		require.Equal(t, 2, prior.QueryEntities().CountX(ctx))
+	}
+}
