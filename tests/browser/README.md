@@ -44,6 +44,10 @@ UI_CASES=translation-upgrade npm run test:flows
 UI_BINARY=../../cloudreve npm run test:pages
 ```
 
+### 首次加载与 Service Worker
+
+使用生产构建的应用运行 `npm run test:delivery`。脚本先在禁用 Service Worker 的两个新桌面会话和一个新手机会话中访问文件区，记录脚本数量、传输字节和解码字节。再创建单独会话安装 Service Worker，刷新后从分享内连续两次打开文本编辑器，检查缓存只包含同源静态资源。结果保存在 `delivery.json`，缓存字节按读取到的响应正文计算，与首屏传输量分别统计。其他浏览器测试仍然禁用 Service Worker，以便独立验证应用逻辑。
+
 ## 检查内容
 
 - 页面巡检覆盖简体中文桌面和手机界面，以及英文平板界面。检查空白页、异常跳转、未翻译文案、脚本异常、HTTP 错误、横向溢出和控件截断。页面包含个人文件、回收站、分享、任务、连接、个人设置、用户资料、登录注册及管理控制台。

@@ -146,11 +146,11 @@ export async function withFixture(run, { identityProvider } = {}) {
       ),
       anonymousSettings: {},
     });
-    const open = async (width, height, accounts = [], locale = "zh-CN") => {
+    const open = async (width, height, accounts = [], locale = "zh-CN", { allowWorker = false } = {}) => {
       const context = await browser.newContext({
         viewport: { width, height },
         locale,
-        serviceWorkers: "block",
+        serviceWorkers: allowWorker ? "allow" : "block",
         ignoreHTTPSErrors: !!identityProvider,
         isMobile: width <= 500,
         hasTouch: width <= 500,
