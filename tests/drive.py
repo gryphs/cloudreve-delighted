@@ -1,8 +1,10 @@
 """User journeys run against each disposable deployment in smoke.py."""
 
+import json
 import secrets
+from datetime import datetime
 from urllib.parse import quote, unquote, urlencode, urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 WORKSPACE = "/file/workspace"
@@ -362,3 +364,89 @@ def verify_reviews(owner, reader, guest):
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert len(queue()) == 2
     print("Owner review queue groups threads, follows activity and respects privacy, renames and trash.")
+
+
+def verify_search(owner, reader, guest):
+    root = HOME + "Search"
+    owner.create(root)
+    cases = {"budget.txt": 13, "statement.txt": 6, "budget.png": 4, "BUDGET2.TXT": 1}
+    for name, size in cases.items():
+        owner.upload(root + "/" + name, b"x" * size)
+
+    def matches(query, target=root, client=owner):
+        uri = target + "?" + query
+        rows = list(pages(client, "/file", "files", uri=uri, page_size=2))
+        assert len({r["id"] for r in rows}) == len(rows)
+        return {r["name"] for r in rows}
+
+    budget = {"budget.txt", "BUDGET2.TXT"}
+    documents = "category=document&name=budget&case_folding"
+    assert matches(documents) == budget
+    assert matches("category=document&name=budget&name=2&case_folding") == {"BUDGET2.TXT"}
+    assert matches("category=document&name=budget&name=statement&case_folding&use_or") == budget | {"statement.txt"}
+    assert matches("category=document&type=folder") == set()
+    assert matches("size_gte=7") == {"budget.txt"}
+    assert matches("size_gte=6&size_lte=6") == {"statement.txt"}
+    assert matches("size_lte=4") == {"budget.png", "BUDGET2.TXT"}
+    assert matches(documents + "&size_gte=3") == {"budget.txt"}
+    assert matches("category=document&updated_lte=1") == set()
+
+    sample = root + "/budget.txt"
+    created = owner.info(sample)["created_at"]
+    second = int(datetime.fromisoformat(created.replace("Z", "+00:00")).timestamp())
+    bounds = urlencode({"created_gte": second, "created_lte": second, "name": "budget.txt"})
+    assert matches(bounds) == {"budget.txt"}
+    patch = {"key": "dav:review", "value": "checked"}
+    owner.call("/file/metadata", {"uris": [sample], "patches": [patch]}, "PATCH")
+    tag = urlencode({"exact_meta_dav:review": "checked"})
+    assert matches(documents + "&" + tag) == {"budget.txt"}
+    assert matches(urlencode({"meta_dav:review": "check"})) == {"budget.txt"}
+    owner.call("/file/metadata", {"uris": [sample], "patches": [{**patch, "remove": True}]}, "PATCH")
+    assert not matches(tag)
+
+    folder = root + "/private"
+    owner.create(folder)
+    owner.upload(folder + "/budget-later.txt")
+    owner.call("/file/controls", {"uri": folder, "access": {reader.id: 0}}, "PATCH")
+    key = owner.share(root, access={reader.id: 1})
+    assert matches(documents) == budget | {"budget-later.txt"}
+    assert matches(documents, "cloudreve://" + key + "@share/", reader) == budget
+    single = owner.share(sample, access={reader.id: 1})
+    assert matches(documents, "cloudreve://" + single + "@share/", reader) == {"budget.txt"}
+    assert not matches("name=statement", "cloudreve://" + single + "@share/", reader)
+
+    # Deployments with streamed searches also serve the browser's JSON client.
+    shared = "cloudreve://" + key + "@share/?" + documents
+    address = reader.base + "/file?" + urlencode({"uri": shared, "page_size": 30})
+    owner.settings(use_sse_for_search="1")
+    try:
+        for mime in ("text/event-stream", "application/json"):
+            headers = {"Accept": mime, "Authorization": "Bearer " + reader.token}
+            with urlopen(Request(address, headers=headers), timeout=15) as result:
+                assert result.headers.get_content_type() == mime, (mime, result.headers.get_content_type())
+                if mime == "application/json":
+                    rows = json.load(result)["data"]["files"]
+                else:
+                    events = result.read().decode().splitlines()
+                    assert "event: list" in events
+                    rows = [r for i, line in enumerate(events) if line == "event: file"
+                            for r in json.loads(events[i + 1].removeprefix("data:"))]
+                assert {r["name"] for r in rows} == budget and len(rows) == len(budget)
+    finally:
+        owner.settings(use_sse_for_search="0")
+
+    for name in ("item%_one.txt", "item-Xone.txt"):
+        owner.upload(root + "/" + quote(name), b"literal")
+    for term in ("item%_", "*%_one.txt"):
+        assert matches(urlencode({"name": term})) == {"item%_one.txt"}
+    owner.call("/file", {"uris": [folder]}, "DELETE")
+    assert matches(documents) == budget
+    # Trash entries are renamed internally. Only their original names are meaningful here.
+    original = "Quote #1 + 100% 空白.txt"
+    source = root + "/" + quote(original)
+    owner.upload(source, b"trash copy")
+    original_id = owner.info(source)["id"]
+    owner.call("/file", {"uris": [source]}, "DELETE")
+    trash_query = "cloudreve://trash/?" + urlencode({"category": "document", "name": "100% 空白"})
+    assert [r["id"] for r in pages(owner, "/file", "files", uri=trash_query)] == [original_id]
+    print("Combined search, one-sided size limits, literal characters and shared subtree privacy passed.")

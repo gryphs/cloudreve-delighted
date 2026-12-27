@@ -23,6 +23,7 @@ from drive import (
     verify_inbox,
     verify_request_log,
     verify_reviews,
+    verify_search,
     verify_workspace,
     verify_workspace_restart,
 )
@@ -570,6 +571,7 @@ def verify(base):
     verify_inbox(admin, member, guest)
     verify_discussions(admin, member, guest)
     verify_reviews(admin, member, guest)
+    verify_search(admin, member, guest)
     return admin, member, path
 
 
