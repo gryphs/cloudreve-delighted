@@ -372,6 +372,7 @@ export enum EntityType {
 
 export interface VersionControlService {
   uri: string;
+  file_id?: string;
   version: string;
 }
 

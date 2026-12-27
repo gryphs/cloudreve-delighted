@@ -2,8 +2,8 @@ import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileResponse, FileType, ListResponse, NavigatorCapability, ViewerType } from "../../api/explorer.ts";
 import Boolset from "../../util/boolset";
-import fileManager, { clearSessionCache } from "../fileManagerSlice.ts";
-import globalState, { setSidebar } from "../globalStateSlice.ts";
+import fileManager, { clearSessionCache, setPrimaryVersion } from "../fileManagerSlice.ts";
+import globalState, { closeVersionControlDialog, setSidebar } from "../globalStateSlice.ts";
 import type { AppDispatch } from "../store.ts";
 import {
   loadChild,
@@ -349,9 +349,24 @@ describe("workspace navigation", () => {
     await load();
     expect(getState().globalState.versionControlDialogOpen).toBe(true);
     expect(getState().globalState.versionControlDialogFile).toEqual(renamed);
+    dispatch(closeVersionControlDialog());
+    expect(getState().globalState.versionControlDialogFile).toBeUndefined();
     expect(mocks.sidebar).not.toHaveBeenCalled();
     expect(mocks.open).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("updates the selected version size without changing a same-path replacement in another list", async () => {
+    const { dispatch, load, getState } = setup();
+    dispatch(navigateFromWorkspace(file, "locate"));
+    await load();
+    const replacement = { ...file, id: "replacement" };
+    mocks.list.mockReturnValueOnce(() => Promise.resolve({ ...listing, files: [replacement] }));
+    await load(1);
+    dispatch(setPrimaryVersion({ file, version: "older", size: 37 }));
+    expect(getState().fileManager[0].selected[file.path]).toMatchObject({ primary_entity: "older", size: 37 });
+    expect(getState().fileManager[0].list?.files[0]).toMatchObject({ primary_entity: "older", size: 37 });
+    expect(getState().fileManager[1].list?.files[0]).toEqual(replacement);
   });
 
   it("does not display a discussion after a lookup failure, loss of permission or an account change", async () => {

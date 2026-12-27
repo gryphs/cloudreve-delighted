@@ -59,6 +59,7 @@ import {
   setFileDeleteModal,
   setFileDeleteModalLoading,
   setFileList,
+  setPrimaryVersion,
   setRenameFileModalError,
   setRenameFileModalLoading,
   setSelected,
@@ -1010,29 +1011,21 @@ export function openSidebar(index: number, file: FileResponse, tab?: SidebarTab)
   };
 }
 
-export function setFileVersion(index: number, file: FileResponse, version: string): AppThunk<Promise<void>> {
+export function setFileVersion(file: FileResponse, version: string, size: number): AppThunk<Promise<void>> {
   return async (dispatch, _getState) => {
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    if (!accountId || !file.owned) return;
     await dispatch(
       setCurrentVersion({
         uri: file.path,
+        file_id: file.id,
         version: version,
       }),
     );
 
-    dispatch(
-      fileUpdated({
-        index,
-        value: [
-          {
-            file: {
-              ...file,
-              primary_entity: version,
-            },
-            oldPath: file.path,
-          },
-        ],
-      }),
-    );
+    if (SessionManager.currentLoginOrNull()?.user.id === accountId) {
+      dispatch(setPrimaryVersion({ file, version, size }));
+    }
   };
 }
 

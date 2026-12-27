@@ -11,6 +11,7 @@ import {
   closeDesktopMountSetupDialog,
   closeMusicPlayer,
   closeSidebar,
+  closeVersionControlDialog,
   setDarkMode,
   setDrawerWidth,
   setPolicyOptionCache,
@@ -47,6 +48,7 @@ export function setTargetSession(session: LoginResponse): AppThunk {
     // TODO: clear fm cache
     dispatch(setPolicyOptionCache());
     dispatch(closeSidebar());
+    dispatch(closeVersionControlDialog());
     dispatch(setSearchPopup(false));
     dispatch(clearSessionCache({ index: 0, value: undefined }));
     refreshTimeZone();
