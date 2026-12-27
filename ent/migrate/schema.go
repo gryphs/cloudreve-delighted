@@ -219,6 +219,16 @@ var (
 				Unique:  false,
 				Columns: []*schema.Column{FilesColumns[9], FilesColumns[3], FilesColumns[5]},
 			},
+			{
+				Name:    "file_file_children_type_id",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[9], FilesColumns[3], FilesColumns[0]},
+			},
+			{
+				Name:    "file_owner_id_type_size_id",
+				Unique:  false,
+				Columns: []*schema.Column{FilesColumns[11], FilesColumns[3], FilesColumns[5], FilesColumns[0]},
+			},
 		},
 	}
 	// FileCommentsColumns holds the columns for the "file_comments" table.
