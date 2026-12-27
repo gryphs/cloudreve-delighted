@@ -3,7 +3,6 @@ package inventory
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent"
@@ -16,97 +15,11 @@ import (
 	"github.com/samber/lo"
 )
 
-const (
-	metadataExactMatchPrefix = "!exact:"
-)
-
-func (f *fileClient) searchQuery(q *ent.FileQuery, args *SearchFileParameters, parents []*ent.File, ownerId int) *ent.FileQuery {
-	if len(parents) == 1 && parents[0] == nil {
-		q = q.Where(file.OwnerID(ownerId))
-	}
-
-	if len(args.Name) > 0 {
-		namePredicates := lo.Map(args.Name, func(item string, index int) predicate.File {
-			// If start and ends with quotes, treat as exact match
-			if strings.HasPrefix(item, "\"") && strings.HasSuffix(item, "\"") {
-				return file.NameContains(strings.Trim(item, "\""))
-			}
-
-			// if contain wildcard, use transform to sql like
-			if strings.Contains(item, SearchWildcard) {
-				pattern := strings.ReplaceAll(item, SearchWildcard, "%")
-				if pattern[0] != '%' && pattern[len(pattern)-1] != '%' {
-					// if not start with wildcard, add prefix wildcard
-					pattern = "%" + pattern + "%"
-				}
-
-				return func(s *sql.Selector) {
-					s.Where(sql.Like(file.FieldName, pattern))
-				}
-			}
-
-			if args.CaseFolding {
-				return file.NameContainsFold(item)
-			}
-
-			return file.NameContains(item)
-		})
-
-		if args.NameOperatorOr {
-			q = q.Where(file.Or(namePredicates...))
-		} else {
-			q = q.Where(file.And(namePredicates...))
-		}
-	}
-
-	if args.Type != nil {
-		q = q.Where(file.TypeEQ(int(*args.Type)))
-	}
-
-	if len(args.Metadata) > 0 {
-		metaPredicates := lo.Map(args.Metadata, func(item MetadataFilter, index int) predicate.Metadata {
-			if item.Exact {
-				return metadata.And(metadata.NameEQ(item.Key), metadata.ValueEQ(item.Value))
-			}
-
-			nameEq := metadata.And(metadata.IsPublic(true), metadata.NameEQ(item.Key))
-			if item.Value == "" {
-				return nameEq
-			} else {
-				valueContain := metadata.ValueContainsFold(item.Value)
-				return metadata.And(nameEq, valueContain)
-			}
-		})
-		q.Where(file.And(lo.Map(metaPredicates, func(item predicate.Metadata, index int) predicate.File {
-			return file.HasMetadataWith(item)
-		})...))
-	}
-
-	if args.SizeLte > 0 || args.SizeGte > 0 {
-		q = q.Where(file.SizeGTE(args.SizeGte), file.SizeLTE(args.SizeLte))
-	}
-
-	if args.CreatedAtLte != nil {
-		q = q.Where(file.CreatedAtLTE(*args.CreatedAtLte))
-	}
-
-	if args.CreatedAtGte != nil {
-		q = q.Where(file.CreatedAtGTE(*args.CreatedAtGte))
-	}
-
-	if args.UpdatedAtLte != nil {
-		q = q.Where(file.UpdatedAtLTE(*args.UpdatedAtLte))
-	}
-
-	if args.UpdatedAtGte != nil {
-		q = q.Where(file.UpdatedAtGTE(*args.UpdatedAtGte))
-	}
-
-	return q
-}
-
 func (f *fileClient) scopedChildFileQuery(ctx context.Context, args *ListFileParameters, ownerID int, roots ...*ent.File) *ent.FileQuery {
 	query := withFileEagerLoading(ctx, f.childFileQuery(ownerID, args.SharedWithMe, roots...))
+	if args.SingleFileID > 0 {
+		query.Where(file.ID(args.SingleFileID))
+	}
 	if args.Search != nil {
 		query = f.searchQuery(query, args.Search, roots, ownerID)
 	}
@@ -226,7 +139,7 @@ func (f *fileClient) cursorPagination(ctx context.Context, query *ent.FileQuery,
 	nextTokenStr := ""
 	if len(files) > pageSize {
 		lastItem := files[len(files)-2]
-		nextToken, err := getFileNextPageToken(f.hasher, lastItem, args, nextStartWithFile)
+		nextToken, err := GetFileNextPageToken(f.hasher, lastItem, args, nextStartWithFile)
 		if err != nil {
 			return nil, nil, fmt.Errorf("failed to generate next page token: %w", err)
 		}
@@ -329,7 +242,7 @@ func withFileEagerLoading(ctx context.Context, q *ent.FileQuery) *ent.FileQuery 
 	}
 	if v, ok := ctx.Value(LoadFilePublicMetadata{}).(bool); ok && v {
 		q.WithMetadata(func(m *ent.MetadataQuery) {
-			m.Where(metadata.IsPublic(true))
+			m.Where(metadata.IsPublic(true), metadata.DeletedAtIsNil())
 		})
 	}
 	if v, ok := ctx.Value(LoadFileShare{}).(bool); ok && v {
@@ -498,8 +411,8 @@ func getFileCursorQuery(args *ListFileParameters, token *PageToken, query []*ent
 	return query
 }
 
-// getFileNextPageToken returns the next page token for the given last file.
-func getFileNextPageToken(hasher hashid.Encoder, last *ent.File, args *ListFileParameters, nextStartWithFile bool) (string, error) {
+// GetFileNextPageToken returns the next page token for the given last file.
+func GetFileNextPageToken(hasher hashid.Encoder, last *ent.File, args *ListFileParameters, nextStartWithFile bool) (string, error) {
 	token := &PageToken{
 		ID:            last.ID,
 		StartWithFile: nextStartWithFile,

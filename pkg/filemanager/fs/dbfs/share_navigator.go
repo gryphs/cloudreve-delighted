@@ -38,7 +38,7 @@ func NewShareNavigator(u *ent.User, fileClient inventory.FileClient, shareClient
 		shareClient: shareClient,
 		config:      config,
 	}
-	n.baseNavigator = newBaseNavigator(fileClient, defaultFilter, u, hasher, config)
+	n.baseNavigator = newBaseNavigator(fileClient, n.visibleChild, u, hasher, config)
 	return n
 }
 
@@ -252,8 +252,22 @@ func (n *shareNavigator) walkNext(ctx context.Context, root *File, next string, 
 	return nextFile, nil
 }
 
+// Use the same visibility check before counting a result, descending into
+// a folder or sending a streamed response. Filtering a finished page can
+// leak a hidden filename in its cursor and leave an empty page.
+func (n *shareNavigator) visibleChild(_ context.Context, child *File) (*File, bool) {
+	if n.owner == nil || child.OwnerID() != n.owner.ID || n.rights(child)&inventory.View == 0 {
+		return nil, false
+	}
+	child.CapabilitiesBs = n.permissions(child)
+	return child, true
+}
+
 func (n *shareNavigator) Children(ctx context.Context, parent *File, args *ListArgs) (*ListResult, error) {
 	if n.singleFileShare {
+		if args != nil && args.Search != nil {
+			return n.searchSingleFile(ctx, args)
+		}
 		file, err := n.latestSharedSingleFile(ctx)
 		if err != nil {
 			return nil, err
@@ -265,25 +279,43 @@ func (n *shareNavigator) Children(ctx context.Context, parent *File, args *ListA
 			SingleFileView: true,
 		}, nil
 	}
+	if args.Search != nil {
+		request, page := *args, *args.Page
+		request.restrictedSearch = true
+		request.Page = &page
+		return n.baseNavigator.children(ctx, parent, &request)
+	}
+	return n.baseNavigator.children(ctx, parent, args)
+}
 
-	filter := func(files []*File) []*File {
-		out := make([]*File, 0, len(files))
-		for _, child := range files {
-			if n.rights(child)&inventory.View != 0 {
-				child.CapabilitiesBs = n.permissions(child)
-				out = append(out, child)
-			}
+func (n *shareNavigator) searchSingleFile(ctx context.Context, args *ListArgs) (*ListResult, error) {
+	if n.share == nil || n.shareRoot == nil || n.owner == nil {
+		return nil, ErrShareNotFound
+	}
+	source := n.share.Edges.File
+	if source == nil || source.ID <= 0 {
+		return nil, ErrShareNotFound
+	}
+	// The parent is only a navigation aid. Restrict SQL to the exact file
+	// and never expose the parent, including when no conditions matched.
+	batch, err := n.fileClient.GetChildFiles(ctx, &inventory.ListFileParameters{
+		PaginationArgs: args.Page, MixedType: true, Search: args.Search, SingleFileID: source.ID,
+	}, n.owner.ID, n.shareRoot.Model)
+	if err != nil {
+		return nil, err
+	}
+	result := &ListResult{SingleFileView: true, MixedType: true, Pagination: batch.PaginationResults}
+	for _, model := range batch.Files {
+		if model.ID != source.ID || model.FileChildren != n.shareRoot.ID() {
+			return nil, ErrShareNotFound
 		}
-		return out
+		child, ok := n.visibleChild(ctx, newFile(n.shareRoot, model))
+		if !ok {
+			return nil, ErrShareNotFound
+		}
+		result.Files = append(result.Files, child)
 	}
-	if cb := args.StreamCallback; cb != nil {
-		args.StreamCallback = func(files []*File) { cb(filter(files)) }
-	}
-	res, err := n.baseNavigator.children(ctx, parent, args)
-	if err == nil {
-		res.Files = filter(res.Files)
-	}
-	return res, err
+	return result, nil
 }
 
 func (n *shareNavigator) latestSharedSingleFile(ctx context.Context) (*File, error) {

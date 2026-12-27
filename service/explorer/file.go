@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/gob"
 	"fmt"
+	"mime"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
@@ -160,6 +163,33 @@ type (
 	}
 )
 
+// An explicit JSON client cannot consume a stream. Preserve the configured
+// search transport for legacy wildcard requests and clients requesting SSE.
+func fileListJSON(header http.Header) bool {
+	json := false
+	for _, line := range header.Values("Accept") {
+		for _, raw := range strings.Split(line, ",") {
+			kind, params, err := mime.ParseMediaType(strings.TrimSpace(raw))
+			if err != nil {
+				continue
+			}
+			if quality, ok := params["q"]; ok {
+				q, err := strconv.ParseFloat(quality, 64)
+				if err != nil || !(q > 0 && q <= 1) {
+					continue
+				}
+			}
+			switch kind {
+			case "text/event-stream":
+				return false
+			case "application/json":
+				json = true
+			}
+		}
+	}
+	return json
+}
+
 // List all files for given path
 func (service *ListFileService) List(c *gin.Context) (*ListResponse, error) {
 	dep := dependency.FromContext(c)
@@ -175,7 +205,7 @@ func (service *ListFileService) List(c *gin.Context) (*ListResponse, error) {
 	pageSize := service.PageSize
 	streamed := false
 	hasher := dep.HashIDEncoder()
-	parent, res, err := m.List(c, uri, &manager.ListArgs{
+	args := &manager.ListArgs{
 		Page:           service.Page,
 		PageSize:       pageSize,
 		Order:          service.OrderBy,
@@ -196,8 +226,20 @@ func (service *ListFileService) List(c *gin.Context) (*ListResponse, error) {
 			stars.load(c, user)
 			WriteEventSource(c, "file", responses)
 		},
-	})
+	}
+	if uri.U.RawQuery != "" {
+		c.Writer.Header().Add("Vary", "Accept")
+		if fileListJSON(c.Request.Header) {
+			args.StreamResponseCallback = nil
+		}
+	}
+	parent, res, err := m.List(c, uri, args)
 	if err != nil {
+		if streamed {
+			// A JSON response after the first event corrupts the stream.
+			WriteEventSource(c, "error", serializer.Response{Code: serializer.CodeDBError, Msg: "File search interrupted"})
+			return nil, ErrSSETakeOver
+		}
 		return nil, err
 	}
 

@@ -62,10 +62,11 @@ type (
 
 	NavigatorCapability int
 	ListArgs            struct {
-		Page           *inventory.PaginationArgs
-		Search         *inventory.SearchFileParameters
-		SharedWithMe   bool
-		StreamCallback func([]*File)
+		Page             *inventory.PaginationArgs
+		Search           *inventory.SearchFileParameters
+		SharedWithMe     bool
+		StreamCallback   func([]*File)
+		restrictedSearch bool
 	}
 	// ListResult is the result of a list operation.
 	ListResult struct {
@@ -386,6 +387,7 @@ func (b *baseNavigator) search(ctx context.Context, parent *File, args *ListArgs
 		nextLevel := make(map[int]*File)
 		// We don't need metadata in level search.
 		listCtx := context.WithValue(ctx, inventory.LoadFilePublicMetadata{}, nil)
+		listCtx = context.WithValue(listCtx, inventory.LoadFileShare{}, nil)
 		for {
 			// Fetch past the remaining budget to detect truncation.
 			pageSize := max(defaultPageSize, b.config.MaxRecursiveSearchedFolder-walkedFolder+1)
@@ -410,15 +412,21 @@ func (b *baseNavigator) search(ctx context.Context, parent *File, args *ListArgs
 				if _, exists := nextLevel[model.ID]; exists {
 					continue
 				}
-				p := parents[level][model.FileChildren]
-				f := newFile(p, model)
-				f.Path[pathIndexUser] = p.Uri(false).Join(model.Name)
 				if walkedFolder >= b.config.MaxRecursiveSearchedFolder {
 					recursionLimitReached = true
 					break
 				}
-				nextLevel[model.ID] = f
 				walkedFolder++
+				p := parents[level][model.FileChildren]
+				if p == nil || model.IsSymbolic || model.OwnerID != parent.Model.OwnerID {
+					continue
+				}
+				f, visible := b.listFilter(ctx, newFile(p, model))
+				if !visible {
+					continue
+				}
+				f.Path[pathIndexUser] = p.Uri(false).Join(model.Name)
+				nextLevel[model.ID] = f
 			}
 			if recursionLimitReached || res.NextPageToken == "" {
 				break
@@ -457,15 +465,22 @@ func (b *baseNavigator) search(ctx context.Context, parent *File, args *ListArgs
 	args.Page.UseCursorPagination = true
 	originalPageSize := args.Page.PageSize
 	stop := false
-	for len(res) < originalPageSize && walkedFolder <= b.config.MaxRecursiveSearchedFolder {
-		// Only requires minimum number of files
-		args.Page.PageSize = min(originalPageSize, originalPageSize-len(res))
-		searchRes, err := b.fileClient.GetChildFiles(ctx,
-			&inventory.ListFileParameters{
-				PaginationArgs: args.Page,
-				MixedType:      true,
-				Search:         args.Search,
-			},
+	budget := max(512, originalPageSize)
+	if args.restrictedSearch {
+		// Search across shares has no client-selectable sort. An ID-only
+		// continuation cannot contain a hidden filename, size or timestamp.
+		args.Page.OrderBy = "id"
+	}
+	for len(res) < originalPageSize && walkedFolder <= b.config.MaxRecursiveSearchedFolder && budget > 0 {
+		left := originalPageSize - len(res)
+		args.Page.PageSize = left
+		if args.restrictedSearch {
+			// A page may contain many hidden siblings. Avoid issuing one
+			// query per match while keeping the work per request bounded.
+			args.Page.PageSize = min(budget, max(left, 64))
+		}
+		query := &inventory.ListFileParameters{PaginationArgs: args.Page, MixedType: true, Search: args.Search}
+		searchRes, err := b.fileClient.GetChildFiles(ctx, query,
 			parent.Model.OwnerID,
 			lo.MapToSlice(parents[startLevel], func(k int, f *File) *ent.File {
 				return f.Model
@@ -477,12 +492,25 @@ func (b *baseNavigator) search(ctx context.Context, parent *File, args *ListArgs
 
 		newRes := lo.FilterMap(searchRes.Files, func(model *ent.File, index int) (*File, bool) {
 			p := parents[startLevel][model.FileChildren]
+			if p == nil || model.OwnerID != parent.Model.OwnerID {
+				return nil, false
+			}
 			f := newFile(p, model)
 			f.Path[pathIndexUser] = p.Uri(false).Join(model.Name)
 			return b.listFilter(ctx, f)
 		})
+		if args.restrictedSearch {
+			budget -= len(searchRes.Files)
+			if len(newRes) > left {
+				newRes = newRes[:left]
+				searchRes.NextPageToken, err = inventory.GetFileNextPageToken(b.hasher, newRes[left-1].Model, query, false)
+				if err != nil {
+					return nil, err
+				}
+			}
+		}
 		res = append(res, newRes...)
-		if args.StreamCallback != nil {
+		if args.StreamCallback != nil && (len(newRes) > 0 || !args.restrictedSearch) {
 			args.StreamCallback(newRes)
 		}
 
@@ -538,17 +566,17 @@ func parseSearchPageToken(token string) (int, string, error) {
 		return 0, "", nil
 	}
 
-	tokens := strings.Split(token, searchTokenSeparator)
-	if len(tokens) != 2 {
+	depth, inner, ok := strings.Cut(token, searchTokenSeparator)
+	if !ok || strings.Contains(inner, searchTokenSeparator) {
 		return 0, "", fmt.Errorf("invalid page token")
 	}
 
-	level, err := strconv.Atoi(tokens[0])
+	level, err := strconv.Atoi(depth)
 	if err != nil || level < 0 {
 		return 0, "", fmt.Errorf("invalid page token level")
 	}
 
-	return level, tokens[1], nil
+	return level, inner, nil
 }
 
 func newMyUri() *fs.URI {

@@ -19,16 +19,31 @@ func (f *fileClient) childFileParentBatchSize(search *SearchFileParameters) (int
 	// Reserve room for type filters, cursor predicates and search arguments.
 	margin := childFileParamMargin
 	if search != nil {
-		margin += len(search.Name) + 3*len(search.Metadata)
-		if search.Type != nil {
-			margin++
+		if search.Preset != nil && (search.Preset.Preset != nil || search.Preset.Category != "") ||
+			search.Category != "" && search.Preset == nil {
+			return 0, ErrInvalidSearch
 		}
-		if search.SizeGte > 0 || search.SizeLte > 0 {
-			margin += 2
-		}
-		for _, date := range []*time.Time{search.CreatedAtGte, search.CreatedAtLte, search.UpdatedAtGte, search.UpdatedAtLte} {
-			if date != nil {
+		for _, group := range []*SearchFileParameters{search, search.Preset} {
+			if group == nil {
+				continue
+			}
+			if len(group.Name) > MaxSearchNames || len(group.Metadata) > MaxSearchMetadata {
+				return 0, ErrTooManyArguments
+			}
+			margin += len(group.Name) + 3*len(group.Metadata)
+			if group.Type != nil {
 				margin++
+			}
+			if group.SizeGte > 0 {
+				margin++
+			}
+			if group.SizeLte > 0 {
+				margin++
+			}
+			for _, date := range []*time.Time{group.CreatedAtGte, group.CreatedAtLte, group.UpdatedAtGte, group.UpdatedAtLte} {
+				if date != nil {
+					margin++
+				}
 			}
 		}
 	}
@@ -89,7 +104,7 @@ func (f *fileClient) batchedChildFileCursor(ctx context.Context, args *ListFileP
 		last := files[pageSize-1]
 		startWithFile := !args.MixedType && !args.FolderOnly && last.Type == int(types.FileTypeFile)
 		var err error
-		next, err = getFileNextPageToken(f.hasher, last, args, startWithFile)
+		next, err = GetFileNextPageToken(f.hasher, last, args, startWithFile)
 		if err != nil {
 			return nil, nil, fmt.Errorf("failed to generate next page token: %w", err)
 		}
