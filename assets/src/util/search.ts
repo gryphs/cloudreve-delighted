@@ -147,6 +147,15 @@ export function searchScopes(path: string, accountId?: string, singleFile = fals
   return options;
 }
 
+// Neither the full-text index nor the local tree implements all of the filters.
+export function canSuggest({ base, params }: SearchDraft, accountId?: string) {
+  if (!base || !accountId || !params.case_folding || params.name_op_or || !params.name?.length) return false;
+  const uri = new CrUri(base);
+  if (uri.fs() !== Filesystem.my || !uri.is_root() || (uri.id() && uri.id() !== accountId)) return false;
+  const text = params.name.join(" ");
+  return text.trim().length >= 2 && !/["*]/.test(text) && searchConditions(params).length === 1;
+}
+
 export function searchConditions(params: SearchParam): Condition[] {
   const list: Condition[] = [];
   if (params.name?.length) {
