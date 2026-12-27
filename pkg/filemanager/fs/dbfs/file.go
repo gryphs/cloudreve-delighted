@@ -61,7 +61,7 @@ type (
 const (
 	MetadataSysPrefix           = "sys:"
 	MetadataUploadSessionPrefix = MetadataSysPrefix + "upload_session"
-	MetadataUploadSessionID     = MetadataUploadSessionPrefix + "_id"
+	MetadataUploadSessionID     = inventory.MetadataUploadSessionID
 	MetadataSharedRedirect      = MetadataSysPrefix + "shared_redirect"
 	MetadataRestoreUri          = MetadataSysPrefix + "restore_uri"
 	MetadataExpectedCollectTime = MetadataSysPrefix + "expected_collect_time"
@@ -387,4 +387,16 @@ func (f *File) Recycle() {
 	f.mu = nil
 
 	filePool.Put(f)
+}
+
+// OwnedFileSummary creates a read-only projection of an already resolved item
+// for explorer responses. File operations still resolve the path normally.
+func OwnedFileSummary(owner *ent.User, item inventory.OwnedFile) *File {
+	uri := newMyUri().Join(item.Path...)
+	return &File{
+		Model:          item.File,
+		Path:           [2]*fs.URI{uri, uri},
+		OwnerModel:     owner,
+		CapabilitiesBs: myNavigatorCapability,
+	}
 }

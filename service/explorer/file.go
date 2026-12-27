@@ -187,9 +187,14 @@ func (service *ListFileService) List(c *gin.Context) (*ListResponse, error) {
 				streamed = true
 			}
 
-			WriteEventSource(c, "file", lo.Map(files, func(file fs.File, index int) *FileResponse {
-				return BuildFileResponse(c, user, file, hasher, nil)
-			}))
+			stars := fileStarBatch{}
+			responses := lo.Map(files, func(file fs.File, index int) *FileResponse {
+				response := BuildFileResponse(c, user, file, hasher, nil)
+				stars.add(user, file, response)
+				return response
+			})
+			stars.load(c, user)
+			WriteEventSource(c, "file", responses)
 		},
 	})
 	if err != nil {
@@ -197,6 +202,14 @@ func (service *ListFileService) List(c *gin.Context) (*ListResponse, error) {
 	}
 
 	listResponse := BuildListResponse(c, user, parent, res, hasher)
+	stars := fileStarBatch{}
+	for i, file := range res.Files {
+		stars.add(user, file, &listResponse.Files[i])
+	}
+	if !res.SingleFileView {
+		stars.add(user, res.Parent, &listResponse.Parent)
+	}
+	stars.load(c, user)
 	if streamed {
 		WriteEventSource(c, "list", listResponse)
 		return nil, ErrSSETakeOver
@@ -238,7 +251,7 @@ func (service *CreateFileService) Create(c *gin.Context) (*FileResponse, error) 
 		return nil, err
 	}
 
-	return BuildFileResponse(c, user, file, dep.HashIDEncoder(), nil), nil
+	return singleFileResponse(c, user, file), nil
 }
 
 type (
@@ -265,7 +278,7 @@ func (service *RenameFileService) Rename(c *gin.Context) (*FileResponse, error) 
 		return nil, err
 	}
 
-	return BuildFileResponse(c, user, file, dep.HashIDEncoder(), nil), nil
+	return singleFileResponse(c, user, file), nil
 }
 
 type (
@@ -350,7 +363,7 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, fmt.Errorf("failed to update file: %w", err)
 	}
 
-	return BuildFileResponse(c, user, res, dep.HashIDEncoder(), nil), nil
+	return singleFileResponse(c, user, res), nil
 }
 
 type (
@@ -670,7 +683,7 @@ func (s *GetFileInfoService) Get(c *gin.Context) (*FileResponse, error) {
 		return nil, serializer.NewError(serializer.CodeNotFound, "file not found", nil)
 	}
 
-	return BuildFileResponse(c, user, file, dep.HashIDEncoder(), nil), nil
+	return singleFileResponse(c, user, file), nil
 }
 
 func RedirectDirectLink(c *gin.Context, name string, download bool) error {
@@ -781,5 +794,11 @@ func (s *FulltextSearchService) Search(c *gin.Context) (*FullTextSearchResults, 
 		return nil, serializer.NewError(serializer.CodeInternalSetting, "failed to search full text", err)
 	}
 
-	return BuildFullTextSearchResults(c, user, dep.HashIDEncoder(), results), nil
+	response := BuildFullTextSearchResults(c, user, dep.HashIDEncoder(), results)
+	stars := fileStarBatch{}
+	for i, hit := range results.Hits {
+		stars.add(user, hit.File, &response.Hits[i].File)
+	}
+	stars.load(c, user)
+	return response, nil
 }

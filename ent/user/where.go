@@ -1012,6 +1012,29 @@ func HasOauthGrantsWith(preds ...predicate.OAuthGrant) predicate.User {
 	})
 }
 
+// HasWorkspaceEntries applies the HasEdge predicate on the "workspace_entries" edge.
+func HasWorkspaceEntries() predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, WorkspaceEntriesTable, WorkspaceEntriesColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasWorkspaceEntriesWith applies the HasEdge predicate on the "workspace_entries" edge with a given conditions (other predicates).
+func HasWorkspaceEntriesWith(preds ...predicate.WorkspaceEntry) predicate.User {
+	return predicate.User(func(s *sql.Selector) {
+		step := newWorkspaceEntriesStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

@@ -340,7 +340,7 @@ func (d *dependency) DBClient() *ent.Client {
 		d.rawEntClient = client
 	}
 
-	client, err := inventory.InitializeDBClient(d.Logger(), d.rawEntClient, d.KV(), d.requiredDbVersion+"-delighted.2")
+	client, err := inventory.InitializeDBClient(d.Logger(), d.rawEntClient, d.KV(), d.requiredDbVersion+"-delighted.3")
 	if err != nil {
 		d.panicError(err)
 	}

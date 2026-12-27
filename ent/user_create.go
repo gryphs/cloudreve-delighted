@@ -21,6 +21,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -325,6 +326,21 @@ func (uc *UserCreate) AddOauthGrants(o ...*OAuthGrant) *UserCreate {
 		ids[i] = o[i].ID
 	}
 	return uc.AddOauthGrantIDs(ids...)
+}
+
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (uc *UserCreate) AddWorkspaceEntryIDs(ids ...int) *UserCreate {
+	uc.mutation.AddWorkspaceEntryIDs(ids...)
+	return uc
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (uc *UserCreate) AddWorkspaceEntries(w ...*WorkspaceEntry) *UserCreate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return uc.AddWorkspaceEntryIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -665,6 +681,22 @@ func (uc *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(oauthgrant.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := uc.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

@@ -67,9 +67,11 @@ type FileEdges struct {
 	Shares []*Share `json:"shares,omitempty"`
 	// DirectLinks holds the value of the direct_links edge.
 	DirectLinks []*DirectLink `json:"direct_links,omitempty"`
+	// WorkspaceEntries holds the value of the workspace_entries edge.
+	WorkspaceEntries []*WorkspaceEntry `json:"workspace_entries,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [9]bool
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -154,6 +156,15 @@ func (e FileEdges) DirectLinksOrErr() ([]*DirectLink, error) {
 		return e.DirectLinks, nil
 	}
 	return nil, &NotLoadedError{edge: "direct_links"}
+}
+
+// WorkspaceEntriesOrErr returns the WorkspaceEntries value or an error if the edge
+// was not loaded in eager-loading.
+func (e FileEdges) WorkspaceEntriesOrErr() ([]*WorkspaceEntry, error) {
+	if e.loadedTypes[8] {
+		return e.WorkspaceEntries, nil
+	}
+	return nil, &NotLoadedError{edge: "workspace_entries"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -313,6 +324,11 @@ func (f *File) QueryDirectLinks() *DirectLinkQuery {
 	return NewFileClient(f.config).QueryDirectLinks(f)
 }
 
+// QueryWorkspaceEntries queries the "workspace_entries" edge of the File entity.
+func (f *File) QueryWorkspaceEntries() *WorkspaceEntryQuery {
+	return NewFileClient(f.config).QueryWorkspaceEntries(f)
+}
+
 // Update returns a builder for updating this File.
 // Note that you need to call File.Unwrap() before calling this method if this File
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -418,6 +434,12 @@ func (e *File) SetShares(v []*Share) {
 func (e *File) SetDirectLinks(v []*DirectLink) {
 	e.Edges.DirectLinks = v
 	e.Edges.loadedTypes[7] = true
+}
+
+// SetWorkspaceEntries manually set the edge as loaded state.
+func (e *File) SetWorkspaceEntries(v []*WorkspaceEntry) {
+	e.Edges.WorkspaceEntries = v
+	e.Edges.loadedTypes[8] = true
 }
 
 // Files is a parsable slice of File.

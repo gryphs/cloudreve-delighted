@@ -22,6 +22,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -385,6 +386,21 @@ func (uu *UserUpdate) AddOauthGrants(o ...*OAuthGrant) *UserUpdate {
 	return uu.AddOauthGrantIDs(ids...)
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (uu *UserUpdate) AddWorkspaceEntryIDs(ids ...int) *UserUpdate {
+	uu.mutation.AddWorkspaceEntryIDs(ids...)
+	return uu
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (uu *UserUpdate) AddWorkspaceEntries(w ...*WorkspaceEntry) *UserUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return uu.AddWorkspaceEntryIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uu *UserUpdate) Mutation() *UserMutation {
 	return uu.mutation
@@ -562,6 +578,27 @@ func (uu *UserUpdate) RemoveOauthGrants(o ...*OAuthGrant) *UserUpdate {
 		ids[i] = o[i].ID
 	}
 	return uu.RemoveOauthGrantIDs(ids...)
+}
+
+// ClearWorkspaceEntries clears all "workspace_entries" edges to the WorkspaceEntry entity.
+func (uu *UserUpdate) ClearWorkspaceEntries() *UserUpdate {
+	uu.mutation.ClearWorkspaceEntries()
+	return uu
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to WorkspaceEntry entities by IDs.
+func (uu *UserUpdate) RemoveWorkspaceEntryIDs(ids ...int) *UserUpdate {
+	uu.mutation.RemoveWorkspaceEntryIDs(ids...)
+	return uu
+}
+
+// RemoveWorkspaceEntries removes "workspace_entries" edges to WorkspaceEntry entities.
+func (uu *UserUpdate) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *UserUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return uu.RemoveWorkspaceEntryIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -1090,6 +1127,51 @@ func (uu *UserUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if uu.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.RemovedWorkspaceEntriesIDs(); len(nodes) > 0 && !uu.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uu.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, uu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -1457,6 +1539,21 @@ func (uuo *UserUpdateOne) AddOauthGrants(o ...*OAuthGrant) *UserUpdateOne {
 	return uuo.AddOauthGrantIDs(ids...)
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (uuo *UserUpdateOne) AddWorkspaceEntryIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.AddWorkspaceEntryIDs(ids...)
+	return uuo
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (uuo *UserUpdateOne) AddWorkspaceEntries(w ...*WorkspaceEntry) *UserUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return uuo.AddWorkspaceEntryIDs(ids...)
+}
+
 // Mutation returns the UserMutation object of the builder.
 func (uuo *UserUpdateOne) Mutation() *UserMutation {
 	return uuo.mutation
@@ -1634,6 +1731,27 @@ func (uuo *UserUpdateOne) RemoveOauthGrants(o ...*OAuthGrant) *UserUpdateOne {
 		ids[i] = o[i].ID
 	}
 	return uuo.RemoveOauthGrantIDs(ids...)
+}
+
+// ClearWorkspaceEntries clears all "workspace_entries" edges to the WorkspaceEntry entity.
+func (uuo *UserUpdateOne) ClearWorkspaceEntries() *UserUpdateOne {
+	uuo.mutation.ClearWorkspaceEntries()
+	return uuo
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to WorkspaceEntry entities by IDs.
+func (uuo *UserUpdateOne) RemoveWorkspaceEntryIDs(ids ...int) *UserUpdateOne {
+	uuo.mutation.RemoveWorkspaceEntryIDs(ids...)
+	return uuo
+}
+
+// RemoveWorkspaceEntries removes "workspace_entries" edges to WorkspaceEntry entities.
+func (uuo *UserUpdateOne) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *UserUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return uuo.RemoveWorkspaceEntryIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -2185,6 +2303,51 @@ func (uuo *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(oauthgrant.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if uuo.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.RemovedWorkspaceEntriesIDs(); len(nodes) > 0 && !uuo.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := uuo.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   user.WorkspaceEntriesTable,
+			Columns: []string{user.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

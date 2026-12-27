@@ -63,6 +63,8 @@ const (
 	EdgeEntities = "entities"
 	// EdgeOauthGrants holds the string denoting the oauth_grants edge name in mutations.
 	EdgeOauthGrants = "oauth_grants"
+	// EdgeWorkspaceEntries holds the string denoting the workspace_entries edge name in mutations.
+	EdgeWorkspaceEntries = "workspace_entries"
 	// Table holds the table name of the user in the database.
 	Table = "users"
 	// GroupTable is the table that holds the group relation/edge.
@@ -128,6 +130,13 @@ const (
 	OauthGrantsInverseTable = "oauth_grants"
 	// OauthGrantsColumn is the table column denoting the oauth_grants relation/edge.
 	OauthGrantsColumn = "user_id"
+	// WorkspaceEntriesTable is the table that holds the workspace_entries relation/edge.
+	WorkspaceEntriesTable = "workspace_entries"
+	// WorkspaceEntriesInverseTable is the table name for the WorkspaceEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "workspaceentry" package.
+	WorkspaceEntriesInverseTable = "workspace_entries"
+	// WorkspaceEntriesColumn is the table column denoting the workspace_entries relation/edge.
+	WorkspaceEntriesColumn = "user_id"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -404,6 +413,20 @@ func ByOauthGrants(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newOauthGrantsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByWorkspaceEntriesCount orders the results by workspace_entries count.
+func ByWorkspaceEntriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newWorkspaceEntriesStep(), opts...)
+	}
+}
+
+// ByWorkspaceEntries orders the results by workspace_entries terms.
+func ByWorkspaceEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWorkspaceEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newGroupStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -465,5 +488,12 @@ func newOauthGrantsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(OauthGrantsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, OauthGrantsTable, OauthGrantsColumn),
+	)
+}
+func newWorkspaceEntriesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WorkspaceEntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, WorkspaceEntriesTable, WorkspaceEntriesColumn),
 	)
 }

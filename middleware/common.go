@@ -149,7 +149,10 @@ func Logging() gin.HandlerFunc {
 		// Process request
 		c.Next()
 
-		if raw != "" {
+		if isWorkspaceRoute(c.FullPath()) {
+			// Keep personal search queries, cursors and file IDs out of logs.
+			path = c.FullPath()
+		} else if raw != "" {
 			path = path + "?" + raw
 		}
 

@@ -25,6 +25,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -479,6 +480,16 @@ func init() {
 	userDescSettings := userFields[9].Descriptor()
 	// user.DefaultSettings holds the default value on creation for the settings field.
 	user.DefaultSettings = userDescSettings.Default.(*types.UserSetting)
+	workspaceentryFields := schema.WorkspaceEntry{}.Fields()
+	_ = workspaceentryFields
+	// workspaceentryDescStarredAt is the schema descriptor for starred_at field.
+	workspaceentryDescStarredAt := workspaceentryFields[2].Descriptor()
+	// workspaceentry.DefaultStarredAt holds the default value on creation for the starred_at field.
+	workspaceentry.DefaultStarredAt = workspaceentryDescStarredAt.Default.(int64)
+	// workspaceentryDescOpenedAt is the schema descriptor for opened_at field.
+	workspaceentryDescOpenedAt := workspaceentryFields[3].Descriptor()
+	// workspaceentry.DefaultOpenedAt holds the default value on creation for the opened_at field.
+	workspaceentry.DefaultOpenedAt = workspaceentryDescOpenedAt.Default.(int64)
 }
 
 const (

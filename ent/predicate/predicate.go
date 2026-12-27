@@ -62,3 +62,6 @@ type Task func(*sql.Selector)
 
 // User is the predicate function for user builders.
 type User func(*sql.Selector)
+
+// WorkspaceEntry is the predicate function for workspaceentry builders.
+type WorkspaceEntry func(*sql.Selector)

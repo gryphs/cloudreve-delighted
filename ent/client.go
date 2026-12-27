@@ -34,6 +34,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 
 	stdsql "database/sql"
 )
@@ -81,6 +82,8 @@ type Client struct {
 	Task *TaskClient
 	// User is the client for interacting with the User builders.
 	User *UserClient
+	// WorkspaceEntry is the client for interacting with the WorkspaceEntry builders.
+	WorkspaceEntry *WorkspaceEntryClient
 }
 
 // NewClient creates a new client configured with the given options.
@@ -111,6 +114,7 @@ func (c *Client) init() {
 	c.StoragePolicy = NewStoragePolicyClient(c.config)
 	c.Task = NewTaskClient(c.config)
 	c.User = NewUserClient(c.config)
+	c.WorkspaceEntry = NewWorkspaceEntryClient(c.config)
 }
 
 type (
@@ -201,27 +205,28 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		AbuseReport:   NewAbuseReportClient(cfg),
-		Activity:      NewActivityClient(cfg),
-		DavAccount:    NewDavAccountClient(cfg),
-		DirectLink:    NewDirectLinkClient(cfg),
-		Entity:        NewEntityClient(cfg),
-		File:          NewFileClient(cfg),
-		FsEvent:       NewFsEventClient(cfg),
-		Group:         NewGroupClient(cfg),
-		Metadata:      NewMetadataClient(cfg),
-		Node:          NewNodeClient(cfg),
-		OAuthClient:   NewOAuthClientClient(cfg),
-		OAuthGrant:    NewOAuthGrantClient(cfg),
-		Passkey:       NewPasskeyClient(cfg),
-		Purchase:      NewPurchaseClient(cfg),
-		Setting:       NewSettingClient(cfg),
-		Share:         NewShareClient(cfg),
-		StoragePolicy: NewStoragePolicyClient(cfg),
-		Task:          NewTaskClient(cfg),
-		User:          NewUserClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		AbuseReport:    NewAbuseReportClient(cfg),
+		Activity:       NewActivityClient(cfg),
+		DavAccount:     NewDavAccountClient(cfg),
+		DirectLink:     NewDirectLinkClient(cfg),
+		Entity:         NewEntityClient(cfg),
+		File:           NewFileClient(cfg),
+		FsEvent:        NewFsEventClient(cfg),
+		Group:          NewGroupClient(cfg),
+		Metadata:       NewMetadataClient(cfg),
+		Node:           NewNodeClient(cfg),
+		OAuthClient:    NewOAuthClientClient(cfg),
+		OAuthGrant:     NewOAuthGrantClient(cfg),
+		Passkey:        NewPasskeyClient(cfg),
+		Purchase:       NewPurchaseClient(cfg),
+		Setting:        NewSettingClient(cfg),
+		Share:          NewShareClient(cfg),
+		StoragePolicy:  NewStoragePolicyClient(cfg),
+		Task:           NewTaskClient(cfg),
+		User:           NewUserClient(cfg),
+		WorkspaceEntry: NewWorkspaceEntryClient(cfg),
 	}, nil
 }
 
@@ -239,27 +244,28 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:           ctx,
-		config:        cfg,
-		AbuseReport:   NewAbuseReportClient(cfg),
-		Activity:      NewActivityClient(cfg),
-		DavAccount:    NewDavAccountClient(cfg),
-		DirectLink:    NewDirectLinkClient(cfg),
-		Entity:        NewEntityClient(cfg),
-		File:          NewFileClient(cfg),
-		FsEvent:       NewFsEventClient(cfg),
-		Group:         NewGroupClient(cfg),
-		Metadata:      NewMetadataClient(cfg),
-		Node:          NewNodeClient(cfg),
-		OAuthClient:   NewOAuthClientClient(cfg),
-		OAuthGrant:    NewOAuthGrantClient(cfg),
-		Passkey:       NewPasskeyClient(cfg),
-		Purchase:      NewPurchaseClient(cfg),
-		Setting:       NewSettingClient(cfg),
-		Share:         NewShareClient(cfg),
-		StoragePolicy: NewStoragePolicyClient(cfg),
-		Task:          NewTaskClient(cfg),
-		User:          NewUserClient(cfg),
+		ctx:            ctx,
+		config:         cfg,
+		AbuseReport:    NewAbuseReportClient(cfg),
+		Activity:       NewActivityClient(cfg),
+		DavAccount:     NewDavAccountClient(cfg),
+		DirectLink:     NewDirectLinkClient(cfg),
+		Entity:         NewEntityClient(cfg),
+		File:           NewFileClient(cfg),
+		FsEvent:        NewFsEventClient(cfg),
+		Group:          NewGroupClient(cfg),
+		Metadata:       NewMetadataClient(cfg),
+		Node:           NewNodeClient(cfg),
+		OAuthClient:    NewOAuthClientClient(cfg),
+		OAuthGrant:     NewOAuthGrantClient(cfg),
+		Passkey:        NewPasskeyClient(cfg),
+		Purchase:       NewPurchaseClient(cfg),
+		Setting:        NewSettingClient(cfg),
+		Share:          NewShareClient(cfg),
+		StoragePolicy:  NewStoragePolicyClient(cfg),
+		Task:           NewTaskClient(cfg),
+		User:           NewUserClient(cfg),
+		WorkspaceEntry: NewWorkspaceEntryClient(cfg),
 	}, nil
 }
 
@@ -292,6 +298,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.AbuseReport, c.Activity, c.DavAccount, c.DirectLink, c.Entity, c.File,
 		c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey,
 		c.Purchase, c.Setting, c.Share, c.StoragePolicy, c.Task, c.User,
+		c.WorkspaceEntry,
 	} {
 		n.Use(hooks...)
 	}
@@ -304,6 +311,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.AbuseReport, c.Activity, c.DavAccount, c.DirectLink, c.Entity, c.File,
 		c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey,
 		c.Purchase, c.Setting, c.Share, c.StoragePolicy, c.Task, c.User,
+		c.WorkspaceEntry,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -350,6 +358,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Task.mutate(ctx, m)
 	case *UserMutation:
 		return c.User.mutate(ctx, m)
+	case *WorkspaceEntryMutation:
+		return c.WorkspaceEntry.mutate(ctx, m)
 	default:
 		return nil, fmt.Errorf("ent: unknown mutation type %T", m)
 	}
@@ -1335,6 +1345,22 @@ func (c *FileClient) QueryDirectLinks(f *File) *DirectLinkQuery {
 			sqlgraph.From(file.Table, file.FieldID, id),
 			sqlgraph.To(directlink.Table, directlink.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, file.DirectLinksTable, file.DirectLinksColumn),
+		)
+		fromV = sqlgraph.Neighbors(f.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryWorkspaceEntries queries the workspace_entries edge of a File.
+func (c *FileClient) QueryWorkspaceEntries(f *File) *WorkspaceEntryQuery {
+	query := (&WorkspaceEntryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := f.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, id),
+			sqlgraph.To(workspaceentry.Table, workspaceentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, file.WorkspaceEntriesTable, file.WorkspaceEntriesColumn),
 		)
 		fromV = sqlgraph.Neighbors(f.driver.Dialect(), step)
 		return fromV, nil
@@ -3494,6 +3520,22 @@ func (c *UserClient) QueryOauthGrants(u *User) *OAuthGrantQuery {
 	return query
 }
 
+// QueryWorkspaceEntries queries the workspace_entries edge of a User.
+func (c *UserClient) QueryWorkspaceEntries(u *User) *WorkspaceEntryQuery {
+	query := (&WorkspaceEntryClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(workspaceentry.Table, workspaceentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.WorkspaceEntriesTable, user.WorkspaceEntriesColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -3521,17 +3563,182 @@ func (c *UserClient) mutate(ctx context.Context, m *UserMutation) (Value, error)
 	}
 }
 
+// WorkspaceEntryClient is a client for the WorkspaceEntry schema.
+type WorkspaceEntryClient struct {
+	config
+}
+
+// NewWorkspaceEntryClient returns a client for the WorkspaceEntry from the given config.
+func NewWorkspaceEntryClient(c config) *WorkspaceEntryClient {
+	return &WorkspaceEntryClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `workspaceentry.Hooks(f(g(h())))`.
+func (c *WorkspaceEntryClient) Use(hooks ...Hook) {
+	c.hooks.WorkspaceEntry = append(c.hooks.WorkspaceEntry, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `workspaceentry.Intercept(f(g(h())))`.
+func (c *WorkspaceEntryClient) Intercept(interceptors ...Interceptor) {
+	c.inters.WorkspaceEntry = append(c.inters.WorkspaceEntry, interceptors...)
+}
+
+// Create returns a builder for creating a WorkspaceEntry entity.
+func (c *WorkspaceEntryClient) Create() *WorkspaceEntryCreate {
+	mutation := newWorkspaceEntryMutation(c.config, OpCreate)
+	return &WorkspaceEntryCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of WorkspaceEntry entities.
+func (c *WorkspaceEntryClient) CreateBulk(builders ...*WorkspaceEntryCreate) *WorkspaceEntryCreateBulk {
+	return &WorkspaceEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *WorkspaceEntryClient) MapCreateBulk(slice any, setFunc func(*WorkspaceEntryCreate, int)) *WorkspaceEntryCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &WorkspaceEntryCreateBulk{err: fmt.Errorf("calling to WorkspaceEntryClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*WorkspaceEntryCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &WorkspaceEntryCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for WorkspaceEntry.
+func (c *WorkspaceEntryClient) Update() *WorkspaceEntryUpdate {
+	mutation := newWorkspaceEntryMutation(c.config, OpUpdate)
+	return &WorkspaceEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *WorkspaceEntryClient) UpdateOne(we *WorkspaceEntry) *WorkspaceEntryUpdateOne {
+	mutation := newWorkspaceEntryMutation(c.config, OpUpdateOne, withWorkspaceEntry(we))
+	return &WorkspaceEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *WorkspaceEntryClient) UpdateOneID(id int) *WorkspaceEntryUpdateOne {
+	mutation := newWorkspaceEntryMutation(c.config, OpUpdateOne, withWorkspaceEntryID(id))
+	return &WorkspaceEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for WorkspaceEntry.
+func (c *WorkspaceEntryClient) Delete() *WorkspaceEntryDelete {
+	mutation := newWorkspaceEntryMutation(c.config, OpDelete)
+	return &WorkspaceEntryDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *WorkspaceEntryClient) DeleteOne(we *WorkspaceEntry) *WorkspaceEntryDeleteOne {
+	return c.DeleteOneID(we.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *WorkspaceEntryClient) DeleteOneID(id int) *WorkspaceEntryDeleteOne {
+	builder := c.Delete().Where(workspaceentry.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &WorkspaceEntryDeleteOne{builder}
+}
+
+// Query returns a query builder for WorkspaceEntry.
+func (c *WorkspaceEntryClient) Query() *WorkspaceEntryQuery {
+	return &WorkspaceEntryQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeWorkspaceEntry},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a WorkspaceEntry entity by its id.
+func (c *WorkspaceEntryClient) Get(ctx context.Context, id int) (*WorkspaceEntry, error) {
+	return c.Query().Where(workspaceentry.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *WorkspaceEntryClient) GetX(ctx context.Context, id int) *WorkspaceEntry {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUser queries the user edge of a WorkspaceEntry.
+func (c *WorkspaceEntryClient) QueryUser(we *WorkspaceEntry) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := we.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workspaceentry.Table, workspaceentry.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, workspaceentry.UserTable, workspaceentry.UserColumn),
+		)
+		fromV = sqlgraph.Neighbors(we.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryFile queries the file edge of a WorkspaceEntry.
+func (c *WorkspaceEntryClient) QueryFile(we *WorkspaceEntry) *FileQuery {
+	query := (&FileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := we.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(workspaceentry.Table, workspaceentry.FieldID, id),
+			sqlgraph.To(file.Table, file.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, workspaceentry.FileTable, workspaceentry.FileColumn),
+		)
+		fromV = sqlgraph.Neighbors(we.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *WorkspaceEntryClient) Hooks() []Hook {
+	return c.hooks.WorkspaceEntry
+}
+
+// Interceptors returns the client interceptors.
+func (c *WorkspaceEntryClient) Interceptors() []Interceptor {
+	return c.inters.WorkspaceEntry
+}
+
+func (c *WorkspaceEntryClient) mutate(ctx context.Context, m *WorkspaceEntryMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&WorkspaceEntryCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&WorkspaceEntryUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&WorkspaceEntryUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&WorkspaceEntryDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown WorkspaceEntry mutation op: %q", m.Op())
+	}
+}
+
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
 		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FsEvent, Group,
 		Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase, Setting, Share,
-		StoragePolicy, Task, User []ent.Hook
+		StoragePolicy, Task, User, WorkspaceEntry []ent.Hook
 	}
 	inters struct {
 		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FsEvent, Group,
 		Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase, Setting, Share,
-		StoragePolicy, Task, User []ent.Interceptor
+		StoragePolicy, Task, User, WorkspaceEntry []ent.Interceptor
 	}
 )
 

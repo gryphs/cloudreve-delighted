@@ -35,7 +35,18 @@ func (w *resultWriter) Write(p []byte) (int, error) {
 	return w.ResponseWriter.Write(p)
 }
 
+func isWorkspaceRoute(route string) bool {
+	switch route {
+	case "/api/v4/file/workspace", "/api/v4/file/workspace/:id", "/api/v4/file/workspace/recent":
+		return true
+	}
+	return false
+}
+
 func skipActivity(method, route string) bool {
+	if isWorkspaceRoute(route) {
+		return true
+	}
 	if method == http.MethodGet && !strings.HasPrefix(route, "/dav/") ||
 		method == http.MethodHead || method == http.MethodOptions || method == "PROPFIND" || strings.HasSuffix(route, "/refresh") {
 		return true
