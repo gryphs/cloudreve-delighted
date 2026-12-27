@@ -52,18 +52,21 @@ def populate(db, copies):
         """, (owner, seed))
 
 
-def measure(owner, label, endpoint):
+def measure(owner, label, endpoint, expected=None):
     durations = []
     for _ in range(6):
         start = perf_counter()
         response = owner.call(endpoint)
         durations.append(1000 * (perf_counter() - start))
-        ids = {file["id"] for file in response["files"]}
-        assert len(ids) == len(response["files"]) == 30, label
+        if expected is not None:
+            assert response == expected, label
+        else:
+            ids = {file["id"] for file in response["files"]}
+            assert len(ids) == len(response["files"]) == 30, label
     print(f"{label:16s} first {durations[0]:8.2f} ms   median of next five {median(durations[1:]):8.2f} ms")
 
 
-def benchmark(base, temp, copies):
+def benchmark(base, temp, copies, storage):
     owner = Client(base).login("benchmark")
     root = HOME + "Items"
     owner.create(root)
@@ -83,13 +86,23 @@ def benchmark(base, temp, copies):
         measure(owner, view, WORKSPACE + "?view=" + view)
     query = {"uri": root + "?category=document&name=Budget&case_folding", "page_size": 30}
     measure(owner, "documents", "/file?" + urlencode(query))
+    if storage:
+        for view in ("largest", "versions"):
+            measure(owner, view, WORKSPACE + "?view=" + view)
+        measure(owner, "analysis", WORKSPACE + "/storage", {
+            "current_bytes": 7 * (copies + 1),
+            "history_bytes": 127 * (copies + 1),
+            "auxiliary_bytes": 0,
+            "history_count": copies + 1,
+        })
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("--copies", type=int, default=50000)
+    parser.add_argument("--storage", action="store_true", help="Include version ranking and account usage")
     options = parser.parse_args()
     if not 1000 <= options.copies <= 250000:
         parser.error("--copies must be between 1000 and 250000")
-    run(options.binary.resolve(), scenario=lambda base, tmp: benchmark(base, tmp, options.copies))
+    run(options.binary.resolve(), scenario=lambda base, tmp: benchmark(base, tmp, options.copies, options.storage))

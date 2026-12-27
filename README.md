@@ -61,7 +61,7 @@ npm run test:oidc
 python3 tests/docker_smoke.py cloudreve-delighted:test --binary ./cloudreve
 ```
 
-要比较检索和工作台查询的开销，可运行 `python3 tests/drive_benchmark.py ./cloudreve`。脚本启动一次性本地 SQLite 实例，创建一份有两个版本的文件，随后在临时库中生成 50,000 份共享实体的文件引用。每 10 份有一项星标，每 25 份有一条讨论。各项测试记录前 30 条结果的首次请求耗时和随后 5 次的中位数。可用 `--copies` 调整样本量。生成样例绕过上传和逐项复制，测试只衡量列表与检索读取。
+要比较检索和工作台查询的开销，可运行 `python3 tests/drive_benchmark.py ./cloudreve`。脚本启动一次性本地 SQLite 实例，创建一份有两个版本的文件，随后在临时库中生成 50,000 份共享实体的文件引用。每 10 份有一项星标，每 25 份有一条讨论。各项测试记录前 30 条结果的首次请求耗时和随后 5 次的中位数。可用 `--copies` 调整样本量，`--storage` 增测大文件、历史版本排行和用量分析。生成样例绕过上传和逐项复制，测试衡量读取速度，不反映写入和配额更新成本。
 
 ## 本地构建
 

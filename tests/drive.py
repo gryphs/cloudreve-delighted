@@ -100,7 +100,7 @@ def verify_workspace(owner, reader, guest):
     owner.call("/file", {"uris": [root]}, "DELETE")
     assert not workspace(owner) and not workspace(owner, "recent")
     owner.call(record, deny=True)
-    trashed = next(f for f in owner.files("cloudreve://trash")["files"] if f["id"] == folder["id"])
+    trashed = next(f for f in pages(owner, "/file", "files", uri="cloudreve://trash") if f["id"] == folder["id"])
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert {f["id"] for f in workspace(owner)} == set(own_ids)
     owner.call(WORKSPACE, {"ids": [folder["id"]], "opened": False}, "PATCH")
@@ -199,7 +199,7 @@ def verify_inbox(owner, reader, guest):
     reader.call("/share/info/" + link, deny=True)
     owner.call("/file", {"uris": [root]}, "DELETE")
     assert not sample.intersection(received(reader))
-    trashed = next(f for f in owner.files("cloudreve://trash")["files"] if f["id"] == folder["id"])
+    trashed = next(f for f in pages(owner, "/file", "files", uri="cloudreve://trash") if f["id"] == folder["id"])
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert sample.intersection(received(reader)) == {both, locked, paid}
     print("Received shares respect targeted rules, source visibility, passwords, prices and revocation.")
@@ -360,7 +360,7 @@ def verify_reviews(owner, reader, guest):
     assert renamed["id"] == a["id"] and renamed["name"] == "Queue-A #2.txt" and renamed["open_threads"] == 1
     owner.call("/file", {"uris": [root]}, "DELETE")
     assert not queue()
-    trashed = next(f for f in owner.files("cloudreve://trash")["files"] if f["id"] == folder["id"])
+    trashed = next(f for f in pages(owner, "/file", "files", uri="cloudreve://trash") if f["id"] == folder["id"])
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert len(queue()) == 2
     print("Owner review queue groups threads, follows activity and respects privacy, renames and trash.")
