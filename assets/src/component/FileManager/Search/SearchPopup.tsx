@@ -1,4 +1,4 @@
-import ClearRounded from "@mui/icons-material/ClearRounded";
+import CancelRounded from "@mui/icons-material/CancelRounded";
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import TuneRounded from "@mui/icons-material/TuneRounded";
@@ -8,6 +8,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  Divider,
   Grow,
   IconButton,
   InputAdornment,
@@ -159,20 +160,22 @@ function SearchForm({ path, accountId, singleFile }: SearchContext) {
                     </InputAdornment>
                   ),
                   endAdornment: text && (
-                    <IconButton
-                      aria-label={t("searchFilters.clearText")}
-                      size="small"
-                      onClick={() => {
-                        updateText("");
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <ClearRounded fontSize="small" />
-                    </IconButton>
+                    <Tooltip title={t("searchFilters.clearText")}>
+                      <IconButton
+                        aria-label={t("searchFilters.clearText")}
+                        onClick={() => {
+                          updateText("");
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        <CancelRounded fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
                   ),
                 },
               }}
             />
+            {text && <Divider orientation="vertical" sx={{ mx: 0.75, height: 24 }} />}
             <Tooltip title={t("common:close")}>
               <IconButton aria-label={t("common:close")} onClick={close}>
                 <CloseRounded />
