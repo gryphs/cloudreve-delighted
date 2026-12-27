@@ -16,22 +16,25 @@ const (
 	Create
 	Modify
 	Remove
+	Comment
 )
+
+const allRights = View | Create | Modify | Remove | Comment
 
 func Rights(r types.AccessRules, u *ent.User, h hashid.Encoder) int {
 	if len(r) == 0 {
 		return View
 	}
 	if IsAnonymousUser(u) {
-		return r["guest"] & 15
+		return r["guest"] & (allRights &^ Comment)
 	}
 	if v, ok := r[hashid.EncodeUserID(h, u.ID)]; ok {
-		return v & 15
+		return v & allRights
 	}
 	if v, ok := r["group:"+hashid.EncodeGroupID(h, u.GroupUsers)]; ok {
-		return v & 15
+		return v & allRights
 	}
-	return r["everyone"] & 15
+	return r["everyone"] & allRights
 }
 
 // GuestReceipt carries a one-way digest of the authenticated browser's receipt.
@@ -86,11 +89,14 @@ func ValidRules(u *ent.User, r types.AccessRules, h hashid.Encoder) bool {
 	if u == nil || u.Edges.Group == nil || len(r) > 100 {
 		return false
 	}
+	if r["guest"]&Comment != 0 {
+		return false
+	}
 	if u.Edges.Group.Settings != nil && u.Edges.Group.Settings.RestrictGuests && r["guest"] & ^View != 0 {
 		return false
 	}
 	for k, mask := range r {
-		if len(k) > 100 || k == "" || mask < 0 || mask > 15 || mask > 0 && mask&View == 0 {
+		if len(k) > 100 || k == "" || mask < 0 || mask > allRights || mask > 0 && mask&View == 0 {
 			return false
 		}
 		if k == "guest" || k == "everyone" {

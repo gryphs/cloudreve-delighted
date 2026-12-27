@@ -104,6 +104,7 @@ const (
 	NavigatorCapability_CommunityPlacehodler9
 	NavigatorCapabilityEnterFolder
 	NavigatorCapabilityModifyProps
+	NavigatorCapabilityComment
 
 	searchTokenSeparator = "|"
 )
@@ -125,6 +126,7 @@ func init() {
 		NavigatorCapabilityVersionControl: true,
 		NavigatorCapabilityEnterFolder:    true,
 		NavigatorCapabilityModifyProps:    true,
+		NavigatorCapabilityComment:        true,
 	}, myNavigatorCapability)
 	boolset.Sets(map[NavigatorCapability]bool{
 		NavigatorCapabilityDownloadFile:   true,

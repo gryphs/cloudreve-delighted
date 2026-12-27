@@ -212,7 +212,7 @@ func receivedAccess(link *ent.Share, parent *ent.File, u *ent.User, h hashid.Enc
 		mask &= Rights(source.Props.Access, u, h)
 	}
 	if types.FileType(source.Type) == types.FileTypeFile {
-		mask &= View | Modify
+		mask &= View | Modify | Comment
 		if parent.Props != nil && len(parent.Props.Access) > 0 {
 			mask &= Rights(parent.Props.Access, u, h)
 		}
