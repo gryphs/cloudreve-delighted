@@ -314,6 +314,10 @@ func (l *manager) Restore(ctx context.Context, path ...*fs.URI) error {
 	return l.fs.Restore(ctx, path...)
 }
 
+func (m *manager) RestoreTo(ctx context.Context, dst *fs.URI, path ...*fs.URI) error {
+	return m.fs.RestoreTo(ctx, dst, path...)
+}
+
 func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *CreateShareArgs) (*ent.Share, error) {
 	file, err := l.fs.Get(ctx, path, dbfs.WithRequiredCapabilities(dbfs.NavigatorCapabilityShare), dbfs.WithNotRoot())
 	if err != nil {

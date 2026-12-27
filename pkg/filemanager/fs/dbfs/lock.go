@@ -239,6 +239,7 @@ func (f *DBFS) ensureConsistency(ctx context.Context, files ...*File) error {
 
 	page := 0
 	fileIds := lo.Keys(uniqueFiles)
+	remaining := len(fileIds)
 	for page >= 0 {
 		files, next, err := f.fileClient.GetByIDs(ctx, fileIds, page)
 		if err != nil {
@@ -246,6 +247,7 @@ func (f *DBFS) ensureConsistency(ctx context.Context, files ...*File) error {
 		}
 
 		for _, file := range files {
+			remaining--
 			latest := uniqueFiles[file.ID].Model
 			if file.Name != latest.Name ||
 				file.FileChildren != latest.FileChildren ||
@@ -259,6 +261,11 @@ func (f *DBFS) ensureConsistency(ctx context.Context, files ...*File) error {
 		page = next
 	}
 
+	// A file or destination ancestor may have disappeared entirely between
+	// navigation and lock acquisition.
+	if remaining != 0 {
+		return fs.ErrModified
+	}
 	return nil
 }
 

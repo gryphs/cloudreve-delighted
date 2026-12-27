@@ -89,6 +89,8 @@ type (
 		SoftDelete(ctx context.Context, path ...*URI) error
 		// Restore restores given files from trash bin to its original location.
 		Restore(ctx context.Context, path ...*URI) error
+		// RestoreTo restores entries to an existing personal folder, or the original location when dst is nil.
+		RestoreTo(ctx context.Context, dst *URI, path ...*URI) error
 		// VersionControl performs version control on given file.
 		//  - `delete` is false: set version as current version;
 		//  - `delete` is true: delete version.

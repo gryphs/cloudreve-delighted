@@ -49,6 +49,8 @@ type (
 		EmptyTrash(ctx context.Context) error
 		// Restore restores a group of files
 		Restore(ctx context.Context, path ...*fs.URI) error
+		// RestoreTo restores entries to an existing personal folder, or the original location when dst is nil.
+		RestoreTo(ctx context.Context, dst *fs.URI, path ...*fs.URI) error
 		// MoveOrCopy moves or copies a group of files
 		MoveOrCopy(ctx context.Context, src []*fs.URI, dst *fs.URI, isCopy bool) error
 		// Update puts file content. If given file does not exist, it will create a new one.
