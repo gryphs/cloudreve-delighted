@@ -245,20 +245,28 @@ async function translationUpgrade(ctx, page) {
   assert.equal(requests.length, 3, "Only the stale language pack should be refreshed");
 
   // A working English fallback can hide missing translations in the other languages.
-  const dashboard = async (lang) => (await fetch(ctx.origin + "/locales/" + lang + "/dashboard.json")).json();
-  const base = await dashboard("en-US");
-  const placeholders = (text) => (text.match(/{{[^}]+}}/g) || []).sort();
+  const bundle = async (lang, ns) => (await fetch(ctx.origin + "/locales/" + lang + "/" + ns + ".json")).json();
+  const base = await bundle("en-US", "dashboard");
+  const app = await bundle("en-US", "application");
+  const placeholders = (key, text) =>
+    (text.match(/{{[^}]+}}/g) || [])
+      // Some languages also use the singular form for 21, 31, etc.
+      .filter((name) => !(key.endsWith("_one") && name === "{{count}}"))
+      .sort();
   const locales = await readdir(new URL("../../assets/public/locales/", import.meta.url), { withFileTypes: true });
   for (const locale of locales.filter((entry) => entry.isDirectory())) {
-    const translated = await dashboard(locale.name);
+    const translated = await bundle(locale.name, "dashboard");
+    const application = await bundle(locale.name, "application");
     for (const [source, target] of [
       [base.audit, translated.audit],
       [base.settings.event, translated.settings.event],
+      [app.workspace, application.workspace],
+      [app.discussion, application.discussion],
     ]) {
       for (const [key, text] of Object.entries(source)) {
         const label = locale.name + " " + key;
         assert(target?.[key]?.trim(), "Missing translation " + label);
-        assert.deepEqual(placeholders(target[key]), placeholders(text), label);
+        assert.deepEqual(placeholders(key, target[key]), placeholders(key, text), label);
       }
     }
   }
