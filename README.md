@@ -19,12 +19,34 @@ docker run -d --name cloudreve-delighted --restart unless-stopped \
 
 ## 使用
 
-- **分享与协作**　在创建分享时设置匿名访客、登录用户、指定用户或用户组的查看、创建、修改和删除权限。文件的「更多操作 → 权限」可进一步限制通过父目录分享访问的内容。上传占用所有者配额。启用付费下载时使用站内积分，管理员可调整余额。同一账号重复打开已购买的分享不会重复扣款。
+- **分享与协作**　创建分享时可为访客、登录用户、指定用户或用户组设置查看、创建、修改和删除权限。指定用户优先于用户组，用户组优先于所有登录用户。文件或子目录的「更多操作 → 权限」可收紧上层分享授予的权限。协作者上传占用所有者配额。文件更新时会检测版本冲突，支持取消、覆盖或另存为。
 - **初始快捷方式**　在管理面板的用户与会话设置中选择公开、免费且有效的分享。新用户首次创建个人根目录时生成快捷方式。
-- **存储**　在管理面板中为用户组选择多个可用策略，在目录工具栏切换新上传文件的策略。未单独设置的目录继承父目录配置。负载均衡策略按相对权重选择实际存储策略。通过「更多操作 → 转移存储策略」为已有文件或目录创建后台任务。任务转移当前文件版本，旧版本按原有版本策略保留，可能额外占用配额。
-- **账号**　在头像菜单或登录页面切换当前浏览器保存的账号。注册邮箱支持域名白名单、黑名单和禁用加号子地址。域名按英文逗号分隔，规则适用于本地邮箱注册。
-- **OpenID Connect**　先设置站点外部地址，在身份提供商注册精确回调地址 `https://你的站点/session`。在用户与会话设置中填写 HTTPS Issuer、客户端 ID、密钥和作用域，提供商需支持发现文档、授权码和 PKCE。已有用户在账号安全设置中主动绑定。开启自动创建账号时，要求提供商返回已验证的新邮箱。
-- **活动和举报**　可查看文件活动和管理员操作日志。日志包含操作时间、操作者、IP 和浏览器信息，请按站点隐私要求控制访问和留存。用户可对分享或个人主页发起举报，管理员可查看和处理。
+- **存储策略**　管理员可为用户组指定多个可用策略。用户在目录工具栏设置新上传文件的策略，未单独设置的目录继承父目录配置。负载均衡策略按相对权重选择实际存储策略。
+- **存储转移**　通过「更多操作 → 转移存储策略」为已有文件或目录创建后台任务。任务只转移当前版本，保留历史版本和其他文件引用。相同大小的版本替换不增加最终配额占用。转移期间目标存储需有可用物理空间。
+- **账号**　在头像菜单或登录页切换当前浏览器保存的账号，在安全设置查看最近登录。注册邮箱支持域名白名单、黑名单和禁用加号子地址。域名逐项精确匹配，支持逗号或换行分隔。过滤规则作用于本地邮箱注册。
+- **OpenID Connect**　先设置站点外部地址，在身份提供商注册精确回调地址 `https://你的站点/session`。在用户与会话设置中填写 HTTPS Issuer、客户端 ID、密钥和作用域，使用自动发现或导入发现文档。提供商需支持授权码和 PKCE。已有用户须在账号安全设置中主动绑定。开启自动创建账号时，要求提供商返回已验证的新邮箱。
+- **活动和举报**　文件详情提供活动记录，管理员可筛选站点操作日志、查看举报和标记处理结果。用户可对分享或个人主页发起举报，默认需要验证码。日志包含操作时间、操作者、IP 和浏览器信息，请按站点隐私要求控制访问和留存。
+
+### 付费分享
+
+登录用户可用站内积分购买分享。管理员可调整余额及分享者分成比例。分成按积分向下取整，默认 100%。同一账号再次访问已购买的链接无需重新扣款。设置口令的分享仍需通过口令验证。
+
+可选的 Stripe Checkout 默认关闭。启用前先为站点配置对外可访问的 HTTPS 地址，随后在用户与会话设置中填写支付密钥、Webhook 签名密钥、币种和每积分对应的最小货币单位数。例如币种选择 CNY，每积分设为 10，则 50 积分的分享收取 500 分，即 5 元。已保存的密钥不会回显。
+
+将 Stripe Webhook 地址设置为 `https://你的站点/api/v4/payment/stripe/webhook`，订阅 `checkout.session.completed` 和 `checkout.session.expired`。仅在服务端确认签名及支付状态、金额、币种后发放访问权。访客的访问凭证保存在当前浏览器的安全 Cookie 中，清理 Cookie 或更换设备后无法使用该凭证。请先使用测试密钥验证自己的支付配置。
+
+## 本地验证
+
+[浏览器测试说明](tests/browser/README.md)介绍了本地 Docker 和无头 Chromium 的配置。可以只运行需要检查的新增功能。例如，在构建 `cloudreve-delighted:test` 镜像并安装浏览器依赖后，执行以下命令。
+
+```sh
+cd tests/browser
+UI_CASES=child-access,guestwrite,transfer npm run test:flows
+npm run test:files
+npm run test:oidc
+```
+
+`tests/smoke.py` 和 `tests/docker_smoke.py` 使用随机密码和一次性数据目录。后者默认检查单容器 SQLite 和 Compose 的 PostgreSQL、Redis 部署，可通过 `--mariadb`、`--upstream` 和第二个镜像参数指定其他数据库或升级来源。测试仅应在本地 Docker 主机执行。身份服务和支付回调测试使用本地测试数据，无需生产密钥。
 
 ## 本地构建
 
@@ -33,11 +55,11 @@ docker run -d --name cloudreve-delighted --restart unless-stopped \
 ```sh
 (cd assets && yarn install --frozen-lockfile && NODE_OPTIONS=--max-old-space-size=6144 yarn build)
 zip -qr - assets/build > application/statics/assets.zip
-go test ./...
+go test ./service/share ./service/user ./pkg/filemanager/fs/dbfs
 CGO_ENABLED=0 go build -trimpath -o cloudreve .
 ./cloudreve
 ```
 
-在 Linux 上可使用同一架构的静态可执行文件运行 `docker build -t cloudreve-delighted .`。完整构建步骤见 [GitHub Actions](.github/workflows/container.yml)。
+在 Linux 上可使用同一架构的静态可执行文件运行 `docker build -t cloudreve-delighted:test .`。镜像也可通过[手动发布工作流](.github/workflows/container.yml)构建并发布到 GHCR。工作流不运行测试。
 
 [上游中文说明](docs/upstream/README_zh-CN.md) · [贡献指南](CONTRIBUTING.md) · [许可证](LICENSE)
