@@ -8,22 +8,32 @@ import {
   Avatar,
   Box,
   Checkbox,
+  Divider,
   IconButton,
   ListItemButton,
   ListItemText,
+  ListSubheader,
   Menu,
   MenuItem,
   TextField,
   Typography,
 } from "@mui/material";
 import ArrowDropDown from "@mui/icons-material/ArrowDropDown";
+import CheckRounded from "@mui/icons-material/CheckRounded";
 import Close from "@mui/icons-material/Close";
 import People from "@mui/icons-material/People";
 import PersonOutline from "@mui/icons-material/PersonOutline";
 import { useAppDispatch } from "../../redux/hooks";
 import { getSearchUser } from "../../api/api";
 import { send } from "../../api/request";
-import { accessRules, AccessRules, sharePermissions } from "../../util/shareAccess";
+import {
+  accessRules,
+  AccessRules,
+  canSetPermission,
+  rolePresets,
+  sharePermissions,
+  togglePermission,
+} from "../../util/shareAccess";
 
 export type Rules = AccessRules;
 export default function Access({
@@ -37,11 +47,14 @@ export default function Access({
 }) {
   const { t } = useTranslation();
   const common = useMemo<RulesNames>(() => ({ guest: t("delighted.guest"), everyone: t("delighted.everyone") }), [t]);
-  const labels = sharePermissions.map((p) => t("delighted." + p));
-  const hints = sharePermissions.map((p) => t("delighted." + p + "Hint"));
+  const labels = sharePermissions.map((p) => t(p === "comment" ? "discussion.comment" : "delighted." + p));
+  const hints = sharePermissions.map((p) => t(p === "comment" ? "discussion.commentHint" : "delighted." + p + "Hint"));
   const rules = accessRules(value);
   const dispatch = useAppDispatch();
   const [key, setKey] = useState("");
+  const guest = key === "guest";
+  const restrictGuests = !!SessionManager.currentUserGroup()?.restrict_guests;
+  const presets = rolePresets(!!single, guest, restrictGuests);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
   const [names, setNames] = useState<RulesNames>({});
@@ -161,10 +174,28 @@ export default function Access({
         anchorEl={anchor}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         onClose={() => setAnchor(null)}
+        MenuListProps={{ "aria-label": t("discussion.accessFor", { name: labelFor(key) }) }}
       >
+        {presets.map(({ role, mask }) => (
+          <MenuItem
+            key={role}
+            role="menuitemradio"
+            aria-checked={rules[key] === mask}
+            selected={rules[key] === mask}
+            dense
+            onClick={() => change({ ...rules, [key]: mask })}
+            sx={{ gap: 1, whiteSpace: "normal" }}
+          >
+            <CheckRounded sx={{ mx: 1, visibility: rules[key] === mask ? "visible" : "hidden" }} />
+            <ListItemText primary={t(`discussion.${role}`)} />
+          </MenuItem>
+        ))}
+        <Divider />
+        <ListSubheader disableSticky sx={{ lineHeight: "32px", fontSize: 13 }}>
+          {t("discussion.custom")}
+        </ListSubheader>
         {labels.map((label, i) =>
-          (single && (i === 1 || i === 3)) ||
-          (key === "guest" && i > 0 && SessionManager.currentUserGroup()?.restrict_guests) ? null : (
+          !canSetPermission(sharePermissions[i], !!single, guest, restrictGuests) ? null : (
             <MenuItem
               key={label}
               divider={i < labels.length - 1}
@@ -175,12 +206,13 @@ export default function Access({
                 alignItems: "flex-start",
                 gap: 1,
               }}
-              onClick={() => {
-                const next = rules[key] ^ (1 << i);
-                change({ ...rules, [key]: i === 0 ? next & 1 : next | 1 });
-              }}
+              onClick={() => change({ ...rules, [key]: togglePermission(rules[key], i) })}
             >
-              <Checkbox slotProps={{ input: { "aria-label": label } }} checked={!!(rules[key] & (1 << i))} />
+              <Checkbox
+                tabIndex={-1}
+                slotProps={{ input: { "aria-label": label } }}
+                checked={!!(rules[key] & (1 << i))}
+              />
               <ListItemText primary={label} secondary={hints[i]} />
             </MenuItem>
           ),

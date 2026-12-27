@@ -1,4 +1,4 @@
-import { Delete } from "@mui/icons-material";
+import Delete from "@mui/icons-material/Delete";
 import { Checkbox, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from "@mui/material";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";

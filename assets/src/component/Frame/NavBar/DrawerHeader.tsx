@@ -1,4 +1,4 @@
-import { ChevronLeft } from "@mui/icons-material";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import { Box, Fade, IconButton, styled, useMediaQuery, useTheme } from "@mui/material";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";

@@ -1,5 +1,5 @@
 import { Icon as IconifyIcon } from "@iconify/react/dist/iconify.js";
-import { Android } from "@mui/icons-material";
+import Android from "@mui/icons-material/Android";
 import { Box, SvgIconProps, useTheme } from "@mui/material";
 import SvgIcon from "@mui/material/SvgIcon/SvgIcon";
 import { useMemo } from "react";

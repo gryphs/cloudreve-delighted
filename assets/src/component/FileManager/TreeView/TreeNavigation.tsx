@@ -1,6 +1,7 @@
 import { Box, Collapse, Fade } from "@mui/material";
 
-import { ChevronRight, ExpandMore } from "@mui/icons-material";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import ExpandMore from "@mui/icons-material/ExpandMore";
 import { TreeView } from "@mui/x-tree-view";
 import React, { useEffect } from "react";
 import { TransitionGroup } from "react-transition-group";

@@ -1,4 +1,4 @@
-import { CheckCircle } from "@mui/icons-material";
+import CheckCircle from "@mui/icons-material/CheckCircle";
 import { Box, Fade, IconButton, ImageListItem, ImageListItemBar, lighten, styled } from "@mui/material";
 import React, { memo, useCallback, useEffect, useState } from "react";
 import { TransitionGroup } from "react-transition-group";

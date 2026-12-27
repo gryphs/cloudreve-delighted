@@ -1,4 +1,4 @@
-import { SearchOutlined } from "@mui/icons-material";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import {
   Box,
   debounce,

@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect, useContext } from "react";
 import { Button, Box, Chip, DialogContent, MenuItem, Stack, TextField, Typography } from "@mui/material";
-import { CreditCardOutlined, ShoppingCartOutlined, LinkOutlined, TollOutlined } from "@mui/icons-material";
+import CreditCardOutlined from "@mui/icons-material/CreditCardOutlined";
+import ShoppingCartOutlined from "@mui/icons-material/ShoppingCartOutlined";
+import LinkOutlined from "@mui/icons-material/LinkOutlined";
+import TollOutlined from "@mui/icons-material/TollOutlined";
 import { useTranslation } from "react-i18next";
 import { Captcha, CaptchaParams } from "../Common/Captcha/Captcha";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";

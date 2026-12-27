@@ -1,4 +1,4 @@
-import { SyncOutlined } from "@mui/icons-material";
+import SyncOutlined from "@mui/icons-material/SyncOutlined";
 import { Alert, Button, Divider } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";

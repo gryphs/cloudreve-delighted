@@ -1,13 +1,11 @@
-import {
-  CheckRounded,
-  ChevronLeft,
-  ChevronRight,
-  Close,
-  ContentCopyOutlined,
-  ExpandMore,
-  FilterAltOutlined,
-  OpenInNew,
-} from "@mui/icons-material";
+import CheckRounded from "@mui/icons-material/CheckRounded";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import Close from "@mui/icons-material/Close";
+import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
+import ExpandMore from "@mui/icons-material/ExpandMore";
+import FilterAltOutlined from "@mui/icons-material/FilterAltOutlined";
+import OpenInNew from "@mui/icons-material/OpenInNew";
 import {
   Accordion,
   AccordionDetails,

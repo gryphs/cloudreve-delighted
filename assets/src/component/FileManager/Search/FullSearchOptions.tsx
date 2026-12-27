@@ -4,7 +4,7 @@ import React, { useCallback } from "react";
 // @ts-ignore
 import Highlighter from "react-highlight-words";
 import { useAppDispatch } from "../../../redux/hooks.ts";
-import { SearchOutlined } from "@mui/icons-material";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import { FileType } from "../../../api/explorer.ts";
 import FileBadge from "../FileBadge.tsx";
 import { quickSearch } from "../../../redux/thunks/filemanager.ts";

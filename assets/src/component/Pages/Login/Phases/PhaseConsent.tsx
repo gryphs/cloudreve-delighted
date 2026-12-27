@@ -1,4 +1,4 @@
-import { Description } from "@mui/icons-material";
+import Description from "@mui/icons-material/Description";
 import { alpha, Box, Chip, List, ListItem, ListItemIcon, ListItemText, Typography, useTheme } from "@mui/material";
 import { Trans, useTranslation } from "react-i18next";
 import { AppRegistration } from "../../../../api/user.ts";

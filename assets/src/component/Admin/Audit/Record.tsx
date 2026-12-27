@@ -1,5 +1,7 @@
 import React from "react";
-import { CheckCircleOutlineRounded, ErrorOutlineRounded, ScheduleRounded } from "@mui/icons-material";
+import CheckCircleOutlineRounded from "@mui/icons-material/CheckCircleOutlineRounded";
+import ErrorOutlineRounded from "@mui/icons-material/ErrorOutlineRounded";
+import ScheduleRounded from "@mui/icons-material/ScheduleRounded";
 import { Avatar, Box, Chip, Stack, Typography, alpha, darken } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { AuditRecord, PublicUser } from "../../../api/activity";

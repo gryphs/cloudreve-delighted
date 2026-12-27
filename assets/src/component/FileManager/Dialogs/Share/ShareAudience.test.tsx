@@ -4,7 +4,15 @@ import { act } from "react-dom/test-utils";
 import { I18nextProvider } from "react-i18next";
 import { describe, expect, it, vi } from "vitest";
 import application from "../../../../../public/locales/en-US/application.json";
-import { AccessRules, permissionsForMask, restrictToRecipients, shareAudience } from "../../../../util/shareAccess";
+import {
+  AccessRules,
+  canSetPermission,
+  permissionsForMask,
+  restrictToRecipients,
+  rolePresets,
+  shareAudience,
+  togglePermission,
+} from "../../../../util/shareAccess";
 import ShareAudience from "./ShareAudience";
 
 describe("share audience", () => {
@@ -59,9 +67,31 @@ describe("share audience", () => {
     }
   });
 
-  it("maps only the four supported permissions from an effective mask", () => {
+  it("preserves old editor masks unless a user explicitly grants comments", () => {
     expect(permissionsForMask(0)).toEqual([]);
     expect(permissionsForMask(5)).toEqual(["view", "modify"]);
-    expect(permissionsForMask(31)).toEqual(["view", "create", "modify", "remove"]);
+    expect(permissionsForMask(15)).toEqual(["view", "create", "modify", "remove"]);
+    expect(permissionsForMask(17)).toEqual(["view", "comment"]);
+    expect(permissionsForMask(31)).toEqual(["view", "create", "modify", "remove", "comment"]);
+    expect(togglePermission(15, 2)).toBe(11);
+    expect(togglePermission(31, 4)).toBe(15);
+    expect(togglePermission(0, 4)).toBe(17);
+    expect(togglePermission(17, 0)).toBe(0);
+  });
+
+  it("offers a non-editing reviewer and only applicable edit rights for each resource", () => {
+    expect(rolePresets(false, false, false).map((p) => p.mask)).toEqual([1, 17, 31]);
+    expect(rolePresets(true, false, false).map((p) => p.mask)).toEqual([1, 17, 21]);
+    expect(canSetPermission("create", true, false, false)).toBe(false);
+    expect(canSetPermission("remove", true, false, false)).toBe(false);
+    expect(canSetPermission("comment", true, false, true)).toBe(true);
+  });
+
+  it("never gives guests a comment permission through presets or manual controls", () => {
+    expect(rolePresets(false, true, false).map((p) => p.mask)).toEqual([1, 15]);
+    expect(rolePresets(true, true, false).map((p) => p.mask)).toEqual([1, 5]);
+    expect(rolePresets(true, true, true).map((p) => p.mask)).toEqual([1]);
+    expect(canSetPermission("comment", false, true, false)).toBe(false);
+    expect(canSetPermission("modify", false, true, true)).toBe(false);
   });
 });

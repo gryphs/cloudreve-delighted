@@ -1,5 +1,5 @@
 import Giscus from "@giscus/react";
-import { GitHub } from "@mui/icons-material";
+import GitHub from "@mui/icons-material/GitHub";
 import {
   Avatar,
   Box,

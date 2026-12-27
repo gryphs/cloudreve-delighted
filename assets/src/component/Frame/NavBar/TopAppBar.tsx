@@ -1,6 +1,6 @@
 import { AppBarProps as MuiAppBarProps } from "@mui/material/AppBar";
 import { AppBar, Box, Collapse, IconButton, Stack, Toolbar, Tooltip, useMediaQuery, useTheme } from "@mui/material";
-import { Menu } from "@mui/icons-material";
+import Menu from "@mui/icons-material/Menu";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { setDrawerOpen, setMobileDrawerOpen } from "../../../redux/globalStateSlice.ts";
 import NewButton from "../../FileManager/NewButton.tsx";

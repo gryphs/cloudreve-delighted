@@ -1,5 +1,5 @@
 import { Icon } from "@iconify/react";
-import { Description } from "@mui/icons-material";
+import Description from "@mui/icons-material/Description";
 import {
   Alert,
   alpha,

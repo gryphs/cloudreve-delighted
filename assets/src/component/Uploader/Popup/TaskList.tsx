@@ -30,7 +30,7 @@ import Nothing from "../../Common/Nothing.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import MoreHorizontal from "../../Icons/MoreHorizontal.tsx";
 import Add from "../../Icons/Add.tsx";
-import { ExpandMoreRounded } from "@mui/icons-material";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { UploadProgressTotal } from "../../../redux/globalStateSlice.ts";
 
 const Transition = React.forwardRef(function Transition(props: SlideProps, ref) {
