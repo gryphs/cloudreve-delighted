@@ -71,6 +71,7 @@ func (File) Edges() []ent.Edge {
 		edge.To("shares", Share.Type),
 		edge.To("direct_links", DirectLink.Type),
 		edge.To("workspace_entries", WorkspaceEntry.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("comments", FileComment.Type).Annotations(entsql.OnDelete(entsql.Cascade)).StructTag(`json:"-"`),
 	}
 }
 

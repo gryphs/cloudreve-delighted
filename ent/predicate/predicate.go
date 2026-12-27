@@ -24,6 +24,9 @@ type Entity func(*sql.Selector)
 // File is the predicate function for file builders.
 type File func(*sql.Selector)
 
+// FileComment is the predicate function for filecomment builders.
+type FileComment func(*sql.Selector)
+
 // FsEvent is the predicate function for fsevent builders.
 type FsEvent func(*sql.Selector)
 

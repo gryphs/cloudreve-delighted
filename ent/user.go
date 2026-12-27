@@ -76,9 +76,11 @@ type UserEdges struct {
 	OauthGrants []*OAuthGrant `json:"oauth_grants,omitempty"`
 	// WorkspaceEntries holds the value of the workspace_entries edge.
 	WorkspaceEntries []*WorkspaceEntry `json:"workspace_entries,omitempty"`
+	// Comments holds the value of the comments edge.
+	Comments []*FileComment `json:"-"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [10]bool
+	loadedTypes [11]bool
 }
 
 // GroupOrErr returns the Group value or an error if the edge
@@ -173,6 +175,15 @@ func (e UserEdges) WorkspaceEntriesOrErr() ([]*WorkspaceEntry, error) {
 		return e.WorkspaceEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "workspace_entries"}
+}
+
+// CommentsOrErr returns the Comments value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) CommentsOrErr() ([]*FileComment, error) {
+	if e.loadedTypes[10] {
+		return e.Comments, nil
+	}
+	return nil, &NotLoadedError{edge: "comments"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -360,6 +371,11 @@ func (u *User) QueryWorkspaceEntries() *WorkspaceEntryQuery {
 	return NewUserClient(u.config).QueryWorkspaceEntries(u)
 }
 
+// QueryComments queries the "comments" edge of the User entity.
+func (u *User) QueryComments() *FileCommentQuery {
+	return NewUserClient(u.config).QueryComments(u)
+}
+
 // Update returns a builder for updating this User.
 // Note that you need to call User.Unwrap() before calling this method if this User
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -485,6 +501,12 @@ func (e *User) SetOauthGrants(v []*OAuthGrant) {
 func (e *User) SetWorkspaceEntries(v []*WorkspaceEntry) {
 	e.Edges.WorkspaceEntries = v
 	e.Edges.loadedTypes[9] = true
+}
+
+// SetComments manually set the edge as loaded state.
+func (e *User) SetComments(v []*FileComment) {
+	e.Edges.Comments = v
+	e.Edges.loadedTypes[10] = true
 }
 
 // Users is a parsable slice of User.

@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
@@ -99,6 +100,7 @@ func checkColumn(table, column string) error {
 			directlink.Table:     directlink.ValidColumn,
 			entity.Table:         entity.ValidColumn,
 			file.Table:           file.ValidColumn,
+			filecomment.Table:    filecomment.ValidColumn,
 			fsevent.Table:        fsevent.ValidColumn,
 			group.Table:          group.ValidColumn,
 			metadata.Table:       metadata.ValidColumn,

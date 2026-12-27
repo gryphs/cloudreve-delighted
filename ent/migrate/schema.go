@@ -221,6 +221,68 @@ var (
 			},
 		},
 	}
+	// FileCommentsColumns holds the columns for the "file_comments" table.
+	FileCommentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "share_id", Type: field.TypeInt, Default: 0},
+		{Name: "parent_id", Type: field.TypeInt, Default: 0},
+		{Name: "body", Type: field.TypeString, Size: 2147483647},
+		{Name: "resolved", Type: field.TypeBool, Default: false},
+		{Name: "deleted", Type: field.TypeBool, Default: false},
+		{Name: "reply_count", Type: field.TypeInt, Default: 0},
+		{Name: "revision", Type: field.TypeInt64, Default: 1},
+		{Name: "created_at", Type: field.TypeInt64},
+		{Name: "updated_at", Type: field.TypeInt64},
+		{Name: "file_id", Type: field.TypeInt},
+		{Name: "author_id", Type: field.TypeInt, Nullable: true},
+	}
+	// FileCommentsTable holds the schema information for the "file_comments" table.
+	FileCommentsTable = &schema.Table{
+		Name:       "file_comments",
+		Columns:    FileCommentsColumns,
+		PrimaryKey: []*schema.Column{FileCommentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "file_comments_files_comments",
+				Columns:    []*schema.Column{FileCommentsColumns[10]},
+				RefColumns: []*schema.Column{FilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "file_comments_users_comments",
+				Columns:    []*schema.Column{FileCommentsColumns[11]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.SetNull,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "filecomment_file_id_parent_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileCommentsColumns[10], FileCommentsColumns[2], FileCommentsColumns[8], FileCommentsColumns[0]},
+			},
+			{
+				Name:    "filecomment_file_id_parent_id_resolved_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileCommentsColumns[10], FileCommentsColumns[2], FileCommentsColumns[4], FileCommentsColumns[8], FileCommentsColumns[0]},
+			},
+			{
+				Name:    "filecomment_file_id_share_id_parent_id_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileCommentsColumns[10], FileCommentsColumns[1], FileCommentsColumns[2], FileCommentsColumns[8], FileCommentsColumns[0]},
+			},
+			{
+				Name:    "filecomment_file_id_share_id_parent_id_resolved_created_at_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileCommentsColumns[10], FileCommentsColumns[1], FileCommentsColumns[2], FileCommentsColumns[4], FileCommentsColumns[8], FileCommentsColumns[0]},
+			},
+			{
+				Name:    "filecomment_author_id",
+				Unique:  false,
+				Columns: []*schema.Column{FileCommentsColumns[11]},
+			},
+		},
+	}
 	// FsEventsColumns holds the columns for the "fs_events" table.
 	FsEventsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -707,6 +769,7 @@ var (
 		DirectLinksTable,
 		EntitiesTable,
 		FilesTable,
+		FileCommentsTable,
 		FsEventsTable,
 		GroupsTable,
 		MetadataTable,
@@ -734,6 +797,8 @@ func init() {
 	FilesTable.ForeignKeys[0].RefTable = FilesTable
 	FilesTable.ForeignKeys[1].RefTable = StoragePoliciesTable
 	FilesTable.ForeignKeys[2].RefTable = UsersTable
+	FileCommentsTable.ForeignKeys[0].RefTable = FilesTable
+	FileCommentsTable.ForeignKeys[1].RefTable = UsersTable
 	FsEventsTable.ForeignKeys[0].RefTable = UsersTable
 	GroupsTable.ForeignKeys[0].RefTable = StoragePoliciesTable
 	MetadataTable.ForeignKeys[0].RefTable = FilesTable

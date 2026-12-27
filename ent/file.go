@@ -69,9 +69,11 @@ type FileEdges struct {
 	DirectLinks []*DirectLink `json:"direct_links,omitempty"`
 	// WorkspaceEntries holds the value of the workspace_entries edge.
 	WorkspaceEntries []*WorkspaceEntry `json:"workspace_entries,omitempty"`
+	// Comments holds the value of the comments edge.
+	Comments []*FileComment `json:"-"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [9]bool
+	loadedTypes [10]bool
 }
 
 // OwnerOrErr returns the Owner value or an error if the edge
@@ -165,6 +167,15 @@ func (e FileEdges) WorkspaceEntriesOrErr() ([]*WorkspaceEntry, error) {
 		return e.WorkspaceEntries, nil
 	}
 	return nil, &NotLoadedError{edge: "workspace_entries"}
+}
+
+// CommentsOrErr returns the Comments value or an error if the edge
+// was not loaded in eager-loading.
+func (e FileEdges) CommentsOrErr() ([]*FileComment, error) {
+	if e.loadedTypes[9] {
+		return e.Comments, nil
+	}
+	return nil, &NotLoadedError{edge: "comments"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -329,6 +340,11 @@ func (f *File) QueryWorkspaceEntries() *WorkspaceEntryQuery {
 	return NewFileClient(f.config).QueryWorkspaceEntries(f)
 }
 
+// QueryComments queries the "comments" edge of the File entity.
+func (f *File) QueryComments() *FileCommentQuery {
+	return NewFileClient(f.config).QueryComments(f)
+}
+
 // Update returns a builder for updating this File.
 // Note that you need to call File.Unwrap() before calling this method if this File
 // was returned from a transaction, and the transaction was committed or rolled back.
@@ -440,6 +456,12 @@ func (e *File) SetDirectLinks(v []*DirectLink) {
 func (e *File) SetWorkspaceEntries(v []*WorkspaceEntry) {
 	e.Edges.WorkspaceEntries = v
 	e.Edges.loadedTypes[8] = true
+}
+
+// SetComments manually set the edge as loaded state.
+func (e *File) SetComments(v []*FileComment) {
+	e.Edges.Comments = v
+	e.Edges.loadedTypes[9] = true
 }
 
 // Files is a parsable slice of File.
