@@ -652,11 +652,9 @@ func (f *fileClient) DeleteNodes(ctx context.Context, nodes []FileDeleteNode, op
 	hardDeleteCtx := schema.SkipSoftDelete(ctx)
 	for i, group := range fileGroups {
 		// 4. Delete shares/metadata/directlinks referencing this batch.
-		if _, err := f.client.Share.Delete().
-			Where(func(s *sql.Selector) {
-				s.Where(sql.InInts(s.C(share.FileColumn), chunks[i]...))
-			}).
-			Exec(ctx); err != nil {
+		if err := deleteShares(ctx, f.client, func(s *sql.Selector) {
+			s.Where(sql.InInts(s.C(share.FileColumn), chunks[i]...))
+		}); err != nil {
 			return nil, nil, fmt.Errorf("failed to delete shares of files %v: %w", group, err)
 		}
 
@@ -774,11 +772,9 @@ func (f *fileClient) Delete(ctx context.Context, files []*ent.File, options *typ
 
 	for i, group := range fileGroups {
 		// 4. Delete shares/metadata/directlinks if needed;
-		if _, err := f.client.Share.Delete().
-			Where(func(s *sql.Selector) {
-				s.Where(sql.InInts(s.C(share.FileColumn), chunks[i]...))
-			}).
-			Exec(ctx); err != nil {
+		if err := deleteShares(ctx, f.client, func(s *sql.Selector) {
+			s.Where(sql.InInts(s.C(share.FileColumn), chunks[i]...))
+		}); err != nil {
 			return nil, nil, fmt.Errorf("failed to delete shares of files %v: %w", group, err)
 		}
 

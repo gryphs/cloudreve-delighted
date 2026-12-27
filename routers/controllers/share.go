@@ -45,6 +45,17 @@ func GetShare(c *gin.Context) {
 	c.JSON(200, serializer.Response{Data: info})
 }
 
+func ListReceivedShares(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	var req share.ReceivedShareService
+	if err := c.ShouldBindQuery(&req); err != nil {
+		c.JSON(http.StatusOK, serializer.ParamErr(c, "Invalid received share query", nil))
+		return
+	}
+	result, err := req.List(c)
+	respond(c, result, err)
+}
+
 // ListShare 列出分享
 func ListShare(c *gin.Context) {
 	service := ParametersFromContext[*share.ListShareService](c, share.ListShareParamCtx{})

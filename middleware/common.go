@@ -138,6 +138,14 @@ func InitializeHandlingSlave() gin.HandlerFunc {
 	}
 }
 
+func logRouteOnly(route string) bool {
+	switch route {
+	case "/api/v4/share/received", "/api/v4/share/info/:id", "/s/:id", "/s/:id/:password":
+		return true
+	}
+	return isWorkspaceRoute(route)
+}
+
 // Logging logs incoming request info
 func Logging() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -149,9 +157,10 @@ func Logging() gin.HandlerFunc {
 		// Process request
 		c.Next()
 
-		if isWorkspaceRoute(c.FullPath()) {
-			// Keep personal search queries, cursors and file IDs out of logs.
-			path = c.FullPath()
+		route := c.FullPath()
+		if logRouteOnly(route) {
+			// Keep personal queries, cursors, file IDs and link passwords out of logs.
+			path = route
 		} else if raw != "" {
 			path = path + "?" + raw
 		}

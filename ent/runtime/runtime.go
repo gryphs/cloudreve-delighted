@@ -22,6 +22,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/schema"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -399,6 +400,12 @@ func init() {
 	shareDescDownloads := shareFields[2].Descriptor()
 	// share.DefaultDownloads holds the default value on creation for the downloads field.
 	share.DefaultDownloads = shareDescDownloads.Default.(int)
+	sharerecipientFields := schema.ShareRecipient{}.Fields()
+	_ = sharerecipientFields
+	// sharerecipientDescRecipient is the schema descriptor for recipient field.
+	sharerecipientDescRecipient := sharerecipientFields[1].Descriptor()
+	// sharerecipient.RecipientValidator is a validator for the "recipient" field. It is called by the builders before save.
+	sharerecipient.RecipientValidator = sharerecipientDescRecipient.Validators[0].(func([]byte) error)
 	storagepolicyMixin := schema.StoragePolicy{}.Mixin()
 	storagepolicyMixinHooks0 := storagepolicyMixin[0].Hooks()
 	storagepolicy.Hooks[0] = storagepolicyMixinHooks0[0]

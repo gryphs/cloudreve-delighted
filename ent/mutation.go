@@ -28,6 +28,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/purchase"
 	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -63,6 +64,7 @@ const (
 	TypePurchase       = "Purchase"
 	TypeSetting        = "Setting"
 	TypeShare          = "Share"
+	TypeShareRecipient = "ShareRecipient"
 	TypeStoragePolicy  = "StoragePolicy"
 	TypeTask           = "Task"
 	TypeUser           = "User"
@@ -14428,6 +14430,9 @@ type ShareMutation struct {
 	addremain_downloads *int
 	props               **types.ShareProps
 	clearedFields       map[string]struct{}
+	recipients          map[int]struct{}
+	removedrecipients   map[int]struct{}
+	clearedrecipients   bool
 	user                *int
 	cleareduser         bool
 	file                *int
@@ -14985,6 +14990,60 @@ func (m *ShareMutation) ResetProps() {
 	delete(m.clearedFields, share.FieldProps)
 }
 
+// AddRecipientIDs adds the "recipients" edge to the ShareRecipient entity by ids.
+func (m *ShareMutation) AddRecipientIDs(ids ...int) {
+	if m.recipients == nil {
+		m.recipients = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.recipients[ids[i]] = struct{}{}
+	}
+}
+
+// ClearRecipients clears the "recipients" edge to the ShareRecipient entity.
+func (m *ShareMutation) ClearRecipients() {
+	m.clearedrecipients = true
+}
+
+// RecipientsCleared reports if the "recipients" edge to the ShareRecipient entity was cleared.
+func (m *ShareMutation) RecipientsCleared() bool {
+	return m.clearedrecipients
+}
+
+// RemoveRecipientIDs removes the "recipients" edge to the ShareRecipient entity by IDs.
+func (m *ShareMutation) RemoveRecipientIDs(ids ...int) {
+	if m.removedrecipients == nil {
+		m.removedrecipients = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.recipients, ids[i])
+		m.removedrecipients[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedRecipients returns the removed IDs of the "recipients" edge to the ShareRecipient entity.
+func (m *ShareMutation) RemovedRecipientsIDs() (ids []int) {
+	for id := range m.removedrecipients {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// RecipientsIDs returns the "recipients" edge IDs in the mutation.
+func (m *ShareMutation) RecipientsIDs() (ids []int) {
+	for id := range m.recipients {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetRecipients resets all changes to the "recipients" edge.
+func (m *ShareMutation) ResetRecipients() {
+	m.recipients = nil
+	m.clearedrecipients = false
+	m.removedrecipients = nil
+}
+
 // SetUserID sets the "user" edge to the User entity by id.
 func (m *ShareMutation) SetUserID(id int) {
 	m.user = &id
@@ -15404,7 +15463,10 @@ func (m *ShareMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ShareMutation) AddedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.recipients != nil {
+		edges = append(edges, share.EdgeRecipients)
+	}
 	if m.user != nil {
 		edges = append(edges, share.EdgeUser)
 	}
@@ -15418,6 +15480,12 @@ func (m *ShareMutation) AddedEdges() []string {
 // name in this mutation.
 func (m *ShareMutation) AddedIDs(name string) []ent.Value {
 	switch name {
+	case share.EdgeRecipients:
+		ids := make([]ent.Value, 0, len(m.recipients))
+		for id := range m.recipients {
+			ids = append(ids, id)
+		}
+		return ids
 	case share.EdgeUser:
 		if id := m.user; id != nil {
 			return []ent.Value{*id}
@@ -15432,19 +15500,33 @@ func (m *ShareMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ShareMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.removedrecipients != nil {
+		edges = append(edges, share.EdgeRecipients)
+	}
 	return edges
 }
 
 // RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
 // the given name in this mutation.
 func (m *ShareMutation) RemovedIDs(name string) []ent.Value {
+	switch name {
+	case share.EdgeRecipients:
+		ids := make([]ent.Value, 0, len(m.removedrecipients))
+		for id := range m.removedrecipients {
+			ids = append(ids, id)
+		}
+		return ids
+	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ShareMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 2)
+	edges := make([]string, 0, 3)
+	if m.clearedrecipients {
+		edges = append(edges, share.EdgeRecipients)
+	}
 	if m.cleareduser {
 		edges = append(edges, share.EdgeUser)
 	}
@@ -15458,6 +15540,8 @@ func (m *ShareMutation) ClearedEdges() []string {
 // was cleared in this mutation.
 func (m *ShareMutation) EdgeCleared(name string) bool {
 	switch name {
+	case share.EdgeRecipients:
+		return m.clearedrecipients
 	case share.EdgeUser:
 		return m.cleareduser
 	case share.EdgeFile:
@@ -15484,6 +15568,9 @@ func (m *ShareMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *ShareMutation) ResetEdge(name string) error {
 	switch name {
+	case share.EdgeRecipients:
+		m.ResetRecipients()
+		return nil
 	case share.EdgeUser:
 		m.ResetUser()
 		return nil
@@ -15492,6 +15579,443 @@ func (m *ShareMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown Share edge %s", name)
+}
+
+// ShareRecipientMutation represents an operation that mutates the ShareRecipient nodes in the graph.
+type ShareRecipientMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	recipient     *[]byte
+	clearedFields map[string]struct{}
+	share         *int
+	clearedshare  bool
+	done          bool
+	oldValue      func(context.Context) (*ShareRecipient, error)
+	predicates    []predicate.ShareRecipient
+}
+
+var _ ent.Mutation = (*ShareRecipientMutation)(nil)
+
+// sharerecipientOption allows management of the mutation configuration using functional options.
+type sharerecipientOption func(*ShareRecipientMutation)
+
+// newShareRecipientMutation creates new mutation for the ShareRecipient entity.
+func newShareRecipientMutation(c config, op Op, opts ...sharerecipientOption) *ShareRecipientMutation {
+	m := &ShareRecipientMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeShareRecipient,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withShareRecipientID sets the ID field of the mutation.
+func withShareRecipientID(id int) sharerecipientOption {
+	return func(m *ShareRecipientMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ShareRecipient
+		)
+		m.oldValue = func(ctx context.Context) (*ShareRecipient, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ShareRecipient.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withShareRecipient sets the old ShareRecipient of the mutation.
+func withShareRecipient(node *ShareRecipient) sharerecipientOption {
+	return func(m *ShareRecipientMutation) {
+		m.oldValue = func(context.Context) (*ShareRecipient, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ShareRecipientMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ShareRecipientMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ShareRecipientMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ShareRecipientMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ShareRecipient.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetShareID sets the "share_id" field.
+func (m *ShareRecipientMutation) SetShareID(i int) {
+	m.share = &i
+}
+
+// ShareID returns the value of the "share_id" field in the mutation.
+func (m *ShareRecipientMutation) ShareID() (r int, exists bool) {
+	v := m.share
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldShareID returns the old "share_id" field's value of the ShareRecipient entity.
+// If the ShareRecipient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareRecipientMutation) OldShareID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldShareID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldShareID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldShareID: %w", err)
+	}
+	return oldValue.ShareID, nil
+}
+
+// ResetShareID resets all changes to the "share_id" field.
+func (m *ShareRecipientMutation) ResetShareID() {
+	m.share = nil
+}
+
+// SetRecipient sets the "recipient" field.
+func (m *ShareRecipientMutation) SetRecipient(b []byte) {
+	m.recipient = &b
+}
+
+// Recipient returns the value of the "recipient" field in the mutation.
+func (m *ShareRecipientMutation) Recipient() (r []byte, exists bool) {
+	v := m.recipient
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecipient returns the old "recipient" field's value of the ShareRecipient entity.
+// If the ShareRecipient object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ShareRecipientMutation) OldRecipient(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecipient is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecipient requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecipient: %w", err)
+	}
+	return oldValue.Recipient, nil
+}
+
+// ResetRecipient resets all changes to the "recipient" field.
+func (m *ShareRecipientMutation) ResetRecipient() {
+	m.recipient = nil
+}
+
+// ClearShare clears the "share" edge to the Share entity.
+func (m *ShareRecipientMutation) ClearShare() {
+	m.clearedshare = true
+	m.clearedFields[sharerecipient.FieldShareID] = struct{}{}
+}
+
+// ShareCleared reports if the "share" edge to the Share entity was cleared.
+func (m *ShareRecipientMutation) ShareCleared() bool {
+	return m.clearedshare
+}
+
+// ShareIDs returns the "share" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// ShareID instead. It exists only for internal usage by the builders.
+func (m *ShareRecipientMutation) ShareIDs() (ids []int) {
+	if id := m.share; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetShare resets all changes to the "share" edge.
+func (m *ShareRecipientMutation) ResetShare() {
+	m.share = nil
+	m.clearedshare = false
+}
+
+// Where appends a list predicates to the ShareRecipientMutation builder.
+func (m *ShareRecipientMutation) Where(ps ...predicate.ShareRecipient) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ShareRecipientMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ShareRecipientMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ShareRecipient, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ShareRecipientMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ShareRecipientMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ShareRecipient).
+func (m *ShareRecipientMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ShareRecipientMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.share != nil {
+		fields = append(fields, sharerecipient.FieldShareID)
+	}
+	if m.recipient != nil {
+		fields = append(fields, sharerecipient.FieldRecipient)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ShareRecipientMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case sharerecipient.FieldShareID:
+		return m.ShareID()
+	case sharerecipient.FieldRecipient:
+		return m.Recipient()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ShareRecipientMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case sharerecipient.FieldShareID:
+		return m.OldShareID(ctx)
+	case sharerecipient.FieldRecipient:
+		return m.OldRecipient(ctx)
+	}
+	return nil, fmt.Errorf("unknown ShareRecipient field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShareRecipientMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case sharerecipient.FieldShareID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetShareID(v)
+		return nil
+	case sharerecipient.FieldRecipient:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecipient(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ShareRecipient field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ShareRecipientMutation) AddedFields() []string {
+	var fields []string
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ShareRecipientMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ShareRecipientMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown ShareRecipient numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ShareRecipientMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ShareRecipientMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ShareRecipientMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown ShareRecipient nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ShareRecipientMutation) ResetField(name string) error {
+	switch name {
+	case sharerecipient.FieldShareID:
+		m.ResetShareID()
+		return nil
+	case sharerecipient.FieldRecipient:
+		m.ResetRecipient()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareRecipient field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ShareRecipientMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.share != nil {
+		edges = append(edges, sharerecipient.EdgeShare)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ShareRecipientMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case sharerecipient.EdgeShare:
+		if id := m.share; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ShareRecipientMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ShareRecipientMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ShareRecipientMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedshare {
+		edges = append(edges, sharerecipient.EdgeShare)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ShareRecipientMutation) EdgeCleared(name string) bool {
+	switch name {
+	case sharerecipient.EdgeShare:
+		return m.clearedshare
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ShareRecipientMutation) ClearEdge(name string) error {
+	switch name {
+	case sharerecipient.EdgeShare:
+		m.ClearShare()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareRecipient unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ShareRecipientMutation) ResetEdge(name string) error {
+	switch name {
+	case sharerecipient.EdgeShare:
+		m.ResetShare()
+		return nil
+	}
+	return fmt.Errorf("unknown ShareRecipient edge %s", name)
 }
 
 // StoragePolicyMutation represents an operation that mutates the StoragePolicy nodes in the graph.

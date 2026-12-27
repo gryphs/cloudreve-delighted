@@ -4,6 +4,7 @@ package ent
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"math"
 
@@ -13,19 +14,21 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 )
 
 // ShareQuery is the builder for querying Share entities.
 type ShareQuery struct {
 	config
-	ctx        *QueryContext
-	order      []share.OrderOption
-	inters     []Interceptor
-	predicates []predicate.Share
-	withUser   *UserQuery
-	withFile   *FileQuery
-	withFKs    bool
+	ctx            *QueryContext
+	order          []share.OrderOption
+	inters         []Interceptor
+	predicates     []predicate.Share
+	withRecipients *ShareRecipientQuery
+	withUser       *UserQuery
+	withFile       *FileQuery
+	withFKs        bool
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -60,6 +63,28 @@ func (sq *ShareQuery) Unique(unique bool) *ShareQuery {
 func (sq *ShareQuery) Order(o ...share.OrderOption) *ShareQuery {
 	sq.order = append(sq.order, o...)
 	return sq
+}
+
+// QueryRecipients chains the current query on the "recipients" edge.
+func (sq *ShareQuery) QueryRecipients() *ShareRecipientQuery {
+	query := (&ShareRecipientClient{config: sq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := sq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := sq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(share.Table, share.FieldID, selector),
+			sqlgraph.To(sharerecipient.Table, sharerecipient.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, share.RecipientsTable, share.RecipientsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(sq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
 }
 
 // QueryUser chains the current query on the "user" edge.
@@ -293,17 +318,29 @@ func (sq *ShareQuery) Clone() *ShareQuery {
 		return nil
 	}
 	return &ShareQuery{
-		config:     sq.config,
-		ctx:        sq.ctx.Clone(),
-		order:      append([]share.OrderOption{}, sq.order...),
-		inters:     append([]Interceptor{}, sq.inters...),
-		predicates: append([]predicate.Share{}, sq.predicates...),
-		withUser:   sq.withUser.Clone(),
-		withFile:   sq.withFile.Clone(),
+		config:         sq.config,
+		ctx:            sq.ctx.Clone(),
+		order:          append([]share.OrderOption{}, sq.order...),
+		inters:         append([]Interceptor{}, sq.inters...),
+		predicates:     append([]predicate.Share{}, sq.predicates...),
+		withRecipients: sq.withRecipients.Clone(),
+		withUser:       sq.withUser.Clone(),
+		withFile:       sq.withFile.Clone(),
 		// clone intermediate query.
 		sql:  sq.sql.Clone(),
 		path: sq.path,
 	}
+}
+
+// WithRecipients tells the query-builder to eager-load the nodes that are connected to
+// the "recipients" edge. The optional arguments are used to configure the query builder of the edge.
+func (sq *ShareQuery) WithRecipients(opts ...func(*ShareRecipientQuery)) *ShareQuery {
+	query := (&ShareRecipientClient{config: sq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	sq.withRecipients = query
+	return sq
 }
 
 // WithUser tells the query-builder to eager-load the nodes that are connected to
@@ -407,7 +444,8 @@ func (sq *ShareQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Share,
 		nodes       = []*Share{}
 		withFKs     = sq.withFKs
 		_spec       = sq.querySpec()
-		loadedTypes = [2]bool{
+		loadedTypes = [3]bool{
+			sq.withRecipients != nil,
 			sq.withUser != nil,
 			sq.withFile != nil,
 		}
@@ -436,6 +474,13 @@ func (sq *ShareQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Share,
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
+	if query := sq.withRecipients; query != nil {
+		if err := sq.loadRecipients(ctx, query, nodes,
+			func(n *Share) { n.Edges.Recipients = []*ShareRecipient{} },
+			func(n *Share, e *ShareRecipient) { n.Edges.Recipients = append(n.Edges.Recipients, e) }); err != nil {
+			return nil, err
+		}
+	}
 	if query := sq.withUser; query != nil {
 		if err := sq.loadUser(ctx, query, nodes, nil,
 			func(n *Share, e *User) { n.Edges.User = e }); err != nil {
@@ -451,6 +496,36 @@ func (sq *ShareQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Share,
 	return nodes, nil
 }
 
+func (sq *ShareQuery) loadRecipients(ctx context.Context, query *ShareRecipientQuery, nodes []*Share, init func(*Share), assign func(*Share, *ShareRecipient)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*Share)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(sharerecipient.FieldShareID)
+	}
+	query.Where(predicate.ShareRecipient(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(share.RecipientsColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.ShareID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "share_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
 func (sq *ShareQuery) loadUser(ctx context.Context, query *UserQuery, nodes []*Share, init func(*Share), assign func(*Share, *User)) error {
 	ids := make([]int, 0, len(nodes))
 	nodeids := make(map[int][]*Share)

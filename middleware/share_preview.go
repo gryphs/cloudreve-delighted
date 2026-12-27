@@ -163,6 +163,10 @@ func renderShareOGPage(c *gin.Context, dep dependency.Dep, id, password string) 
 		return renderOGHTML(data)
 	}
 
+	if !shareInfo.Unlocked {
+		// Keep the site's default preview until the link is unlocked.
+		return renderOGHTML(data)
+	}
 	data.Title = shareInfo.Name
 	if shareInfo.SourceType != nil && *shareInfo.SourceType == types.FileTypeFolder {
 		data.Description = "Folder"

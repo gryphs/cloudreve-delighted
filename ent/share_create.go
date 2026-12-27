@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/schema/field"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
@@ -141,6 +142,21 @@ func (sc *ShareCreate) SetNillableRemainDownloads(i *int) *ShareCreate {
 func (sc *ShareCreate) SetProps(tp *types.ShareProps) *ShareCreate {
 	sc.mutation.SetProps(tp)
 	return sc
+}
+
+// AddRecipientIDs adds the "recipients" edge to the ShareRecipient entity by IDs.
+func (sc *ShareCreate) AddRecipientIDs(ids ...int) *ShareCreate {
+	sc.mutation.AddRecipientIDs(ids...)
+	return sc
+}
+
+// AddRecipients adds the "recipients" edges to the ShareRecipient entity.
+func (sc *ShareCreate) AddRecipients(s ...*ShareRecipient) *ShareCreate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return sc.AddRecipientIDs(ids...)
 }
 
 // SetUserID sets the "user" edge to the User entity by ID.
@@ -326,6 +342,22 @@ func (sc *ShareCreate) createSpec() (*Share, *sqlgraph.CreateSpec) {
 	if value, ok := sc.mutation.Props(); ok {
 		_spec.SetField(share.FieldProps, field.TypeJSON, value)
 		_node.Props = value
+	}
+	if nodes := sc.mutation.RecipientsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
 	}
 	if nodes := sc.mutation.UserIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

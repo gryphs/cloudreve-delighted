@@ -49,19 +49,30 @@ type Share struct {
 
 // ShareEdges holds the relations/edges for other nodes in the graph.
 type ShareEdges struct {
+	// Recipients holds the value of the recipients edge.
+	Recipients []*ShareRecipient `json:"-"`
 	// User holds the value of the user edge.
 	User *User `json:"user,omitempty"`
 	// File holds the value of the file edge.
 	File *File `json:"file,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [2]bool
+	loadedTypes [3]bool
+}
+
+// RecipientsOrErr returns the Recipients value or an error if the edge
+// was not loaded in eager-loading.
+func (e ShareEdges) RecipientsOrErr() ([]*ShareRecipient, error) {
+	if e.loadedTypes[0] {
+		return e.Recipients, nil
+	}
+	return nil, &NotLoadedError{edge: "recipients"}
 }
 
 // UserOrErr returns the User value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ShareEdges) UserOrErr() (*User, error) {
-	if e.loadedTypes[0] {
+	if e.loadedTypes[1] {
 		if e.User == nil {
 			// Edge was loaded but was not found.
 			return nil, &NotFoundError{label: user.Label}
@@ -74,7 +85,7 @@ func (e ShareEdges) UserOrErr() (*User, error) {
 // FileOrErr returns the File value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ShareEdges) FileOrErr() (*File, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		if e.File == nil {
 			// Edge was loaded but was not found.
 			return nil, &NotFoundError{label: file.Label}
@@ -208,6 +219,11 @@ func (s *Share) Value(name string) (ent.Value, error) {
 	return s.selectValues.Get(name)
 }
 
+// QueryRecipients queries the "recipients" edge of the Share entity.
+func (s *Share) QueryRecipients() *ShareRecipientQuery {
+	return NewShareClient(s.config).QueryRecipients(s)
+}
+
 // QueryUser queries the "user" edge of the Share entity.
 func (s *Share) QueryUser() *UserQuery {
 	return NewShareClient(s.config).QueryUser(s)
@@ -277,16 +293,22 @@ func (s *Share) String() string {
 	return builder.String()
 }
 
+// SetRecipients manually set the edge as loaded state.
+func (e *Share) SetRecipients(v []*ShareRecipient) {
+	e.Edges.Recipients = v
+	e.Edges.loadedTypes[0] = true
+}
+
 // SetUser manually set the edge as loaded state.
 func (e *Share) SetUser(v *User) {
 	e.Edges.User = v
-	e.Edges.loadedTypes[0] = true
+	e.Edges.loadedTypes[1] = true
 }
 
 // SetFile manually set the edge as loaded state.
 func (e *Share) SetFile(v *File) {
 	e.Edges.File = v
-	e.Edges.loadedTypes[1] = true
+	e.Edges.loadedTypes[2] = true
 }
 
 // Shares is a parsable slice of Share.

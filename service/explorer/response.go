@@ -366,7 +366,6 @@ func BuildShare(ctx context.Context, s *ent.Share, base *url.URL, hasher hashid.
 		redactLevel = user.RedactLevelUser
 	}
 	res := Share{
-		Name:              name,
 		ID:                hashid.EncodeShareID(hasher, s.ID),
 		Unlocked:          unlocked,
 		Owner:             user.BuildUserRedacted(ctx, owner, redactLevel, hasher),
@@ -374,10 +373,15 @@ func BuildShare(ctx context.Context, s *ent.Share, base *url.URL, hasher hashid.
 		Url:               BuildShareLink(s, hasher, base, unlocked),
 		CreatedAt:         s.CreatedAt,
 		Visited:           s.Views,
-		SourceType:        util.ToPtr(t),
 		PasswordProtected: s.Password != "",
 	}
 
+	// User profiles also build locked summaries for ordinary public links.
+	// Redact the source only when an actual password has not been supplied.
+	if unlocked || requester.ID == owner.ID || s.Password == "" {
+		res.Name = name
+		res.SourceType = util.ToPtr(t)
+	}
 	if unlocked {
 		res.RemainDownloads = s.RemainDownloads
 		res.Downloaded = s.Downloads

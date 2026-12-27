@@ -12,6 +12,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	sr "github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
@@ -55,6 +56,8 @@ type (
 		DeleteBatchByUserID(ctx context.Context, uid int, shareIds []int) error
 		// List returns a list of shares with the given args.
 		List(ctx context.Context, args *ListShareArgs) (*ListShareResult, error)
+		// ListReceived returns only explicit, currently effective grants.
+		ListReceived(ctx context.Context, uid int, name, cursor string, size int) ([]ReceivedShare, *PaginationResults, error)
 		// CountByTimeRange counts the number of shares created in the given time range.
 		CountByTimeRange(ctx context.Context, start, end *time.Time) (int, error)
 	}
@@ -113,9 +116,31 @@ func (c *shareClient) CountByTimeRange(ctx context.Context, start, end *time.Tim
 }
 
 func (c *shareClient) Upsert(ctx context.Context, params *CreateShareParams) (*ent.Share, error) {
+	sc, tx, ctx, err := WithTx(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	defer Rollback(tx)
+	link, err := sc.saveShare(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	if err = replaceShareRecipients(ctx, sc.client, []*ent.Share{link}); err != nil {
+		return nil, err
+	}
+	if err = Commit(tx); err != nil {
+		return nil, err
+	}
+	if !tx.inherited {
+		link.Unwrap()
+	}
+	return link, nil
+}
+
+func (c *shareClient) saveShare(ctx context.Context, params *CreateShareParams) (*ent.Share, error) {
 	if params.Existed != nil {
 		createQuery := c.client.Share.
-			UpdateOne(params.Existed)
+			UpdateOne(params.Existed).Where(share.DeletedAtIsNil())
 		if params.RemainDownloads > 0 {
 			createQuery.SetRemainDownloads(params.RemainDownloads)
 		} else {
@@ -192,18 +217,39 @@ func (c *shareClient) GetByIDs(ctx context.Context, ids []int) ([]*ent.Share, er
 	return s, nil
 }
 
-func (c *shareClient) DeleteBatch(ctx context.Context, shareIds []int) error {
-	_, err := c.client.Share.Delete().Where(share.IDIn(shareIds...)).Exec(ctx)
-	return err
+func (c *shareClient) DeleteBatch(ctx context.Context, shareIDs []int) error {
+	return c.deleteBatch(ctx, share.IDIn(shareIDs...))
 }
 
-func (c *shareClient) DeleteBatchByUserID(ctx context.Context, uid int, shareIds []int) error {
-	_, err := c.client.Share.Delete().Where(share.IDIn(shareIds...)).Where(share.HasUserWith(user.ID(uid))).Exec(ctx)
-	return err
+func (c *shareClient) DeleteBatchByUserID(ctx context.Context, uid int, shareIDs []int) error {
+	return c.deleteBatch(ctx, share.IDIn(shareIDs...), share.HasUserWith(user.ID(uid)))
 }
 
-func (c *shareClient) Delete(ctx context.Context, shareId int) error {
-	return c.client.Share.DeleteOneID(shareId).Exec(ctx)
+func (c *shareClient) deleteBatch(ctx context.Context, scope ...predicate.Share) error {
+	sc, tx, ctx, err := WithTx(ctx, c)
+	if err != nil {
+		return err
+	}
+	defer Rollback(tx)
+	if err = deleteShares(ctx, sc.client, scope...); err != nil {
+		return err
+	}
+	return Commit(tx)
+}
+
+func (c *shareClient) Delete(ctx context.Context, shareID int) error {
+	sc, tx, ctx, err := WithTx(ctx, c)
+	if err != nil {
+		return err
+	}
+	defer Rollback(tx)
+	if err = sc.client.Share.DeleteOneID(shareID).Exec(ctx); err != nil {
+		return err
+	}
+	if _, err = sc.client.ShareRecipient.Delete().Where(sr.ShareID(shareID)).Exec(ctx); err != nil {
+		return err
+	}
+	return Commit(tx)
 }
 
 // Viewed increments the view count of the share.

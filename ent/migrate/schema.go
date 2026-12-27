@@ -500,6 +500,38 @@ var (
 			},
 		},
 	}
+	// ShareRecipientsColumns holds the columns for the "share_recipients" table.
+	ShareRecipientsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "recipient", Type: field.TypeBytes, Size: 100, SchemaType: map[string]string{"mysql": "varbinary(100)"}},
+		{Name: "share_id", Type: field.TypeInt},
+	}
+	// ShareRecipientsTable holds the schema information for the "share_recipients" table.
+	ShareRecipientsTable = &schema.Table{
+		Name:       "share_recipients",
+		Columns:    ShareRecipientsColumns,
+		PrimaryKey: []*schema.Column{ShareRecipientsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "share_recipients_shares_recipients",
+				Columns:    []*schema.Column{ShareRecipientsColumns[2]},
+				RefColumns: []*schema.Column{SharesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "sharerecipient_recipient_share_id",
+				Unique:  true,
+				Columns: []*schema.Column{ShareRecipientsColumns[1], ShareRecipientsColumns[2]},
+			},
+			{
+				Name:    "sharerecipient_share_id",
+				Unique:  false,
+				Columns: []*schema.Column{ShareRecipientsColumns[2]},
+			},
+		},
+	}
 	// StoragePoliciesColumns holds the columns for the "storage_policies" table.
 	StoragePoliciesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -685,6 +717,7 @@ var (
 		PurchasesTable,
 		SettingsTable,
 		SharesTable,
+		ShareRecipientsTable,
 		StoragePoliciesTable,
 		TasksTable,
 		UsersTable,
@@ -709,6 +742,7 @@ func init() {
 	PasskeysTable.ForeignKeys[0].RefTable = UsersTable
 	SharesTable.ForeignKeys[0].RefTable = FilesTable
 	SharesTable.ForeignKeys[1].RefTable = UsersTable
+	ShareRecipientsTable.ForeignKeys[0].RefTable = SharesTable
 	StoragePoliciesTable.ForeignKeys[0].RefTable = NodesTable
 	TasksTable.ForeignKeys[0].RefTable = UsersTable
 	UsersTable.ForeignKeys[0].RefTable = GroupsTable

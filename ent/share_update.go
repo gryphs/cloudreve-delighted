@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
+	"github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
@@ -178,6 +179,21 @@ func (su *ShareUpdate) ClearProps() *ShareUpdate {
 	return su
 }
 
+// AddRecipientIDs adds the "recipients" edge to the ShareRecipient entity by IDs.
+func (su *ShareUpdate) AddRecipientIDs(ids ...int) *ShareUpdate {
+	su.mutation.AddRecipientIDs(ids...)
+	return su
+}
+
+// AddRecipients adds the "recipients" edges to the ShareRecipient entity.
+func (su *ShareUpdate) AddRecipients(s ...*ShareRecipient) *ShareUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return su.AddRecipientIDs(ids...)
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (su *ShareUpdate) SetUserID(id int) *ShareUpdate {
 	su.mutation.SetUserID(id)
@@ -219,6 +235,27 @@ func (su *ShareUpdate) SetFile(f *File) *ShareUpdate {
 // Mutation returns the ShareMutation object of the builder.
 func (su *ShareUpdate) Mutation() *ShareMutation {
 	return su.mutation
+}
+
+// ClearRecipients clears all "recipients" edges to the ShareRecipient entity.
+func (su *ShareUpdate) ClearRecipients() *ShareUpdate {
+	su.mutation.ClearRecipients()
+	return su
+}
+
+// RemoveRecipientIDs removes the "recipients" edge to ShareRecipient entities by IDs.
+func (su *ShareUpdate) RemoveRecipientIDs(ids ...int) *ShareUpdate {
+	su.mutation.RemoveRecipientIDs(ids...)
+	return su
+}
+
+// RemoveRecipients removes "recipients" edges to ShareRecipient entities.
+func (su *ShareUpdate) RemoveRecipients(s ...*ShareRecipient) *ShareUpdate {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return su.RemoveRecipientIDs(ids...)
 }
 
 // ClearUser clears the "user" edge to the User entity.
@@ -331,6 +368,51 @@ func (su *ShareUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if su.mutation.PropsCleared() {
 		_spec.ClearField(share.FieldProps, field.TypeJSON)
+	}
+	if su.mutation.RecipientsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := su.mutation.RemovedRecipientsIDs(); len(nodes) > 0 && !su.mutation.RecipientsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := su.mutation.RecipientsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if su.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -557,6 +639,21 @@ func (suo *ShareUpdateOne) ClearProps() *ShareUpdateOne {
 	return suo
 }
 
+// AddRecipientIDs adds the "recipients" edge to the ShareRecipient entity by IDs.
+func (suo *ShareUpdateOne) AddRecipientIDs(ids ...int) *ShareUpdateOne {
+	suo.mutation.AddRecipientIDs(ids...)
+	return suo
+}
+
+// AddRecipients adds the "recipients" edges to the ShareRecipient entity.
+func (suo *ShareUpdateOne) AddRecipients(s ...*ShareRecipient) *ShareUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return suo.AddRecipientIDs(ids...)
+}
+
 // SetUserID sets the "user" edge to the User entity by ID.
 func (suo *ShareUpdateOne) SetUserID(id int) *ShareUpdateOne {
 	suo.mutation.SetUserID(id)
@@ -598,6 +695,27 @@ func (suo *ShareUpdateOne) SetFile(f *File) *ShareUpdateOne {
 // Mutation returns the ShareMutation object of the builder.
 func (suo *ShareUpdateOne) Mutation() *ShareMutation {
 	return suo.mutation
+}
+
+// ClearRecipients clears all "recipients" edges to the ShareRecipient entity.
+func (suo *ShareUpdateOne) ClearRecipients() *ShareUpdateOne {
+	suo.mutation.ClearRecipients()
+	return suo
+}
+
+// RemoveRecipientIDs removes the "recipients" edge to ShareRecipient entities by IDs.
+func (suo *ShareUpdateOne) RemoveRecipientIDs(ids ...int) *ShareUpdateOne {
+	suo.mutation.RemoveRecipientIDs(ids...)
+	return suo
+}
+
+// RemoveRecipients removes "recipients" edges to ShareRecipient entities.
+func (suo *ShareUpdateOne) RemoveRecipients(s ...*ShareRecipient) *ShareUpdateOne {
+	ids := make([]int, len(s))
+	for i := range s {
+		ids[i] = s[i].ID
+	}
+	return suo.RemoveRecipientIDs(ids...)
 }
 
 // ClearUser clears the "user" edge to the User entity.
@@ -740,6 +858,51 @@ func (suo *ShareUpdateOne) sqlSave(ctx context.Context) (_node *Share, err error
 	}
 	if suo.mutation.PropsCleared() {
 		_spec.ClearField(share.FieldProps, field.TypeJSON)
+	}
+	if suo.mutation.RecipientsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := suo.mutation.RemovedRecipientsIDs(); len(nodes) > 0 && !suo.mutation.RecipientsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := suo.mutation.RecipientsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   share.RecipientsTable,
+			Columns: []string{share.RecipientsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(sharerecipient.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
 	if suo.mutation.UserCleared() {
 		edge := &sqlgraph.EdgeSpec{

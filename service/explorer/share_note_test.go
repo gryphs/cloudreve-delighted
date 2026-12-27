@@ -2,6 +2,7 @@ package explorer
 
 import (
 	"context"
+	"encoding/json"
 	"net/url"
 	"testing"
 
@@ -56,6 +57,35 @@ func TestBuildShareNoteVisibility(t *testing.T) {
 			Note:       "Client A - 30d download only",
 		},
 	}
+
+	t.Run("protected share source requires unlock", func(t *testing.T) {
+		for _, visitor := range []*ent.User{anonymous, otherUser} {
+			locked := BuildShare(ctx, shareModel, base, hasher, visitor, owner, "Deliverables", types.FileTypeFolder, false, false)
+			require.True(t, locked.PasswordProtected)
+			require.False(t, locked.Unlocked)
+			raw, err := json.Marshal(locked)
+			require.NoError(t, err)
+			var fields map[string]any
+			require.NoError(t, json.Unmarshal(raw, &fields))
+			for _, key := range []string{"name", "source_type", "password", "note", "price"} {
+				require.NotContains(t, fields, key)
+			}
+			require.NotContains(t, locked.Url, shareModel.Password)
+			unlocked := BuildShare(ctx, shareModel, base, hasher, visitor, owner, "Deliverables", types.FileTypeFolder, true, false)
+			require.Equal(t, "Deliverables", unlocked.Name)
+			require.Equal(t, types.FileTypeFolder, *unlocked.SourceType)
+		}
+	})
+	t.Run("public profile and owner keep source labels", func(t *testing.T) {
+		public := &ent.Share{ID: 99}
+		for _, info := range []*Share{
+			BuildShare(ctx, public, base, hasher, otherUser, owner, "Deliverables", types.FileTypeFolder, false, false),
+			BuildShare(ctx, shareModel, base, hasher, owner, owner, "Deliverables", types.FileTypeFolder, false, false),
+		} {
+			require.Equal(t, "Deliverables", info.Name)
+			require.Equal(t, types.FileTypeFolder, *info.SourceType)
+		}
+	})
 
 	t.Run("owner sees private note", func(t *testing.T) {
 		got := BuildShare(ctx, shareModel, base, hasher, owner, owner, "Deliverables", types.FileTypeFolder, true, false)

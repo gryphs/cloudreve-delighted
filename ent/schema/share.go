@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
@@ -38,6 +39,7 @@ func (Share) Fields() []ent.Field {
 // Edges of the Share.
 func (Share) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.To("recipients", ShareRecipient.Type).Annotations(entsql.OnDelete(entsql.Cascade)).StructTag(`json:"-"`),
 		edge.From("user", User.Type).
 			Ref("shares").Unique(),
 		edge.From("file", File.Type).
