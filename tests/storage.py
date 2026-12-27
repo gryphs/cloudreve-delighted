@@ -194,3 +194,27 @@ def verify_file_identity(owner, reader, guest):
     assert result["code"] and [f["id"] for f in result["data"]["trashed"]] == [other["id"]]
     assert owner.info(src)["id"] == replacement["id"]
     print("Stale paths cannot edit, change versions or delete a copy with the same entities.")
+
+    # Save As cannot turn a collision into an in-place edit. This also covers
+    # the same file addressed through a collaboration link.
+    def create_only(target, **extra):
+        return "/file/content?" + urlencode({"uri": target, "create_only": "true", **extra})
+
+    before = owner.call("/user/capacity")["used"]
+    for extra in ({"file_id": replacement["id"]}, {"previous": current["primary_entity"]}):
+        assert owner.call(create_only(src, **extra), b"unexpected", "PUT", deny=True) == 40001
+    assert owner.call(create_only(src), b"unexpected", "PUT", deny=True) == 40004
+    assert reader.call(create_only(uri), b"unexpected", "PUT", deny=True) == 40004
+    assert owner.call("/user/capacity")["used"] == before
+    assert owner.download(src) == b"collaborator"
+
+    dst = root + "/draft.txt"
+    drafts = [b"first draft", b"second draft"]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda data: owner.request(create_only(dst), data, "PUT")["code"], drafts))
+    assert results.count(0) == 1, results
+    winner = drafts[results.index(0)]
+    assert owner.download(dst) == winner
+    assert len(owner.info(dst)["extended_info"]["entities"]) == 1
+    assert owner.call("/user/capacity")["used"] == before + len(winner)
+    print("Concurrent Save As keeps a single new file with the exact winning contents and quota.")
