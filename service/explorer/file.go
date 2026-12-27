@@ -358,9 +358,9 @@ func (s *MoveFileService) Move(c *gin.Context) error {
 type (
 	FileUpdateParameterCtx struct{}
 	FileUpdateService      struct {
-		Uri      string  `form:"uri" binding:"required"`
-		Previous string  `form:"previous"`
-		FileID   *string `form:"file_id" binding:"omitempty,min=1,max=100"`
+		Uri      string          `form:"uri" binding:"required"`
+		Previous string          `form:"previous"`
+		FileID   requestedFileID `form:"file_id" binding:"max=100"`
 	}
 )
 
@@ -382,10 +382,10 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
-	if len(c.QueryArray("file_id")) > 1 {
-		return nil, serializer.NewError(serializer.CodeParamErr, "Ambiguous file ID", nil)
+	if ids := c.QueryArray("file_id"); len(ids) > 1 || len(ids) == 1 && ids[0] == "" {
+		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid file ID", nil)
 	}
-	ctx, err := bindFileID(c, dep.HashIDEncoder(), uri, service.FileID)
+	ctx, err := service.FileID.bind(c, dep.HashIDEncoder(), uri)
 	if err != nil {
 		return nil, err
 	}
@@ -589,12 +589,12 @@ func (s *FileThumbService) Get(c *gin.Context) (*FileThumbResponse, error) {
 type (
 	DeleteFileParameterCtx struct{}
 	DeleteFileService      struct {
-		Uris           []string `json:"uris" binding:"required,min=1"`
-		FileIDs        []string `json:"file_ids" binding:"omitempty,min=1,dive,required,max=100"`
-		UnlinkOnly     bool     `json:"unlink"`
-		SkipSoftDelete bool     `json:"skip_soft_delete"`
-		Report         bool     `json:"report"`
-		Dst            *string  `json:"dst" binding:"omitempty,min=1,max=65535"`
+		Uris           []string         `json:"uris" binding:"required,min=1"`
+		FileIDs        requestedFileIDs `json:"file_ids" binding:"omitempty,min=1,dive,required,max=100"`
+		UnlinkOnly     bool             `json:"unlink"`
+		SkipSoftDelete bool             `json:"skip_soft_delete"`
+		Report         bool             `json:"report"`
+		Dst            *string          `json:"dst" binding:"omitempty,min=1,max=65535"`
 	}
 	TrashedFile struct {
 		ID   string `json:"id"`

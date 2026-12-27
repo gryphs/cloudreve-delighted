@@ -434,7 +434,7 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 	}
 
 	// Get target file
-	target, err := f.getFileByPath(ctx, navigator, path)
+	target, err := f.mutationTarget(ctx, navigator, path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get target file: %w", err)
 	}
