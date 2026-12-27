@@ -267,6 +267,102 @@ describe("personal workspace", () => {
   });
 });
 
+describe("open reviews", () => {
+  const active = { ...report, open_threads: 3, last_thread_at: "2026-03-19T14:40:00Z" };
+  const archive = { ...folder, open_threads: 1, last_thread_at: "2026-03-19T13:00:00Z" };
+
+  it("shows owner summaries, filters resolved or foreign rows, and only requests details on demand", async () => {
+    mocks.list.mockResolvedValueOnce(
+      page([
+        active,
+        archive,
+        { ...active, id: "resolved", open_threads: 0 },
+        { ...active, id: "foreign", owned: false },
+      ]),
+    );
+    await mount("/workspace?view=reviews");
+    expect(button("Reviews").getAttribute("aria-selected")).toBe("true");
+    expect(mocks.list).toHaveBeenCalledExactlyOnceWith("reviews", "", undefined, expect.any(AbortSignal));
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    expect(host.textContent).toContain("Open threads · 3");
+    expect(host.textContent).toContain("Open threads · 1");
+    expect(host.textContent).toContain("Last activity · " + active.last_thread_at);
+    expect(host.textContent).not.toContain(folder.starred_at);
+    expect(host.textContent).toContain("My Files / Quarter 1");
+    expect(mocks.item).not.toHaveBeenCalled();
+    expect(mocks.received).not.toHaveBeenCalled();
+    const renamed = { ...folder, name: "Budget", path: "cloudreve://my/Current/Budget" };
+    mocks.item.mockResolvedValueOnce(report).mockResolvedValue(renamed);
+    await click(button("Open discussion for Report.txt"));
+    expect(mocks.navigate).toHaveBeenCalledWith(report, "discussion");
+    await click(button("Open discussion for Archive"));
+    expect(mocks.navigate).toHaveBeenLastCalledWith(renamed, "discussion");
+    await click(button("Go to parent folder Archive · My Files"));
+    expect(mocks.navigate).toHaveBeenLastCalledWith(renamed, "locate");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes equally named review targets by accessible location and stable ID", async () => {
+    const other = { ...active, id: "another", path: "cloudreve://my/Quarter%202/Report.txt", open_threads: 7 };
+    mocks.list.mockResolvedValueOnce(page([active, other]));
+    mocks.item.mockResolvedValueOnce(other);
+    await mount("/workspace?view=reviews");
+    const buttons = host.querySelectorAll<HTMLButtonElement>('[aria-label="Open discussion for Report.txt"]');
+    expect(buttons).toHaveLength(2);
+    const description = buttons[1]
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(description[0]).toBe("My Files / Quarter 2");
+    expect(description[1]).toContain("Open threads · 7");
+    await click(buttons[1]);
+    expect(mocks.item).toHaveBeenCalledExactlyOnceWith(other.id, expect.any(AbortSignal));
+    expect(mocks.navigate).toHaveBeenCalledExactlyOnceWith(other, "discussion");
+  });
+
+  it("follows a filtered review cursor, retries without duplicates, and refreshes the resolved queue", async () => {
+    mocks.list
+      .mockResolvedValueOnce(page([active]))
+      .mockResolvedValueOnce(page([active], "next"))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce(page([active, archive]))
+      .mockResolvedValueOnce(page([]));
+    await mount("/workspace?view=reviews");
+    await search("  r  ");
+    await advance(251);
+    expect(mocks.list).toHaveBeenLastCalledWith("reviews", "r", undefined, expect.any(AbortSignal));
+    await click(button("Load more"));
+    await advance();
+    expect(host.textContent).toContain(application.workspace.loadError);
+    expect(host.textContent).toContain(report.name);
+    await click(button("Retry"));
+    await advance();
+    expect(mocks.list).toHaveBeenLastCalledWith("reviews", "r", "next", expect.any(AbortSignal));
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    await click(button(application.workspace.clearFilter));
+    await advance();
+    expect(host.textContent).toContain(application.workspace.emptyReviews);
+  });
+
+  it("supports the Chinese tab and never navigates on a failed or obsolete ID lookup", async () => {
+    await mount("/workspace", "zh");
+    mocks.list.mockResolvedValueOnce(page([active]));
+    await click(button("待处理"));
+    await advance();
+    expect(host.textContent).toContain("3 个未解决话题");
+    mocks.item.mockRejectedValueOnce(new Error("offline"));
+    await click(button("查看讨论 Report.txt"));
+    expect(host.textContent).toContain(zhApplication.workspace.unavailable);
+    let finish!: (value: FileResponse) => void;
+    mocks.item.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await click(button("查看讨论 Report.txt"));
+    await click(button(zhApplication.workspace.starred));
+    await act(async () => finish(report));
+    expect(mocks.item.mock.calls[1][1].aborted).toBe(true);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
 describe("received shares", () => {
   it("uses only the received list and links directly to the existing share flow", async () => {
     await mount("/workspace?view=shared");

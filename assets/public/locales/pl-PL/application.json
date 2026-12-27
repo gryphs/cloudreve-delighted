@@ -134,7 +134,14 @@
     "emptySharedHint": "Gdy ktoś przyzna dostęp Tobie lub Twojej grupie, tutaj otworzysz udostępnione zasoby.",
     "savedShortcuts": "Zapisane skróty",
     "emptyShortcuts": "Brak zapisanych skrótów",
-    "emptyShortcutsHint": "Otwórz zasób i wybierz „$t(fileManager.saveShortcut)” w menu w prawym górnym rogu, aby wrócić do niego tutaj."
+    "emptyShortcutsHint": "Otwórz zasób i wybierz „$t(fileManager.saveShortcut)” w menu w prawym górnym rogu, aby wrócić do niego tutaj.",
+    "reviews": "Do sprawdzenia",
+    "reviewsHint": "Wybierz nazwę, aby zobaczyć otwarte dyskusje i prywatne notatki w swoich plikach i folderach.",
+    "openDiscussion": "Otwórz dyskusję o",
+    "openThreads": "Otwarte wątki · {{num}}",
+    "lastActivity": "Ostatnia aktywność",
+    "emptyReviews": "Brak otwartych dyskusji",
+    "emptyReviewsHint": "Twoje pliki i foldery pojawią się tutaj po rozpoczęciu lub wznowieniu dyskusji."
   },
   "discussion": {
     "viewer": "Czytelnik",

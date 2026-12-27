@@ -130,7 +130,14 @@
     "emptySharedHint": "When someone grants you or your group access to a share, you can open it here.",
     "savedShortcuts": "Saved shortcuts",
     "emptyShortcuts": "No saved shortcuts",
-    "emptyShortcutsHint": "Open a share and choose “$t(fileManager.saveShortcut)” in the upper-right menu to find it here."
+    "emptyShortcutsHint": "Open a share and choose “$t(fileManager.saveShortcut)” in the upper-right menu to find it here.",
+    "reviews": "Reviews",
+    "reviewsHint": "Select a name to review open discussions on your files and folders, including private notes.",
+    "openDiscussion": "Open discussion for",
+    "openThreads": "Open threads · {{num}}",
+    "lastActivity": "Last activity",
+    "emptyReviews": "No open discussions",
+    "emptyReviewsHint": "Files and folders you own appear here when a discussion starts or reopens."
   },
   "discussion": {
     "viewer": "Viewer",

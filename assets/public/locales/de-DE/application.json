@@ -134,7 +134,14 @@
     "emptySharedHint": "Wenn jemand dir oder deiner Gruppe Zugriff gewährt, kannst du die Freigabe hier öffnen.",
     "savedShortcuts": "Gespeicherte Verknüpfungen",
     "emptyShortcuts": "Keine gespeicherten Verknüpfungen",
-    "emptyShortcutsHint": "Öffne eine Freigabe und wähle oben rechts im Menü „$t(fileManager.saveShortcut)“, um sie hier zu finden."
+    "emptyShortcutsHint": "Öffne eine Freigabe und wähle oben rechts im Menü „$t(fileManager.saveShortcut)“, um sie hier zu finden.",
+    "reviews": "Offen",
+    "reviewsHint": "Wähle einen Namen, um offene Diskussionen und private Notizen zu deinen Dateien und Ordnern zu sehen.",
+    "openDiscussion": "Diskussion öffnen für",
+    "openThreads": "Offene Themen · {{num}}",
+    "lastActivity": "Letzte Aktivität",
+    "emptyReviews": "Keine offenen Diskussionen",
+    "emptyReviewsHint": "Deine Dateien und Ordner erscheinen hier, sobald eine Diskussion begonnen oder wieder geöffnet wird."
   },
   "discussion": {
     "viewer": "Leser",

@@ -26,7 +26,10 @@ export function useWorkspace(view: WorkspaceView, accountId: string) {
   const fetchPage = useCallback(
     async (query: string, token: string | undefined, signal: AbortSignal) => {
       const { files, pagination } = await dispatch(getWorkspace(view, query, token, signal));
-      return { rows: files.filter((file) => isWorkspaceFile(file, accountId)), pagination };
+      const rows = files.filter(
+        (file) => isWorkspaceFile(file, accountId) && (view !== "reviews" || (file.open_threads ?? 0) > 0),
+      );
+      return { rows, pagination };
     },
     [accountId, dispatch, view],
   );
@@ -85,7 +88,7 @@ export function useWorkspace(view: WorkspaceView, accountId: string) {
         const fresh = await dispatch(getWorkspaceItem(id, signal));
         if (signal.aborted || !sameAccount()) return;
         if (fresh?.id !== id || !isWorkspaceFile(fresh, accountId)) throw new Error();
-        dispatch(navigateFromWorkspace(fresh, locate ? "locate" : "open"));
+        dispatch(navigateFromWorkspace(fresh, locate ? "locate" : view === "reviews" ? "discussion" : "open"));
       } catch {
         if (!signal.aborted && sameAccount()) setUnavailable(true);
       }

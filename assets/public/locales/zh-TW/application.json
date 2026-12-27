@@ -134,7 +134,14 @@
     "emptySharedHint": "當有人在分享權限中指定你或你的群組時，就可以從這裡開啟分享。",
     "savedShortcuts": "已儲存的捷徑",
     "emptyShortcuts": "尚無分享捷徑",
-    "emptyShortcutsHint": "開啟分享後，在右上角選擇「$t(fileManager.saveShortcut)」，即可從這裡存取。"
+    "emptyShortcutsHint": "開啟分享後，在右上角選擇「$t(fileManager.saveShortcut)」，即可從這裡存取。",
+    "reviews": "待處理",
+    "reviewsHint": "彙整你擁有的檔案和資料夾中的未解決話題，含個人記錄。點選名稱查看討論。",
+    "openDiscussion": "查看討論",
+    "openThreads": "{{num}} 個未解決話題",
+    "lastActivity": "最近活動",
+    "emptyReviews": "目前沒有待處理的討論",
+    "emptyReviewsHint": "你擁有的檔案和資料夾有新話題或話題重新開啟時，會顯示在這裡。"
   },
   "discussion": {
     "viewer": "檢視者",
