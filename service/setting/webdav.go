@@ -163,8 +163,9 @@ func (service *CreateDavAccountService) validateAndGetBs(user *ent.User) (*bools
 		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid URI", err)
 	}
 
-	// Only "my" and "share" fs is allowed in WebDAV
-	if uriFs := uri.FileSystem(); uri.SearchParameters() != nil ||
+	// A WebDAV root must identify a directory. Never silently drop a
+	// search filter, including a malformed one, and expose its whole tree.
+	if uriFs := uri.FileSystem(); uri.U.RawQuery != "" ||
 		(uriFs != constants.FileSystemMy && uriFs != constants.FileSystemShare) {
 		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid URI", nil)
 	}

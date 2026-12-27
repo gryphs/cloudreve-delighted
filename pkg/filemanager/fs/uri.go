@@ -5,13 +5,9 @@ import (
 	"fmt"
 	"net/url"
 	"path"
-	"strconv"
 	"strings"
-	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/constants"
-	"github.com/cloudreve/Cloudreve/v4/inventory"
-	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/samber/lo"
 )
@@ -213,119 +209,6 @@ func (u *URI) Rebase(target, base *URI) *URI {
 
 func (u *URI) FileSystem() constants.FileSystemType {
 	return constants.FileSystemType(strings.ToLower(u.U.Host))
-}
-
-// SearchParameters returns the search parameters from the URI. If no search parameters are present, nil is returned.
-func (u *URI) SearchParameters() *inventory.SearchFileParameters {
-	q := u.U.Query()
-	res := &inventory.SearchFileParameters{
-		Metadata: make([]inventory.MetadataFilter, 0),
-	}
-	withSearch := false
-
-	if names, ok := q[QuerySearchName]; ok {
-		withSearch = len(names) > 0
-		res.Name = names
-	}
-
-	if _, ok := q[QuerySearchNameOpOr]; ok {
-		res.NameOperatorOr = true
-	}
-
-	if _, ok := q[QuerySearchUseOr]; ok {
-		res.NameOperatorOr = true
-	}
-
-	if _, ok := q[QuerySearchCaseFolding]; ok {
-		res.CaseFolding = true
-	}
-
-	if v, ok := q[QuerySearchTypeCategory]; ok {
-		res.Category = v[0]
-		withSearch = withSearch || len(res.Category) > 0
-	}
-
-	if t, ok := q[QuerySearchType]; ok {
-		fileType := types.FileTypeFromString(t[0])
-		res.Type = &fileType
-		withSearch = true
-	}
-
-	for k, v := range q {
-		if strings.HasPrefix(k, QuerySearchMetadataPrefix) {
-			res.Metadata = append(res.Metadata, inventory.MetadataFilter{
-				Key:   strings.TrimPrefix(k, QuerySearchMetadataPrefix),
-				Value: v[0],
-				Exact: false,
-			})
-			withSearch = true
-		} else if strings.HasPrefix(k, QuerySearchMetadataExact) {
-			res.Metadata = append(res.Metadata, inventory.MetadataFilter{
-				Key:   strings.TrimPrefix(k, QuerySearchMetadataExact),
-				Value: v[0],
-				Exact: true,
-			})
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchSizeGte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			res.SizeGte = limit
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchSizeLte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			res.SizeLte = limit
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchCreatedGte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			limit := time.Unix(limit, 0)
-			res.CreatedAtGte = &limit
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchCreatedLte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			limit := time.Unix(limit, 0)
-			res.CreatedAtLte = &limit
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchUpdatedGte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			limit := time.Unix(limit, 0)
-			res.UpdatedAtGte = &limit
-			withSearch = true
-		}
-	}
-
-	if v, ok := q[QuerySearchUpdatedLte]; ok {
-		limit, err := strconv.ParseInt(v[0], 10, 64)
-		if err == nil {
-			limit := time.Unix(limit, 0)
-			res.UpdatedAtLte = &limit
-			withSearch = true
-		}
-	}
-
-	if withSearch {
-		return res
-	}
-
-	return nil
 }
 
 // EqualOrIsDescendantOf returns true if the URI is equal to the given URI or if it is a descendant of the given URI.

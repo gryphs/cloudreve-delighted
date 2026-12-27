@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 )
@@ -20,6 +21,7 @@ type dbfsOption struct {
 	loadFileShareIfOwned       bool
 	loadEntityUser             bool
 	loadFileEntities           bool
+	search                     *inventory.SearchFileParameters
 	useCursorPagination        bool
 	pageToken                  string
 	preferredStoragePolicy     *ent.StoragePolicy
@@ -91,6 +93,14 @@ func WithContextHint() fs.Option {
 func WithFileEntities() fs.Option {
 	return optionFunc(func(o *dbfsOption) {
 		o.loadFileEntities = true
+	})
+}
+
+// WithSearchParameters passes a validated request together with its category
+// preset. The URI remains unchanged, so re-opening the search uses both.
+func WithSearchParameters(search *inventory.SearchFileParameters) fs.Option {
+	return optionFunc(func(o *dbfsOption) {
+		o.search = search
 	})
 }
 

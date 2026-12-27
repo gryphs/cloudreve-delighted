@@ -121,7 +121,14 @@ func (f *DBFS) List(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fi
 		return nil, nil, err
 	}
 
-	searchParams := path.SearchParameters()
+	searchParams := o.search
+	if searchParams == nil && path.U.RawQuery != "" {
+		// Direct filesystem callers must apply the same category rules.
+		searchParams, err = path.ResolveSearch(ctx, f.settingClient)
+		if err != nil {
+			return nil, nil, serializer.NewError(serializer.CodeParamErr, "Invalid file search", nil)
+		}
+	}
 	isSearching := searchParams != nil
 
 	parent, err := f.getFileByPath(ctx, navigator, path)

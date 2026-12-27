@@ -16,7 +16,6 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
-	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/samber/lo"
 )
 
@@ -63,21 +62,14 @@ func (m *manager) List(ctx context.Context, path *fs.URI, args *ListArgs) (fs.Fi
 		dbfs.WithFileShareIfOwned(),
 	}
 
-	searchParams := path.SearchParameters()
+	searchParams, err := path.ResolveSearch(ctx, m.settings)
+	if err != nil {
+		return nil, nil, serializer.NewError(serializer.CodeParamErr, "Invalid file search", nil)
+	}
 	if searchParams != nil {
+		opts = append(opts, dbfs.WithSearchParameters(searchParams))
 		if dbfsSetting.UseSSEForSearch {
 			opts = append(opts, dbfs.WithStreamListResponseCallback(args.StreamResponseCallback))
-		}
-
-		if searchParams.Category != "" {
-			// Overwrite search query with predefined category
-			category := fs.SearchCategoryFromString(searchParams.Category)
-			if category == setting.CategoryUnknown {
-				return nil, nil, fmt.Errorf("unknown category: %s", searchParams.Category)
-			}
-
-			path = path.SetQuery(m.settings.SearchCategoryQuery(ctx, category))
-			searchParams = path.SearchParameters()
 		}
 	}
 
