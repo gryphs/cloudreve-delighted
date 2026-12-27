@@ -476,6 +476,10 @@ export function sendRestoreFile(req: RestoreFileService, accountId?: string): Th
           ...defaultOpts,
           accountId,
           skipBatchError: !req.report && req.uris.length === 1,
+          // The recovery notice includes the original per-item details and
+          // the actions for the failed subset, including on narrow screens.
+          bypassSnackbar: (error) =>
+            !!req.report && error instanceof AppError && error.code === Code.BatchOperationNotFullyCompleted,
         },
       ),
     );

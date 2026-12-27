@@ -234,6 +234,17 @@
     "emptyVersions": "No hay versiones anteriores",
     "emptyVersionsHint": "Cuando se guarden versiones anteriores, podrás ver aquí el espacio que ocupan."
   },
+  "recovery": {
+    "trashed": "Enviados a la papelera · {{num}}",
+    "undo": "Deshacer",
+    "restoreTo": "Restaurar en",
+    "destination": "Restaurar en <0></0>",
+    "viewTrash": "Ver papelera",
+    "restored": "Restaurados · {{num}}",
+    "pending": "Restauración sin confirmar para {{num}} elementos. Reintenta o elige otra carpeta.",
+    "partial": "Restaurados · {{success}}. Pendientes · {{num}}.",
+    "unconfirmed": "No se recibieron los detalles de la restauración. Revisa la papelera."
+  },
   "navbar": {
     "notBefore": "No antes de",
     "notAfter": "No después de",

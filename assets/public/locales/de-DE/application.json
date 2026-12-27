@@ -234,6 +234,17 @@
     "emptyVersions": "Keine früheren Versionen",
     "emptyVersionsHint": "Hier siehst du die Größe früherer Versionen, sobald sie gespeichert werden."
   },
+  "recovery": {
+    "trashed": "In den Papierkorb verschoben · {{num}}",
+    "undo": "Rückgängig",
+    "restoreTo": "Wiederherstellen in",
+    "destination": "In <0></0> wiederherstellen",
+    "viewTrash": "Papierkorb öffnen",
+    "restored": "Wiederhergestellt · {{num}}",
+    "pending": "Wiederherstellung für {{num}} Elemente nicht bestätigt. Versuche es erneut oder wähle einen anderen Ordner.",
+    "partial": "Wiederhergestellt · {{success}}. Noch offen · {{num}}.",
+    "unconfirmed": "Keine Angaben zur Wiederherstellung erhalten. Prüfe den Papierkorb."
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",

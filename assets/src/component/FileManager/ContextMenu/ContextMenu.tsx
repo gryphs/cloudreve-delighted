@@ -1,5 +1,6 @@
 import StarOutlineRounded from "@mui/icons-material/StarOutlineRounded";
 import StarRounded from "@mui/icons-material/StarRounded";
+import DriveFileMoveOutlined from "@mui/icons-material/DriveFileMoveOutlined";
 import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, styled, Typography, useTheme } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useMemo, useState } from "react";
@@ -26,6 +27,8 @@ import {
 import { refreshFileList, uploadClicked, uploadFromClipboard } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
 import { setStarred } from "../../../redux/thunks/workspace.ts";
+import SessionManager from "../../../session";
+import { ownTrashFiles } from "../../../util/recovery";
 import { maxWorkspaceSelection, toggleStarValue } from "../../../util/workspace.ts";
 import AppFolder from "../../Icons/AppFolder.tsx";
 import ArchiveArrow from "../../Icons/ArchiveArrow.tsx";
@@ -386,6 +389,14 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <HistoryOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.restore")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showRestore && ownTrashFiles(targets, SessionManager.currentLoginOrNull()?.user.id) && (
+        <SquareMenuItem onClick={() => dispatch(restoreFile(fmIndex, targets, true))}>
+          <ListItemIcon>
+            <DriveFileMoveOutlined fontSize="small" />
+          </ListItemIcon>
+          <ListItemText>{t("recovery.restoreTo")}</ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showDelete && (

@@ -230,6 +230,17 @@
     "emptyVersions": "暂无历史版本",
     "emptyVersionsHint": "文件保留历史版本后，可在这里查看它们占用的空间。"
   },
+  "recovery": {
+    "trashed": "已将 {{num}} 项移至回收站",
+    "undo": "撤销",
+    "restoreTo": "恢复到",
+    "destination": "恢复到 <0></0>",
+    "viewTrash": "查看回收站",
+    "restored": "已还原 {{num}} 项",
+    "pending": "有 {{num}} 项尚未确认恢复。可重试或选择其他目录。",
+    "partial": "已还原 {{success}} 项，仍有 {{num}} 项待处理。",
+    "unconfirmed": "未收到还原明细，请在回收站中确认。"
+  },
   "navbar": {
     "notBefore": "不早于",
     "notAfter": "不晚于",

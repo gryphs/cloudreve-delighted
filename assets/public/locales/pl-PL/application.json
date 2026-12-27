@@ -234,6 +234,17 @@
     "emptyVersions": "Brak poprzednich wersji",
     "emptyVersionsHint": "Po zapisaniu poprzednich wersji zobaczysz tu, ile zajmują miejsca."
   },
+  "recovery": {
+    "trashed": "Przeniesiono do kosza · {{num}}",
+    "undo": "Cofnij",
+    "restoreTo": "Przywróć do",
+    "destination": "Przywróć do <0></0>",
+    "viewTrash": "Pokaż kosz",
+    "restored": "Przywrócono · {{num}}",
+    "pending": "Brak potwierdzenia przywrócenia {{num}} elementów. Spróbuj ponownie lub wybierz inny folder.",
+    "partial": "Przywrócono · {{success}}. Pozostało · {{num}}.",
+    "unconfirmed": "Brak szczegółów przywracania. Sprawdź kosz."
+  },
   "navbar": {
     "notBefore": "Nie wcześniej niż",
     "notAfter": "Nie później niż",

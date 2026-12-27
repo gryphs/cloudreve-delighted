@@ -66,7 +66,7 @@ describe("recovery API", () => {
     expect(mocks.request).toHaveBeenCalledWith(
       expect.objectContaining({ url: "/file/restore", method: "POST", data: restore }),
     );
-    expect(mocks.details).toHaveBeenCalledWith(response);
+    expect(mocks.notify).not.toHaveBeenCalled();
   });
 
   it("keeps the existing unwrapped single error for unreported deletion", async () => {

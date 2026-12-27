@@ -6,6 +6,8 @@ import { closePathSelectionDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { pathSelectionDialogPromisePool } from "../../../redux/thunks/dialog.ts";
 import Boolset from "../../../util/boolset.ts";
+import SessionManager from "../../../session";
+import { canRestoreHere } from "../../../util/recovery";
 import { validShareDestination } from "../../../util/permission.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 import CrUri, { Filesystem } from "../../../util/uri.ts";
@@ -14,6 +16,7 @@ import FileBadge from "../FileBadge.tsx";
 import FolderPicker, { useFolderSelector } from "../FolderPicker.tsx";
 
 export const PathSelectionVariantOptions = {
+  restore: "restore",
   copy: "copy",
   move: "move",
   shortcut: "shortcut",
@@ -33,6 +36,12 @@ interface PathSelectionVariant {
 }
 
 export const PathSelectionVariants: Record<string, PathSelectionVariant> = {
+  restore: {
+    indicator: "recovery.destination",
+    title: "recovery.restoreTo",
+    disableSharedWithMe: true,
+    disableTrash: true,
+  },
   copy: {
     indicator: "fileManager.copyToDst",
     title: "application:fileManager.copyTo",
@@ -135,6 +144,8 @@ const PathSelection = () => {
   const [selectedFile, selectedPath] = useFolderSelector();
   const currentPath = useAppSelector((state) => state.fileManager[FileManagerIndex.main].pure_path);
   const parent = useAppSelector((state) => state.fileManager[FileManagerIndex.selector].list?.parent);
+  const pending = useAppSelector((state) => state.fileManager[FileManagerIndex.selector].loading);
+  const accountId = SessionManager.currentLoginOrNull()?.user.id;
 
   const onClose = useCallback(() => {
     dispatch(closePathSelectionDialog());
@@ -143,18 +154,12 @@ const PathSelection = () => {
     }
   }, [dispatch, promiseId]);
 
-  const onAccept = useCallback(async () => {
-    const dst = selectedPath;
-
-    dispatch(closePathSelectionDialog());
-    if (promiseId && dst) {
-      pathSelectionDialogPromisePool[promiseId]?.resolve(dst);
-    }
-  }, [dispatch, selectedPath, promiseId]);
-
   const disabled = useMemo(() => {
     const dst = selectedPath;
     if (dst) {
+      if (variant === PathSelectionVariantOptions.restore) {
+        return pending || !canRestoreHere(dst, selectedFile ?? parent, accountId);
+      }
       const crUri = new CrUri(dst);
       if (
         currentPath &&
@@ -179,7 +184,13 @@ const PathSelection = () => {
     }
 
     return !selectedPath;
-  }, [selectedPath, variantProps, currentPath, variant, parent, selectedFile]);
+  }, [selectedPath, variantProps, currentPath, variant, parent, selectedFile, pending, accountId]);
+
+  const onAccept = useCallback(() => {
+    if (disabled || !promiseId || !selectedPath) return;
+    dispatch(closePathSelectionDialog());
+    pathSelectionDialogPromisePool[promiseId]?.resolve(selectedPath);
+  }, [dispatch, selectedPath, promiseId, disabled]);
 
   return (
     <DraggableDialog

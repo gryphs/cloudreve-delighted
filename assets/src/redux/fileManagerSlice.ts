@@ -21,6 +21,8 @@ interface CapacitySnapshot {
 }
 
 export interface SingleManager {
+  sessionRevision: number;
+  treeRevision: number;
   // Consumed once after the matching folder loads. Never stored in URLs or
   // browser history, so a refresh or a back navigation cannot replay an open.
   workspaceTarget?: WorkspaceTarget;
@@ -119,6 +121,8 @@ export interface FileManagerArgsBase<T> {
 }
 
 const defaultManagerValue = {
+  sessionRevision: 0,
+  treeRevision: 0,
   loading: false,
   showError: false,
   tree: {},
@@ -172,6 +176,9 @@ export const fileManagerSlice = createSlice({
       state[action.payload].selected = {};
       state[action.payload].contextMenuOpen = false;
       state[action.payload].deleteFileModalOpen = state[action.payload].deleteFileModalOpen ? false : undefined;
+      state[action.payload].deleteFileModalSelected = undefined;
+      state[action.payload].deleteFileModalPromiseId = undefined;
+      state[action.payload].deleteFileModalLoading = false;
       state[action.payload].renameFileModalOpen = state[action.payload].renameFileModalOpen ? false : undefined;
     },
     setFmError: (state, action: PayloadAction<FileManagerArgsBase<any>>) => {
@@ -332,10 +339,26 @@ export const fileManagerSlice = createSlice({
     },
     clearSessionCache: (state, action: PayloadAction<FileManagerArgsBase<any>>) => {
       const index = action.payload.index;
+      state[index].sessionRevision++;
+      state[index].treeRevision++;
       state[index].tree = {};
+      state[index].deleteFileModalOpen = false;
+      state[index].deleteFileModalPromiseId = undefined;
+      state[index].deleteFileModalSelected = undefined;
+      state[index].deleteFileModalLoading = false;
       state[index].pagePrompt = undefined;
       state[index].workspaceTarget = undefined;
       state[index].capacity = undefined;
+    },
+    invalidateRecoveryTrees: (state) => {
+      for (const fm of state) {
+        fm.treeRevision++;
+        // A receipt contains a trash URI only. The original parent can be
+        // elsewhere in the tree and may itself have been moved or renamed.
+        for (const path of Object.keys(fm.tree)) {
+          if (/^cloudreve:\/\/(?:[^/@]+@)?(?:my|trash)(?:[/?]|$)/.test(path)) delete fm.tree[path];
+        }
+      }
     },
     setWorkspaceTarget: (state, action: PayloadAction<WorkspaceTarget | undefined>) => {
       state[0].workspaceTarget = action.payload;
@@ -610,6 +633,7 @@ export const {
   setPagePrompt,
   setCapacity,
   clearSessionCache,
+  invalidateRecoveryTrees,
   setFilesStarred,
   setPrimaryVersion,
   setWorkspaceTarget,

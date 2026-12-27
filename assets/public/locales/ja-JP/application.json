@@ -237,6 +237,17 @@
     "emptyVersions": "以前のバージョンがありません",
     "emptyVersionsHint": "以前のバージョンが保存されると、ここで使用量を確認できます。"
   },
+  "recovery": {
+    "trashed": "{{num}} 件をごみ箱に移動しました",
+    "undo": "元に戻す",
+    "restoreTo": "復元先を選択",
+    "destination": "<0></0> に復元",
+    "viewTrash": "ごみ箱を表示",
+    "restored": "{{num}} 件を復元しました",
+    "pending": "{{num}} 件の復元を確認できませんでした。再試行するか別のフォルダーを選択してください。",
+    "partial": "{{success}} 件を復元しました。残りは {{num}} 件です。",
+    "unconfirmed": "復元結果を取得できませんでした。ごみ箱で確認してください。"
+  },
   "navbar": {
     "notBefore": "～より前",
     "notAfter": "～より後",

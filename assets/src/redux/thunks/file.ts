@@ -18,6 +18,7 @@ import {
 } from "../../api/api.ts";
 import {
   ConflictDetail,
+  DeleteReport,
   DirectLink,
   FileResponse,
   FileType,
@@ -27,7 +28,8 @@ import {
   NewFileTemplate,
   Viewer,
 } from "../../api/explorer.ts";
-import { AppError, Response } from "../../api/request.ts";
+import { AppError, Code, Response } from "../../api/request.ts";
+import { showRecovery } from "../../component/Common/Snackbar/RecoveryNotice";
 import { DefaultCloseAction, ViewDstAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { canShowInfo, getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { DeleteOption } from "../../component/FileManager/Dialogs/DeleteConfirmation.tsx";
@@ -43,6 +45,7 @@ import { addRecentUsedColor, addUsedTags } from "../../session/utils.ts";
 import { fileExtension, getFileLinkedUri } from "../../util";
 import Boolset from "../../util/boolset.ts";
 import { canCopyMoveTo } from "../../util/permission.ts";
+import { deleteRequest, deletionReceipts, ownTrashFiles } from "../../util/recovery";
 import CrUri, { Filesystem } from "../../util/uri.ts";
 import {
   addSelected,
@@ -80,6 +83,7 @@ import { AppThunk } from "../store.ts";
 import { confirmOperation, deleteConfirmation, renameForm, requestCreateNew, selectPath } from "./dialog.ts";
 import { downloadSingleFile } from "./download.ts";
 import { navigateToPath, refreshFileList, updateUserCapacity } from "./filemanager.ts";
+import { restoreBatch } from "./recovery";
 import { queueLoadShareInfo } from "./share.ts";
 import { loadSiteConfig } from "./site.ts";
 import { openViewer, openViewers } from "./viewer.ts";
@@ -496,47 +500,63 @@ export function validateFileName(
 }
 
 export function deleteFile(index: number, files: FileResponse[]): AppThunk<Promise<void>> {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
     dispatch(closeContextMenu({ index, value: undefined }));
+    if (!files.length) return;
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    const session = getState().fileManager[0].sessionRevision;
+    const current = () =>
+      SessionManager.currentLoginOrNull()?.user.id === accountId &&
+      getState().fileManager[0].sessionRevision === session;
 
     // Ask for confirmation and advanced delete options
+    const confirmation = dispatch(deleteConfirmation(index, files));
+    const prompt = getState().fileManager[index].deleteFileModalPromiseId;
+    const samePrompt = () => !!prompt && getState().fileManager[index].deleteFileModalPromiseId === prompt;
     let opt: DeleteOption;
     try {
-      opt = await dispatch(deleteConfirmation(index, files));
+      opt = await confirmation;
     } catch (e) {
       // operation canceled
       return;
     }
 
+    if (!current() || !samePrompt()) return;
     dispatch(setFileDeleteModalLoading({ index, value: true }));
 
+    const request = deleteRequest(files, opt, accountId);
+    let report: DeleteReport | undefined;
     let deleted = files;
     try {
-      await dispatch(
-        sendDeleteFiles({
-          uris: files.map((f) => f.path),
-          unlink: opt.unlink,
-          skip_soft_delete: opt.skip_soft_delete,
-        }),
-      );
+      report = await dispatch(sendDeleteFiles(request, accountId));
     } catch (e) {
-      dispatch(setFileDeleteModal({ index, value: [false, files, undefined, true] }));
-      const partialSuccess = e instanceof AppError && e.aggregatedError;
-      if (!partialSuccess) {
-        return;
-      }
-
-      // remove failed files from list
-      if (e instanceof AppError) {
-        const err = e.aggregatedError;
-        deleted = deleted.filter((f) => !err || !err[f.path]);
+      if (!current() || !(e instanceof AppError) || e.code !== Code.BatchOperationNotFullyCompleted) return;
+      report = e.response.data;
+      const errors = e.aggregatedError;
+      deleted = errors ? files.filter((file) => !errors[file.path]) : [];
+    } finally {
+      if (samePrompt()) {
+        dispatch(setFileDeleteModal({ index, value: [false, undefined, undefined, false] }));
       }
     }
 
-    dispatch(setFileDeleteModal({ index, value: [false, files, undefined, true] }));
+    if (!current()) return;
+    if (request.report && accountId && Array.isArray(report?.trashed)) {
+      const entries = deletionReceipts(deleted, report, accountId);
+      const ids = new Set(entries.map((entry) => entry.id));
+      deleted = deleted.filter((file) => ids.has(file.id));
+      if (entries.length) {
+        showRecovery({
+          kind: "undo",
+          batch: { accountId, session, entries },
+          name: entries.length === 1 ? deleted[0]?.name : undefined,
+        });
+      }
+    }
+    if (!deleted.length) return;
 
-    await dispatch(processFileListDiff(FileManagerIndex.main, deleted));
-    await dispatch(processFileListDiff(FileManagerIndex.selector, deleted, false));
+    dispatch(processFileListDiff(FileManagerIndex.main, deleted));
+    dispatch(processFileListDiff(FileManagerIndex.selector, deleted, false));
 
     dispatch(updateUserCapacity(index));
   };
@@ -546,7 +566,16 @@ function processFileListDiff(index: number, deleted: FileResponse[], refreshIfNe
   return async (dispatch, getState) => {
     const fm = getState().fileManager[index];
     let potentialParents: string[] = [];
-    dispatch(removeTreeCache({ index, value: deleted.map((f) => f.path) }));
+    const removed = new Map(deleted.map((file) => [file.path, file.id]));
+    const sameItem = (file: FileResponse) => removed.has(file.path) && removed.get(file.path) === file.id;
+    dispatch(
+      removeTreeCache({
+        index,
+        value: deleted
+          .filter((file) => !fm.tree[file.path]?.file || sameItem(fm.tree[file.path].file!))
+          .map((file) => file.path),
+      }),
+    );
     if (!fm.path) {
       return;
     }
@@ -579,14 +608,14 @@ function processFileListDiff(index: number, deleted: FileResponse[], refreshIfNe
       // remove deleted files from selected
       const newSelected = { ...fm.selected };
       Object.keys(newSelected).forEach((p) => {
-        if (deleted.find((f) => f.path === p)) {
+        if (sameItem(newSelected[p])) {
           delete newSelected[p];
         }
       });
       dispatch(setSelected({ index, value: Object.values(newSelected) }));
 
       // For cursor pagination, Remove file from file list
-      const newList = fm.list?.files.filter((f) => !deleted.find((d) => d.path === f.path));
+      const newList = fm.list?.files.filter((f) => !sameItem(f));
       if (newList) {
         dispatch(setFileList({ index, value: newList }));
       }
@@ -695,14 +724,22 @@ export function moveFiles(index: number, src: FileResponse[], dst: string, isCop
   };
 }
 
-export function restoreFile(index: number, src: FileResponse[]): AppThunk {
-  return async (dispatch, _getState) => {
+export function restoreFile(index: number, src: FileResponse[], chooseDestination = false): AppThunk<Promise<void>> {
+  return async (dispatch, getState) => {
     dispatch(closeContextMenu({ index, value: undefined }));
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    if (accountId && ownTrashFiles(src, accountId)) {
+      const entries = Array.from(new Map(src.map(({ id, path }) => [path, { id, path }])).values());
+      const batch = { accountId, session: getState().fileManager[0].sessionRevision, entries };
+      showRecovery(await dispatch(restoreBatch(batch, chooseDestination)));
+      return;
+    }
+    if (chooseDestination || !src.length) return;
 
     let success = true;
     try {
       await longRunningTaskWithSnackbar(
-        dispatch(sendRestoreFile({ uris: src.map((f) => f.path) })),
+        dispatch(sendRestoreFile({ uris: src.map((f) => f.path) }, accountId)),
         "application:modals.processingRestoring",
       );
     } catch (e) {
