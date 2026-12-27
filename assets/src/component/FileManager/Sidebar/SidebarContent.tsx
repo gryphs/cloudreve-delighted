@@ -1,9 +1,14 @@
-import { Alert, Box } from "@mui/material";
+import { Alert, Box, LinearProgress, Tab, Tabs } from "@mui/material";
+import { lazy, Suspense, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
+import SessionManager from "../../../session";
 import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
 import Details from "./Details.tsx";
+import { discussionTarget } from "./Discussion/model.ts";
 import Header from "./Header.tsx";
+
+const Discussion = lazy(() => import("./Discussion/Discussion"));
 
 export interface SidebarContentProps {
   target: FileResponse | undefined | null;
@@ -12,56 +17,81 @@ export interface SidebarContentProps {
   setTarget: (target: FileResponse | undefined | null) => void;
 }
 
-interface TabPanelProps {
-  children?: React.ReactNode;
-  index: number;
-  value: number;
-}
-
-function TabPanel(props: TabPanelProps) {
-  const { children, value, index, ...other } = props;
+function Panels({
+  target,
+  inPhotoViewer,
+  setTarget,
+  accountId,
+}: SidebarContentProps & { target: FileResponse; accountId?: string }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const options = useActionDisplayOpt([target]);
+  const discussion = useMemo(() => discussionTarget(target, accountId), [target, accountId]);
+  const [tab, setTab] = useState<"details" | "discussion">("details");
+  const [visited, setVisited] = useState(false);
+  const showingDiscussion = discussion && tab === "discussion";
 
   return (
-    <div
-      role="tabpanel"
-      hidden={value !== index}
-      id={`full-width-tabpanel-${index}`}
-      aria-labelledby={`full-width-tab-${index}`}
-      {...other}
-    >
-      {value === index && <Box sx={{ px: 2, py: 1 }}>{children}</Box>}
-    </div>
+    <>
+      {discussion && (
+        <Tabs
+          variant="fullWidth"
+          value={tab}
+          aria-label={t("fileManager.details")}
+          onChange={(_, value) => {
+            setTab(value);
+            if (value === "discussion") setVisited(true);
+          }}
+          sx={{ flexShrink: 0, "& .MuiTab-root": { minWidth: 0, textTransform: "none" } }}
+        >
+          <Tab value="details" id={`${id}-info`} aria-controls={`${id}-file`} label={t("fileManager.details")} />
+          <Tab value="discussion" id={`${id}-comments`} aria-controls={`${id}-threads`} label={t("discussion.title")} />
+        </Tabs>
+      )}
+      <Box sx={{ borderBottom: 1, borderColor: "divider" }} />
+      <Box
+        role={discussion ? "tabpanel" : undefined}
+        id={`${id}-file`}
+        aria-labelledby={discussion ? `${id}-info` : undefined}
+        hidden={!!showingDiscussion}
+        sx={{ px: 2, py: 1, overflow: "auto" }}
+      >
+        <Details inPhotoViewer={inPhotoViewer} target={target} setTarget={setTarget} targetDisplayOptions={options} />
+      </Box>
+      {discussion && (
+        <Box
+          role="tabpanel"
+          id={`${id}-threads`}
+          aria-labelledby={`${id}-comments`}
+          hidden={!showingDiscussion}
+          sx={{ px: 1.5, py: 1.5, overflow: "auto" }}
+        >
+          {visited && (
+            <Suspense fallback={<LinearProgress />}>
+              <Discussion target={discussion} />
+            </Suspense>
+          )}
+        </Box>
+      )}
+    </>
   );
 }
 
 const SidebarContent = ({ target, inPhotoViewer, setTarget, unavailable }: SidebarContentProps) => {
   const { t } = useTranslation();
-  const targetDisplayOptions = useActionDisplayOpt(target ? [target] : []);
+  const accountId = SessionManager.currentLoginOrNull()?.user.id;
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Header target={target} />
       {unavailable && <Alert severity="warning">{t("workspace.unavailable")}</Alert>}
       {target != null && (
-        <>
-          <Box
-            sx={{
-              width: "100%",
-              bgcolor: "background.paper",
-              borderBottom: 1,
-              borderColor: "divider",
-            }}
-          ></Box>
-          <Box sx={{ overflow: "auto" }}>
-            <TabPanel value={0} index={0}>
-              <Details
-                inPhotoViewer={inPhotoViewer}
-                target={target}
-                setTarget={setTarget}
-                targetDisplayOptions={targetDisplayOptions}
-              />
-            </TabPanel>
-          </Box>
-        </>
+        <Panels
+          key={JSON.stringify([accountId, target.id, target.path])}
+          accountId={accountId}
+          target={target}
+          inPhotoViewer={inPhotoViewer}
+          setTarget={setTarget}
+        />
       )}
     </Box>
   );
