@@ -22,7 +22,7 @@ import (
 )
 
 type WorkspaceListService struct {
-	View     string `form:"view" binding:"required,oneof=recent starred"`
+	View     string `form:"view" binding:"required,oneof=recent starred reviews"`
 	PageSize int    `form:"page_size,default=30" binding:"min=1,max=100"`
 	Cursor   string `form:"next_page_token" binding:"max=512"`
 	Query    string `form:"q" binding:"max=255"`
@@ -60,6 +60,10 @@ func workspaceFileResponse(ctx context.Context, user *ent.User, h hashid.Encoder
 	}
 	if item.OpenedAt > 0 {
 		response.OpenedAt = util.ToPtr(time.UnixMicro(item.OpenedAt).UTC())
+	}
+	if item.OpenThreads > 0 {
+		response.OpenThreads = item.OpenThreads
+		response.LastThreadAt = util.ToPtr(time.UnixMicro(item.LastThreadAt).UTC())
 	}
 	return response
 }

@@ -238,3 +238,42 @@ func TestDiscussionConcurrentEditAndRollback(t *testing.T) {
 	require.EqualValues(t, 2, current.Revision)
 	require.Zero(t, current.ReplyCount)
 }
+
+func TestDiscussionReplyEditUpdatesOnlyItsOwnTopic(t *testing.T) {
+	ctx := t.Context()
+	w, _, folder := newWorkspaceFixture(t)
+	d := NewDiscussion(w.db, w.hasher)
+	mine := DiscussionTarget{UserID: w.uid, FileID: folder.ID, Elements: []string{folder.Name}}
+	topic, err := d.Create(ctx, mine, "draft", 0)
+	require.NoError(t, err)
+	id := topic.Record.ID
+	reply, err := d.Create(ctx, mine, "please clarify", id)
+	require.NoError(t, err)
+	w.db.FileComment.UpdateOneID(id).SetUpdatedAt(1).SaveX(ctx)
+	edited, err := d.Update(ctx, mine, reply.Record.ID, 1, util.ToPtr("a new issue"), nil)
+	require.NoError(t, err)
+	require.EqualValues(t, 2, edited.Record.Revision)
+	parent := w.db.FileComment.GetX(ctx, id)
+	require.EqualValues(t, 3, parent.Revision)
+	require.GreaterOrEqual(t, parent.UpdatedAt, edited.Record.UpdatedAt)
+	require.Equal(t, 1, parent.ReplyCount)
+	_, err = d.Update(ctx, mine, id, 2, nil, util.ToPtr(true))
+	require.ErrorIs(t, err, ErrDiscussionConflict)
+
+	// A corrupted cross-scope reference must never mutate either end, even
+	// when the file owner can see both records from their personal path.
+	malformed := w.db.FileComment.Create().SetFileID(folder.ID).SetAuthorID(w.uid).SetParentID(id).
+		SetShareID(123).SetBody("mismatched").SetCreatedAt(1).SetUpdatedAt(1).SaveX(ctx)
+	_, err = d.Update(ctx, mine, malformed.ID, 1, util.ToPtr("change"), nil)
+	require.ErrorIs(t, err, ErrDiscussionDenied)
+	require.ErrorIs(t, d.Delete(ctx, mine, malformed.ID, 1), ErrDiscussionDenied)
+	require.Equal(t, "mismatched", w.db.FileComment.GetX(ctx, malformed.ID).Body)
+	require.EqualValues(t, 3, w.db.FileComment.GetX(ctx, id).Revision)
+
+	_, err = w.db.FileComment.ExecContext(ctx, "CREATE TRIGGER reject_topic BEFORE UPDATE ON file_comments WHEN OLD.parent_id=0 BEGIN SELECT RAISE(FAIL,'write failed'); END")
+	require.NoError(t, err)
+	_, err = d.Update(ctx, mine, reply.Record.ID, 2, util.ToPtr("must roll back"), nil)
+	require.Error(t, err)
+	require.Equal(t, "a new issue", w.db.FileComment.GetX(ctx, reply.Record.ID).Body)
+	require.EqualValues(t, 3, w.db.FileComment.GetX(ctx, id).Revision)
+}

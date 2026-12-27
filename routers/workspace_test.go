@@ -109,7 +109,7 @@ func TestWorkspaceRoutes(t *testing.T) {
 		method, path string
 		body         any
 	}{
-		{"GET", "?view=recent", nil}, {"GET", "/" + id, nil}, {"PATCH", "", star}, {"DELETE", "/recent", nil},
+		{"GET", "?view=recent", nil}, {"GET", "?view=reviews", nil}, {"GET", "/" + id, nil}, {"PATCH", "", star}, {"DELETE", "/recent", nil},
 	} {
 		call("", test.method, test.path, test.body, serializer.CodeCheckLogin, nil)
 		call(oauth, test.method, test.path, test.body, serializer.CodeNoPermissionErr, nil)
@@ -117,7 +117,7 @@ func TestWorkspaceRoutes(t *testing.T) {
 	call(bob, "GET", "/"+id, nil, serializer.CodeFileNotFound, nil)
 	call(bob, "PATCH", "", star, serializer.CodeFileNotFound, nil)
 	call(alice, "GET", "/"+hashid.EncodeFileID(h, root.ID), nil, serializer.CodeFileNotFound, nil)
-	for _, query := range []string{"", "?view=unknown", "?view=recent&page_size=101", "?view=recent&page_size=0", "?view=starred&next_page_token=bad", "?view=recent&q=%00"} {
+	for _, query := range []string{"", "?view=unknown", "?view=recent&page_size=101", "?view=recent&page_size=0", "?view=starred&next_page_token=bad", "?view=reviews&next_page_token=bad", "?view=recent&q=%00"} {
 		call(alice, "GET", query, nil, serializer.CodeParamErr, nil)
 	}
 	for _, body := range []gin.H{
@@ -132,6 +132,34 @@ func TestWorkspaceRoutes(t *testing.T) {
 	require.Equal(t, util.ToPtr(false), info.Starred)
 	require.Nil(t, info.OpenedAt)
 	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+
+	// A file need not have a prior workspace entry to receive feedback. An
+	// author can see comments through an authorized share, not this queue.
+	const latest = int64(1234567890123456)
+	db.FileComment.Create().SetAuthorID(other.ID).SetFileID(doc.ID).SetBody("sensitive feedback").
+		SetShareID(123).SetCreatedAt(1).SetUpdatedAt(latest).SaveX(ctx)
+	db.FileComment.Create().SetAuthorID(owner.ID).SetFileID(doc.ID).SetBody("personal note").
+		SetCreatedAt(2).SetUpdatedAt(2).SaveX(ctx)
+	db.FileComment.Create().SetAuthorID(owner.ID).SetFileID(doc.ID).SetBody("already resolved").
+		SetResolved(true).SetCreatedAt(3).SetUpdatedAt(latest + 1).SaveX(ctx)
+	var queue json.RawMessage
+	call(alice, "GET", "?view=reviews&q=PLAN", nil, 0, &queue)
+	for _, marker := range []string{"sensitive feedback", "personal note", "already resolved", "@example.org", "author", "share_id", "nickname", "body", "secret"} {
+		require.NotContains(t, string(queue), marker)
+	}
+	var reviews explorer.WorkspaceListResponse
+	require.NoError(t, json.Unmarshal(queue, &reviews))
+	require.Len(t, reviews.Files, 1)
+	require.Equal(t, id, reviews.Files[0].ID)
+	require.Equal(t, 2, reviews.Files[0].OpenThreads)
+	require.Equal(t, util.ToPtr(time.UnixMicro(latest).UTC()), reviews.Files[0].LastThreadAt)
+	require.Equal(t, util.ToPtr(false), reviews.Files[0].Starred)
+	require.True(t, reviews.Files[0].Owned)
+	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+	call(bob, "GET", "?view=reviews", nil, 0, &reviews)
+	require.Empty(t, reviews.Files)
+	call(alice, "GET", "?view=reviews&q=feedback", nil, 0, &reviews)
+	require.Empty(t, reviews.Files, "only filenames are searchable")
 
 	call(alice, "PATCH", "", star, 0, nil)
 	call(alice, "PATCH", "", gin.H{"ids": []string{id}, "opened": true}, 0, nil)
@@ -148,6 +176,14 @@ func TestWorkspaceRoutes(t *testing.T) {
 	require.Equal(t, util.ToPtr(true), item.Starred)
 	require.NotNil(t, item.OpenedAt)
 	require.NotNil(t, item.StarredAt)
+	require.Zero(t, item.OpenThreads)
+	require.Nil(t, item.LastThreadAt)
+	call(alice, "GET", "?view=reviews", nil, 0, &reviews)
+	require.Len(t, reviews.Files, 1)
+	require.Equal(t, item.StarredAt, reviews.Files[0].StarredAt)
+	require.Equal(t, item.OpenedAt, reviews.Files[0].OpenedAt)
+	require.Equal(t, item.Starred, reviews.Files[0].Starred)
+	require.Equal(t, item.Path, reviews.Files[0].Path)
 	uri, err := fs.NewUriFromString(item.Path)
 	require.NoError(t, err)
 	require.Equal(t, constants.FileSystemMy, uri.FileSystem())
@@ -158,6 +194,11 @@ func TestWorkspaceRoutes(t *testing.T) {
 	db.File.UpdateOne(doc).SetParent(root).SetName("moved.txt").SaveX(ctx)
 	call(alice, "GET", "/"+id, nil, 0, &info)
 	require.Equal(t, "cloudreve://my/moved.txt", info.Path)
+	require.Zero(t, info.OpenThreads)
+	require.Nil(t, info.LastThreadAt)
+	call(alice, "GET", "?view=reviews&q=moved", nil, 0, &reviews)
+	require.Len(t, reviews.Files, 1)
+	require.Equal(t, info.Path, reviews.Files[0].Path)
 	require.Equal(t, item.OpenedAt, info.OpenedAt)
 	require.Equal(t, item.StarredAt, info.StarredAt)
 	call(alice, "DELETE", "/recent", nil, 0, nil)

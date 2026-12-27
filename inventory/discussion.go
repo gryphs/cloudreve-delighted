@@ -206,6 +206,19 @@ func (d *Discussion) Create(ctx context.Context, target DiscussionTarget, body s
 	return &result, nil
 }
 
+// Lock and recheck both ends of a reply before changing its topic. A
+// personal path may see many share scopes but never links them together.
+func (s *discussionScope) replyParent(ctx context.Context, row *ent.FileComment) (*ent.FileComment, error) {
+	parent, err := s.find(ctx, row.ParentID, true)
+	if err != nil {
+		return nil, err
+	}
+	if parent.ParentID != 0 || parent.ShareID != row.ShareID || parent.ReplyCount < 1 {
+		return nil, ErrDiscussionDenied
+	}
+	return parent, nil
+}
+
 func (d *Discussion) Update(ctx context.Context, target DiscussionTarget, id int, revision int64, body *string, resolved *bool) (*CommentResult, error) {
 	if id <= 0 || revision <= 0 || (body == nil) == (resolved == nil) || body != nil && !validComment(*body) {
 		return nil, ErrDiscussionRequest
@@ -225,6 +238,17 @@ func (d *Discussion) Update(ctx context.Context, target DiscussionTarget, id int
 		}
 		if err = changeComment(s.change(row).SetNillableBody(body).SetNillableResolved(resolved).Save(ctx)); err != nil {
 			return err
+		}
+		if row.ParentID != 0 {
+			// A reviewer who opened the thread before this edit must see the
+			// revised reply before they can mark the topic as resolved.
+			parent, err := s.replyParent(ctx, row)
+			if err != nil {
+				return err
+			}
+			if err = changeComment(s.change(parent).Save(ctx)); err != nil {
+				return err
+			}
 		}
 		row, err = s.find(ctx, id, false)
 		if err != nil {
@@ -261,12 +285,9 @@ func (d *Discussion) Delete(ctx context.Context, target DiscussionTarget, id int
 			// Keep the thread and others' replies, erasing the original text.
 			return changeComment(s.change(row).SetBody("").SetDeleted(true).Save(ctx))
 		}
-		parent, err := s.find(ctx, row.ParentID, true)
+		parent, err := s.replyParent(ctx, row)
 		if err != nil {
 			return err
-		}
-		if parent.ParentID != 0 || parent.ShareID != row.ShareID || parent.ReplyCount < 1 {
-			return ErrDiscussionDenied
 		}
 		if err = s.remove(ctx, row); err != nil {
 			return err
