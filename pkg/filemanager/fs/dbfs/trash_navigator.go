@@ -102,7 +102,13 @@ func (t *trashNavigator) Children(ctx context.Context, parent *File, args *ListA
 		return nil, fs.ErrPathNotExist
 	}
 
-	res, err := t.baseNavigator.children(ctx, nil, args)
+	var res *ListResult
+	var err error
+	if args.Search != nil {
+		res, err = t.searchTrash(ctx, args)
+	} else {
+		res, err = t.baseNavigator.children(ctx, nil, args)
+	}
 	if err != nil {
 		return nil, err
 	}

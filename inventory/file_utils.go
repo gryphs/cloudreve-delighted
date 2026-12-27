@@ -139,7 +139,7 @@ func (f *fileClient) cursorPagination(ctx context.Context, query *ent.FileQuery,
 	nextTokenStr := ""
 	if len(files) > pageSize {
 		lastItem := files[len(files)-2]
-		nextToken, err := getFileNextPageToken(f.hasher, lastItem, args, nextStartWithFile)
+		nextToken, err := GetFileNextPageToken(f.hasher, lastItem, args, nextStartWithFile)
 		if err != nil {
 			return nil, nil, fmt.Errorf("failed to generate next page token: %w", err)
 		}
@@ -411,8 +411,8 @@ func getFileCursorQuery(args *ListFileParameters, token *PageToken, query []*ent
 	return query
 }
 
-// getFileNextPageToken returns the next page token for the given last file.
-func getFileNextPageToken(hasher hashid.Encoder, last *ent.File, args *ListFileParameters, nextStartWithFile bool) (string, error) {
+// GetFileNextPageToken returns the next page token for the given last file.
+func GetFileNextPageToken(hasher hashid.Encoder, last *ent.File, args *ListFileParameters, nextStartWithFile bool) (string, error) {
 	token := &PageToken{
 		ID:            last.ID,
 		StartWithFile: nextStartWithFile,
