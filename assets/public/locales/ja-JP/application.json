@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "通報対象",
+    "guest": "ゲスト"
+  },
   "login": {
     "lastStep": "最終ステップ",
     "siginToYourAccount": "アカウントにログイン",

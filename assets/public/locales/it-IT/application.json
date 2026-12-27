@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "Elemento segnalato",
+    "guest": "Ospite"
+  },
   "login": {
     "lastStep": "Ultimo passaggio",
     "siginToYourAccount": "Accedi al tuo account",

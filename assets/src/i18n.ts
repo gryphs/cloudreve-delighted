@@ -2,36 +2,37 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 import Backend from "i18next-http-backend";
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
-// @ts-ignore
 import LanguageDetector from "i18next-browser-languagedetector";
-import ChainedBackend from "i18next-chained-backend";
+import ChainedBackend, { type ChainedBackendOptions } from "i18next-chained-backend";
 import LocalStorageBackend from "i18next-localstorage-backend";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
-// @ts-ignore
 i18n
   .use(ChainedBackend)
   .use(LanguageDetector)
   .use(initReactI18next)
-  .init({
+  .init<ChainedBackendOptions>({
     fallbackLng: "en-US",
-    debug: process.env.NODE_ENV === "development",
+    debug: import.meta.env.DEV,
     ns: ["common", "application", "dashboard"],
     load: "currentOnly",
     defaultNS: "application",
     interpolation: {
       escapeValue: false,
     },
-    backend: {
-      backends: process.env.NODE_ENV === "development" ? [Backend] : [LocalStorageBackend, Backend],
-      backendOptions: [
-        {
-          expirationTime: 7 * 24 * 60 * 60 * 1000, // 7 days
-          loadPath: "/locales/{{lng}}/{{ns}}.json",
+    backend: import.meta.env.DEV
+      ? { backends: [Backend] }
+      : {
+          backends: [LocalStorageBackend, Backend],
+          backendOptions: [
+            { expirationTime: 7 * 24 * 60 * 60 * 1000, versions: __LOCALE_VERSIONS__ },
+            {
+              loadPath: ([language]: string[]) => {
+                const version = __LOCALE_VERSIONS__[language];
+                return "/locales/{{lng}}/{{ns}}.json" + (version ? "?v=" + version : "");
+              },
+            },
+          ],
         },
-      ],
-    },
   });
 
 i18n.on("languageChanged", (lng) => {

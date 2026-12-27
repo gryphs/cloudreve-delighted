@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "Объект жалобы",
+    "guest": "Гость"
+  },
   "login": {
     "lastStep": "Последний шаг",
     "siginToYourAccount": "Войти в свой аккаунт",

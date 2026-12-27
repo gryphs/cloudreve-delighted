@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "Elemento denunciado",
+    "guest": "Invitado"
+  },
   "login": {
     "lastStep": "Último paso",
     "siginToYourAccount": "Inicia sesión en tu cuenta",

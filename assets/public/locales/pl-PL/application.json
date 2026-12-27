@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "Zgłoszony element",
+    "guest": "Gość"
+  },
   "login": {
     "lastStep": "Ostatni krok",
     "siginToYourAccount": "Zaloguj się na swoje konto",

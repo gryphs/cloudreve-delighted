@@ -73,7 +73,12 @@ function AuditViewer({ reports }: { reports: boolean }) {
             component="h1"
             fontWeight={600}
             flex={1}
-            sx={{ "@container (max-width: 500px)": { fontSize: 24 } }}
+            sx={{
+              minWidth: 0,
+              hyphens: "auto",
+              overflowWrap: "anywhere",
+              "@container (max-width: 600px)": { fontSize: 24 },
+            }}
           >
             {title}
           </Typography>

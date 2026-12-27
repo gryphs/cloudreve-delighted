@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "Item denunciado",
+    "guest": "Visitante"
+  },
   "login": {
     "lastStep": "Último passo",
     "siginToYourAccount": "Entre na sua conta",

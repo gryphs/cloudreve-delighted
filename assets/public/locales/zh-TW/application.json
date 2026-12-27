@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "舉報對象",
+    "guest": "匿名訪客"
+  },
   "login": {
     "lastStep": "最後一步",
     "siginToYourAccount": "登入你的賬號",

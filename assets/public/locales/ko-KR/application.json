@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "신고 대상",
+    "guest": "게스트"
+  },
   "login": {
     "lastStep": "마지막 단계",
     "siginToYourAccount": "계정에 로그인",

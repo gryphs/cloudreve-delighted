@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react-swc";
-import { promises as fs } from "fs";
+import { createHash } from "node:crypto";
+import { promises as fs, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "path";
 import { defineConfig } from "vite";
 // import mkcert from "vite-plugin-mkcert";
@@ -8,6 +9,19 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 
 const backend = "http://localhost:5212";
 const backendProxyOption = { target: backend, headers: { host: new URL(backend).host } };
+
+// Files in public/ keep their URLs, even on releases that only change translations.
+const localesDir = resolve(__dirname, "public/locales");
+const localeVersions: Record<string, string> = {};
+for (const entry of readdirSync(localesDir, { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  const dir = resolve(localesDir, entry.name);
+  const hash = createHash("sha256");
+  for (const file of readdirSync(dir).sort()) {
+    if (file.endsWith(".json")) hash.update(file).update(readFileSync(resolve(dir, file)));
+  }
+  localeVersions[entry.name] = hash.digest("hex").slice(0, 16);
+}
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -77,6 +91,7 @@ export default defineConfig({
   ],
   define: {
     __ASSETS_VERSION__: JSON.stringify(process.env.npm_package_version),
+    __LOCALE_VERSIONS__: JSON.stringify(localeVersions),
   },
   build: {
     outDir: "build", // keep same as v3 with minimal changes

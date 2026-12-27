@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 
@@ -58,7 +58,11 @@ async function capture(page, name) {
       }
     }
     const body = document.body.innerText;
-    if (/(?:delighted|application|dashboard|fileManager|settings|vas)[.:][a-zA-Z]+|\bPro\b|页面渲染出现错误/.test(body))
+    if (
+      /(?:delighted|application|dashboard|audit|fileManager|settings|vas)[.:][a-zA-Z]+|\bPro\b|页面渲染出现错误/.test(
+        body,
+      )
+    )
       failures.push("unexpected copy");
     return failures;
   });
@@ -249,6 +253,78 @@ async function events(ctx, page) {
     .waitFor();
   await filter.clear();
   await exact(page, "成功").first().waitFor();
+}
+
+async function translationUpgrade(ctx, page) {
+  await navigate(ctx, page, "/admin/event");
+  await exact(page, "导出 CSV").waitFor();
+  // Simulate an existing profile with fresh but outdated local and fallback bundles.
+  await page.evaluate(() => {
+    for (const language of ["zh-CN", "en-US"]) {
+      const key = "i18next_res_" + language + "-dashboard";
+      const cached = JSON.parse(localStorage.getItem(key));
+      delete cached.audit.export;
+      delete cached.settings.event.user_logout;
+      cached.i18nStamp = Date.now();
+      delete cached.i18nVersion;
+      localStorage.setItem(key, JSON.stringify(cached));
+    }
+  });
+  const requests = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/dashboard.json")) requests.push(url);
+  });
+  await page.reload();
+  await page.locator("table[aria-busy=false]").waitFor();
+  assert.equal(await button(page, "将本页导出为 CSV").innerText(), "导出 CSV");
+  await page.getByRole("combobox", { name: "类型", exact: true }).click();
+  const logout = page.getByRole("option").filter({ hasText: "DELETE /api/v4/session/token" });
+  await exact(logout, "退出登录").waitFor();
+  await capture(page, "translated-event-types");
+  assert.equal(requests.length, 2);
+  for (const language of ["zh-CN", "en-US"]) {
+    const url = requests.find((url) => url.pathname === "/locales/" + language + "/dashboard.json");
+    const cached = await page.evaluate((lang) => {
+      const bundle = JSON.parse(localStorage.getItem("i18next_res_" + lang + "-dashboard"));
+      return { version: bundle.i18nVersion, label: bundle.audit.export };
+    }, language);
+    assert(cached.version && cached.version !== "previous");
+    assert.equal(url.searchParams.get("v"), cached.version);
+    assert.equal(cached.label, language === "zh-CN" ? "导出 CSV" : "Export CSV");
+  }
+  await navigate(ctx, page, "/admin/abuse");
+  await exact(page, "导出 CSV").waitFor();
+  assert.equal(requests.length, 2, "Unchanged language packs should be reused");
+  await page.evaluate(() => {
+    const key = "i18next_res_zh-CN-dashboard";
+    const cached = JSON.parse(localStorage.getItem(key));
+    cached.i18nVersion = "previous";
+    cached.audit.export = "Outdated";
+    localStorage.setItem(key, JSON.stringify(cached));
+  });
+  await page.reload();
+  await exact(page, "导出 CSV").waitFor();
+  assert.equal(requests.length, 3, "Only the stale language pack should be refreshed");
+
+  // A working English fallback can hide missing translations in the other languages.
+  const dashboard = async (lang) => (await fetch(ctx.origin + "/locales/" + lang + "/dashboard.json")).json();
+  const base = await dashboard("en-US");
+  const placeholders = (text) => (text.match(/{{[^}]+}}/g) || []).sort();
+  const locales = await readdir(new URL("../../assets/public/locales/", import.meta.url), { withFileTypes: true });
+  for (const locale of locales.filter((entry) => entry.isDirectory())) {
+    const translated = await dashboard(locale.name);
+    for (const [source, target] of [
+      [base.audit, translated.audit],
+      [base.settings.event, translated.settings.event],
+    ]) {
+      for (const [key, text] of Object.entries(source)) {
+        const label = locale.name + " " + key;
+        assert(target?.[key]?.trim(), "Missing translation " + label);
+        assert.deepEqual(placeholders(target[key]), placeholders(text), label);
+      }
+    }
+  }
 }
 
 function tableRequest(page, path) {
@@ -1362,6 +1438,7 @@ export async function testUI(ctx, subset) {
     ["profile", (ctx, page) => report(ctx, page, true), [], 375],
     ["activity", activity, [admin]],
     ["events", events, [admin], 375],
+    ["translation-upgrade", translationUpgrade, [admin]],
     ["audit-table", auditTable, [admin], 1360, "en-US"],
     ["report-table", reportTable, [admin], 1360, "en-US"],
     ["audit-settings", auditSettings, [admin], 375],

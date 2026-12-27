@@ -1,4 +1,8 @@
 {
+  "delighted": {
+    "subject": "العنصر المبلّغ عنه",
+    "guest": "ضيف"
+  },
   "login": {
     "lastStep": "الخطوة الأخيرة",
     "siginToYourAccount": "تسجيل الدخول إلى حسابك",
