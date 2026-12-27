@@ -63,13 +63,18 @@ func (m *manager) List(ctx context.Context, path *fs.URI, args *ListArgs) (fs.Fi
 	}
 
 	searchParams, err := path.ResolveSearch(ctx, m.settings)
-	if err != nil {
+	if err != nil || searchParams != nil && len(args.PageToken) > 8192 {
 		return nil, nil, serializer.NewError(serializer.CodeParamErr, "Invalid file search", nil)
 	}
+	stream := searchParams != nil && dbfsSetting.UseSSEForSearch && args.StreamResponseCallback != nil
+	emitted := false
 	if searchParams != nil {
 		opts = append(opts, dbfs.WithSearchParameters(searchParams))
-		if dbfsSetting.UseSSEForSearch {
-			opts = append(opts, dbfs.WithStreamListResponseCallback(args.StreamResponseCallback))
+		if stream {
+			opts = append(opts, dbfs.WithStreamListResponseCallback(func(parent fs.File, files []fs.File) {
+				emitted = true
+				args.StreamResponseCallback(parent, files)
+			}))
 		}
 	}
 
@@ -79,7 +84,14 @@ func (m *manager) List(ctx context.Context, path *fs.URI, args *ListArgs) (fs.Fi
 		opts = append(opts, fs.WithPage(args.Page))
 	}
 
-	return m.fs.List(ctx, path, opts...)
+	parent, result, err := m.fs.List(ctx, path, opts...)
+	if err == nil && stream && !emitted {
+		// Flat and entirely filtered pages may finish without a callback.
+		// Keep the event contract and the pagination metadata in that case.
+		args.StreamResponseCallback(parent, result.Files)
+		result.Files = nil
+	}
+	return parent, result, err
 }
 
 func (m *manager) SharedAddressTranslation(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.File, *fs.URI, error) {
