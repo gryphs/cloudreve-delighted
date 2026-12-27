@@ -376,3 +376,21 @@ func TestIdentityCreateOnlyConflictsAndChargesOneConcurrentWinner(t *testing.T) 
 		require.Equal(t, 2, prior.QueryEntities().CountX(ctx))
 	}
 }
+
+func TestIdentityCreateOnlyNameClaimedBeforeLock(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+	dst := newMyUri().Join("saved.txt")
+	f.ls = &beforeIdentityLock{LockSystem: f.ls, before: func() {
+		f.db.File.UpdateOne(f.original).SetName(dst.Name()).ExecX(ctx)
+	}}
+	req := f.request(dst, "")
+	req.Props.EntityType = nil
+	_, err := f.PrepareUpload(ctx, req)
+	require.Error(t, err)
+	require.Equal(t, serializer.CodeObjectExist, serializer.Err(ctx, err).Code, err)
+	require.Equal(t, f.original.ID, f.db.File.Query().Where(file.Name(dst.Name())).OnlyX(ctx).ID)
+	require.Equal(t, 2, f.original.QueryEntities().CountX(ctx))
+	require.Equal(t, 2, f.db.Entity.Query().CountX(ctx))
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+}
