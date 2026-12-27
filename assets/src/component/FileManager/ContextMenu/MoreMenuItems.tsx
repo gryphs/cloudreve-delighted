@@ -1,5 +1,6 @@
 import SessionManager from "../../../session";
-import { showControl } from "../Controls";
+import CrUri, { Filesystem } from "../../../util/uri";
+import { FileControl, setFileControlDialog } from "../../../redux/globalStateSlice";
 import { ManageAccountsOutlined, History, StorageOutlined } from "@mui/icons-material";
 import { ListItemIcon, ListItemText } from "@mui/material";
 import { useCallback, useContext } from "react";
@@ -25,6 +26,8 @@ const MoreMenuItems = ({ displayOpt, targets }: SubMenuItemsProps) => {
   const { rootPopupState } = useContext(CascadingContext);
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
+  const controls: FileControl[] = targets.length === 1 ? ["permissions", "activity"] : [];
+  if (!SessionManager.currentUserGroup()?.disable_relocation) controls.push("transfer");
   const onClick = useCallback(
     (f: () => any) => () => {
       f();
@@ -60,16 +63,24 @@ const MoreMenuItems = ({ displayOpt, targets }: SubMenuItemsProps) => {
         </CascadingMenuItem>
       )}
       {targets.length > 0 &&
-        targets.every((f) => f.owned) &&
-        [
-          ...(targets.length === 1 ? ["权限", "活动"] : []),
-          ...(SessionManager.currentUserGroup()?.disable_relocation ? [] : ["转移存储策略"]),
-        ].map((title) => (
-          <CascadingMenuItem key={title} onClick={onClick(() => showControl(targets, title))}>
+        targets.every(
+          (f) => f.owned && !f.metadata?.["sys:shared_redirect"] && new CrUri(f.path).fs() === Filesystem.my,
+        ) &&
+        controls.map((type) => (
+          <CascadingMenuItem
+            key={type}
+            onClick={onClick(() => dispatch(setFileControlDialog({ files: targets, type })))}
+          >
             <ListItemIcon>
-              {title === "权限" ? <ManageAccountsOutlined /> : title === "活动" ? <History /> : <StorageOutlined />}
+              {type === "permissions" ? (
+                <ManageAccountsOutlined fontSize="small" />
+              ) : type === "activity" ? (
+                <History fontSize="small" />
+              ) : (
+                <StorageOutlined fontSize="small" />
+              )}
             </ListItemIcon>
-            <ListItemText>{title}</ListItemText>
+            <ListItemText>{t(type === "transfer" ? "delighted.transfer" : "fileManager." + type)}</ListItemText>
           </CascadingMenuItem>
         ))}
       {displayOpt.showManageShares && (

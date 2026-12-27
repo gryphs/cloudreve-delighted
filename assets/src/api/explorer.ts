@@ -72,6 +72,7 @@ export interface Entity {
 }
 
 export interface Share {
+  balance?: number;
   access?: Record<string, number>;
   price?: number;
   purchased?: boolean;

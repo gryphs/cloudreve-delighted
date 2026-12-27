@@ -1,10 +1,12 @@
 services:
   cloudreve:
-    image: ghcr.io/gryphs/cloudreve-delighted:latest
+    image: ${CLOUDREVE_IMAGE:-ghcr.io/gryphs/cloudreve-delighted:latest}
     container_name: cloudreve-backend
     depends_on:
-      - postgresql
-      - redis
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: unless-stopped
     ports:
       - 5212:5212
@@ -24,7 +26,12 @@ services:
     # Best practice: Pin to major version. 
     # NOTE: For major version jumps:
     # backup & consult https://www.postgresql.org/docs/current/pgupgrade.html 
-    image: postgres:17    
+    image: postgres:17
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cloudreve"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     container_name: postgresql
     restart: unless-stopped
     environment:
@@ -36,6 +43,11 @@ services:
 
   redis:
     image: redis:latest
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     container_name: redis
     restart: unless-stopped
     volumes:

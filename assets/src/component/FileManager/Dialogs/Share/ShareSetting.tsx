@@ -1,4 +1,4 @@
-import Access from "../../Access";
+import WalletCreditCard from "../../../Icons/WalletCreditCard";
 import {
   Autocomplete,
   Checkbox,
@@ -154,30 +154,6 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
         padding: 0,
       }}
     >
-      <Access
-        single={file?.type === FileType.file}
-        value={setting.access}
-        change={(access) => onSettingChange({ ...setting, access })}
-      />
-      <ListItemButton onClick={() => onSettingChange({ ...setting, price: setting.price ? 0 : 1 })}>
-        <ListItemText primary="付费下载" />
-        <Checkbox checked={!!setting.price} />
-      </ListItemButton>
-      {!!setting.price && (
-        <TextField
-          fullWidth
-          variant="filled"
-          type="number"
-          label="需要支付的积分"
-          value={setting.price}
-          onChange={(e) =>
-            onSettingChange({
-              ...setting,
-              price: Math.min(1000000000, Math.max(1, Math.floor(Number(e.target.value)))),
-            })
-          }
-        />
-      )}
       <Accordion expanded={expanded === "is_private"} onChange={handleExpand("is_private")}>
         <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
           <StyledListItemButton>
@@ -407,6 +383,43 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
           </AccordionDetails>
         </Accordion>
       )}
+      <Accordion expanded={expanded === "price"} onChange={handleExpand("price")}>
+        <AccordionSummary>
+          <StyledListItemButton>
+            <ListItemIcon>
+              <WalletCreditCard />
+            </ListItemIcon>
+            <ListItemText primary={t("delighted.paidShare")} />
+            <ListItemSecondaryAction>
+              <Checkbox
+                checked={!!setting.price}
+                onChange={(_, checked) => {
+                  onSettingChange({ ...setting, price: checked ? 1 : 0 });
+                  setExpanded(checked ? "price" : undefined);
+                }}
+              />
+            </ListItemSecondaryAction>
+          </StyledListItemButton>
+        </AccordionSummary>
+        <AccordionDetails>
+          <FilledTextField
+            fullWidth
+            variant="filled"
+            type="number"
+            label={t("delighted.sharePrice")}
+            slotProps={{ htmlInput: { min: 1, max: 1000000000, step: 1 } }}
+            value={setting.price || ""}
+            disabled={!setting.price}
+            helperText={t("delighted.ownerRevenue", { count: setting.price || 0 })}
+            onChange={(e) =>
+              onSettingChange({
+                ...setting,
+                price: Math.min(1000000000, Math.max(1, Math.floor(Number(e.target.value)))),
+              })
+            }
+          />
+        </AccordionDetails>
+      </Accordion>
       <Accordion expanded={expanded === "note"} onChange={handleExpand("note")}>
         <AccordionSummary aria-controls="panel-note-content" id="panel-note-header">
           <StyledListItemButton>

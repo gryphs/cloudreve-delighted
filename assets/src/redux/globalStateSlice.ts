@@ -86,7 +86,9 @@ export interface DesktopCallbackState {
   state: string;
 }
 
+export type FileControl = "permissions" | "activity" | "transfer";
 export interface GlobalStateSlice {
+  fileControlDialog?: { files: FileResponse[]; type: FileControl };
   loading: {
     headlessFrame: boolean;
   };
@@ -408,6 +410,7 @@ export const globalStateSlice = createSlice({
       state.pathSelectDialogOpen = state.pathSelectDialogOpen ? false : undefined;
       state.tagsDialogOpen = state.tagsDialogOpen ? false : undefined;
       state.changeIconDialogOpen = state.changeIconDialogOpen ? false : undefined;
+      state.fileControlDialog = undefined;
       state.shareLinkDialogOpen = state.shareLinkDialogOpen ? false : undefined;
       state.versionControlDialogOpen = state.versionControlDialogOpen ? false : undefined;
       state.manageShareDialogOpen = state.manageShareDialogOpen ? false : undefined;
@@ -740,6 +743,9 @@ export const globalStateSlice = createSlice({
     closeChangeIconDialog: (state) => {
       state.changeIconDialogOpen = false;
     },
+    setFileControlDialog: (state, action: PayloadAction<GlobalStateSlice["fileControlDialog"]>) => {
+      state.fileControlDialog = action.payload;
+    },
     setShareLinkDialog: (
       state,
       action: PayloadAction<{
@@ -929,6 +935,7 @@ export const {
   closeSidebar,
   setSidebar,
   addShareInfo,
+  setFileControlDialog,
   setShareLinkDialog,
   closeShareLinkDialog,
   notifyShareUpdated,

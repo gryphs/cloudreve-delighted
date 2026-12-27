@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button, Divider } from "@mui/material";
 import { useState, useEffect, useRef } from "react";
 import { send, defaultOpts } from "../../../api/request";
@@ -5,6 +6,7 @@ import { LoginResponse } from "../../../api/user";
 import { useAppDispatch } from "../../../redux/hooks";
 import { refreshUserSession } from "../../../redux/thunks/session";
 export default function SSO({ onChallenge }: { onChallenge: (id: string) => void }) {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch(),
     [name, setName] = useState("");
   const started = useRef(false);
@@ -53,7 +55,7 @@ export default function SSO({ onChallenge }: { onChallenge: (id: string) => void
           location.assign(await dispatch(send<string>("/session/oidc", {}, opts)));
         }}
       >
-        使用 {name} 登录
+        {t("delighted.loginWith", { name })}
       </Button>
     </>
   ) : null;

@@ -318,6 +318,7 @@ type Entity struct {
 }
 
 type Share struct {
+	Balance           *int64            `json:"balance,omitempty"`
 	Access            types.AccessRules `json:"access,omitempty"`
 	Price             int64             `json:"price,omitempty"`
 	Purchased         bool              `json:"purchased,omitempty"`

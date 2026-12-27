@@ -1,92 +1,99 @@
-import { useEffect, useState } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Menu, MenuItem, TextField } from "@mui/material";
-import { Check, StorageOutlined } from "@mui/icons-material";
+import { useCallback, useEffect, useState } from "react";
+import { DialogContent, IconButton, Menu, MenuItem, TextField, Tooltip } from "@mui/material";
+import { Check, CleaningServicesOutlined, StorageOutlined } from "@mui/icons-material";
+import { useTranslation } from "react-i18next";
+import { enqueueSnackbar } from "notistack";
 import { send } from "../../api/request";
-import { FileResponse, FileType } from "../../api/explorer";
+import { FileType } from "../../api/explorer";
+import { setFileControlDialog } from "../../redux/globalStateSlice";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import Access, { Rules } from "./Access";
 import Activity from "./Activity";
 import CrUri, { Filesystem } from "../../util/uri";
-import { enqueueSnackbar } from "notistack";
+import DraggableDialog from "../Dialogs/DraggableDialog";
 
 type Control = { policy?: string; policies: Record<string, string>; access?: Rules };
-type Action = { file: FileResponse; files: FileResponse[]; title: string };
-export function showControl(files: FileResponse[], title: string) {
-  window.dispatchEvent(new CustomEvent("cloudreve-control", { detail: { file: files[0], files, title } }));
-}
 export default function Controls() {
   const parent = useAppSelector((s) => s.fileManager[0]?.list?.parent);
-  const [action, set] = useState<Action>();
+  const action = useAppSelector((s) => s.globalState.fileControlDialog);
+  const file = action?.files[0];
   const [menu, anchor] = useState<HTMLElement | null>(null);
   const [info, update] = useState<Control>();
   const [directory, change] = useState<Control>();
   const [busy, loading] = useState(false);
   const dispatch = useAppDispatch();
-  const read = (uri: string) => dispatch(send<Control>("/file/controls", { params: { uri } }));
+  const { t } = useTranslation();
+  const read = useCallback((uri: string) => dispatch(send<Control>("/file/controls", { params: { uri } })), [dispatch]);
+  const close = useCallback(() => dispatch(setFileControlDialog(undefined)), [dispatch]);
   useEffect(() => {
-    const open = (event: Event) => {
-      const a = (event as CustomEvent<Action>).detail;
-      if (a.title === "活动") {
-        set(a);
-        return;
-      }
-      read(a.file.path).then((r) => {
-        update(r);
-        set(a);
-      });
+    let active = true;
+    update(undefined);
+    if (action && file && action.type !== "activity") {
+      read(file.path)
+        .then((r) => {
+          if (active) update(action.type === "transfer" ? { policies: r.policies } : r);
+        })
+        .catch(() => {
+          if (active) close();
+        });
+    }
+    return () => {
+      active = false;
     };
-    window.addEventListener("cloudreve-control", open);
-    return () => window.removeEventListener("cloudreve-control", open);
-  }, []);
+  }, [action, file, read, close]);
   useEffect(() => {
     let active = true;
     change(undefined);
-    if (parent?.owned && new CrUri(parent.path).fs() === Filesystem.my)
+    anchor(null);
+    if (parent?.owned && !parent.metadata?.["sys:shared_redirect"] && new CrUri(parent.path).fs() === Filesystem.my) {
       read(parent.path)
         .then((r) => {
           if (active) change(r);
         })
         .catch(() => {});
+    }
     return () => {
       active = false;
     };
-  }, [parent?.path]);
+  }, [parent?.path, parent?.owned, read]);
   const save = async (uri: string, data: object) => {
     loading(true);
     try {
-      if (action?.title === "转移存储策略") {
+      if (action?.type === "transfer") {
         await dispatch(
           send("/workflow/relocate", {
             method: "POST",
             data: { src: action.files.map((f) => f.path), dst_policy_id: info?.policy },
           }),
         );
-        enqueueSnackbar("已创建存储策略转移任务", { variant: "success" });
-        set(undefined);
-        return;
+        enqueueSnackbar(t("delighted.transferCreated"), { variant: "success" });
+      } else {
+        await dispatch(send("/file/controls", { method: "PATCH", data: { uri, ...data } }));
+        enqueueSnackbar(t("delighted.saved"), { variant: "success" });
+        if (parent?.path === uri) change(await read(uri));
       }
-      await dispatch(send("/file/controls", { method: "PATCH", data: { uri, ...data }, timeout: 0 }));
-      enqueueSnackbar("已保存", { variant: "success" });
-      set(undefined);
-      if (parent?.path === uri) change(await read(uri));
+      close();
     } finally {
       loading(false);
     }
   };
-  const permissions = action?.title === "权限";
+  const permissions = action?.type === "permissions";
   return (
     <>
       {directory && parent && Object.keys(directory.policies).length > 1 && (
         <>
-          <Button
-            sx={{ minWidth: 40, color: "text.primary" }}
-            title="目录存储策略"
-            onClick={(e) => anchor(e.currentTarget)}
-          >
-            <StorageOutlined fontSize="small" />
-          </Button>
+          <Tooltip title={t("delighted.directoryPolicy")}>
+            <IconButton
+              sx={{ width: 42, height: 42, borderRadius: 2, color: "text.primary", border: 1, borderColor: "divider" }}
+              disabled={busy}
+              aria-label={t("delighted.directoryPolicy")}
+              onClick={(e) => anchor(e.currentTarget)}
+            >
+              <StorageOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <Menu open={!!menu} anchorEl={menu} onClose={() => anchor(null)}>
-            {Object.entries({ "": "继承上级策略", ...directory.policies }).map(([id, name]) => (
+            {Object.entries({ "": t("delighted.inherit"), ...directory.policies }).map(([id, name]) => (
               <MenuItem
                 key={id}
                 onClick={() => {
@@ -104,56 +111,53 @@ export default function Controls() {
           </Menu>
         </>
       )}
-      {action && (
-        <Dialog fullWidth maxWidth="xs" open onClose={() => !busy && set(undefined)}>
-          <DialogTitle>{action.title}</DialogTitle>
-          <DialogContent>
-            {action.title === "活动" ? (
-              <Activity file={action.file.id} />
+      {action && file && (action.type === "activity" || info) && (
+        <DraggableDialog
+          title={t(action.type === "transfer" ? "delighted.transfer" : "fileManager." + action.type)}
+          dialogProps={{ open: true, fullWidth: true, maxWidth: "xs", onClose: close }}
+          loading={busy}
+          showActions={action.type !== "activity"}
+          showCancel
+          disabled={!permissions && !info?.policy}
+          secondaryAction={
+            permissions && (
+              <Tooltip title={t("modals.clearPermissions")}>
+                <IconButton aria-label={t("modals.clearPermissions")} onClick={() => update({ ...info!, access: {} })}>
+                  <CleaningServicesOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )
+          }
+          onAccept={() => save(file.path, permissions ? { access: info?.access ?? {} } : { policy: info?.policy })}
+        >
+          <DialogContent sx={{ pb: action.type === "activity" ? 2 : 0 }}>
+            {action.type === "activity" ? (
+              <Activity file={file.id} />
+            ) : permissions ? (
+              <Access
+                value={info!.access}
+                single={file.type === FileType.file}
+                change={(access) => update({ ...info!, access })}
+              />
             ) : (
-              info &&
-              (permissions ? (
-                <Access
-                  value={info.access}
-                  single={action.file.type === FileType.file}
-                  change={(access) => update({ ...info, access })}
-                />
-              ) : (
-                <TextField
-                  sx={{ mt: 1 }}
-                  fullWidth
-                  select
-                  label="存储策略"
-                  helperText="在后台转移当前版本，历史版本按原保留规则处理。"
-                  value={info.policy ?? ""}
-                  onChange={(e) => update({ ...info, policy: e.target.value })}
-                >
-                  {Object.entries(info.policies).map(([id, name]) => (
-                    <MenuItem key={id} value={id}>
-                      {name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              ))
+              <TextField
+                sx={{ mt: 1 }}
+                fullWidth
+                select
+                label={t("delighted.policy")}
+                helperText={t("delighted.transferInfo")}
+                value={info!.policy ?? ""}
+                onChange={(e) => update({ ...info!, policy: e.target.value })}
+              >
+                {Object.entries(info!.policies).map(([id, name]) => (
+                  <MenuItem key={id} value={id}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </TextField>
             )}
           </DialogContent>
-          <DialogActions>
-            <Button disabled={busy} onClick={() => set(undefined)}>
-              取消
-            </Button>
-            {action.title !== "活动" && (
-              <Button
-                variant="contained"
-                disabled={busy || (!permissions && !info?.policy)}
-                onClick={() =>
-                  save(action.file.path, permissions ? { access: info?.access ?? {} } : { policy: info?.policy })
-                }
-              >
-                {busy ? "处理中…" : "确定"}
-              </Button>
-            )}
-          </DialogActions>
-        </Dialog>
+        </DraggableDialog>
       )}
     </>
   );

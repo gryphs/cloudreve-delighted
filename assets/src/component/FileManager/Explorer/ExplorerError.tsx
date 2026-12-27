@@ -1,3 +1,4 @@
+import { Purchase } from "../Report";
 import { Alert, AlertTitle, Box, Button, Typography } from "@mui/material";
 import React, { memo, useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -77,19 +78,7 @@ const ExplorerError = memo(
     const innerError = () => {
       switch (error?.code) {
         case 40083:
-          return (
-            <Box sx={{ textAlign: "center" }}>
-              <LockClosed sx={{ fontSize: 60 }} color="action" />
-              <Typography color="text.secondary">此分享链接需要购买后访问</Typography>
-              <Button
-                variant="contained"
-                sx={{ mt: 3 }}
-                onClick={() => window.dispatchEvent(new Event("cloudreve-purchase"))}
-              >
-                立即购买
-              </Button>
-            </Box>
-          );
+          return <Purchase />;
         case Code.AnonymouseAccessDenied:
           return (
             <Box sx={{ textAlign: "center" }}>

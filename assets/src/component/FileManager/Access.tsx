@@ -1,3 +1,6 @@
+import { useTranslation } from "react-i18next";
+import UserAvatar from "../Common/User/UserAvatar";
+import Globe from "../Icons/Globe";
 import SessionManager from "../../session";
 import { useState, useEffect } from "react";
 import {
@@ -13,20 +16,13 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Close, Public, People, PersonOutline, ArrowDropDown } from "@mui/icons-material";
+import { Close, People, PersonOutline, ArrowDropDown } from "@mui/icons-material";
 import { useAppDispatch } from "../../redux/hooks";
 import { getSearchUser } from "../../api/api";
 import { send } from "../../api/request";
 
 export type Rules = Record<string, number>;
-const common = { guest: "匿名访客", everyone: "其他所有人" };
-const labels = ["查看", "创建", "修改", "删除"];
-const hints = [
-  "查看内容、元数据和子文件列表。",
-  "在目录中创建或上传新文件。",
-  "重命名、编辑元数据和更新文件内容。",
-  "将文件或目录移入回收站。",
-];
+const permissions = ["view", "create", "modify", "remove"];
 export default function Access({
   value,
   change,
@@ -36,7 +32,11 @@ export default function Access({
   change: (r: Rules) => void;
   single?: boolean;
 }) {
-  const rules = value ?? { guest: 1, everyone: 1 };
+  const { t } = useTranslation();
+  const common: RulesNames = { guest: t("delighted.guest"), everyone: t("delighted.everyone") };
+  const labels = permissions.map((p) => t("delighted." + p));
+  const hints = permissions.map((p) => t("delighted." + p + "Hint"));
+  const rules = value && Object.keys(value).length ? value : { guest: 1, everyone: 1 };
   const dispatch = useAppDispatch();
   const [key, setKey] = useState("");
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -69,7 +69,7 @@ export default function Access({
   return (
     <Box sx={{ pb: 1 }}>
       <Autocomplete
-        size="small"
+        size="medium"
         value={null}
         options={options.filter((k) => !(k in rules))}
         getOptionLabel={(k) => names[k] ?? k}
@@ -77,26 +77,36 @@ export default function Access({
         onChange={(_, v) => {
           if (v) change({ ...rules, [v]: 1 });
         }}
-        renderInput={(params) => <TextField {...params} variant="filled" placeholder="搜索用户或用户组…" />}
+        renderInput={(params) => (
+          <TextField {...params} variant="filled" hiddenLabel placeholder={t("delighted.searchPeople")} />
+        )}
       />
       {[false, true].map((general) => {
-        const keys = Object.keys(rules).filter((k) => k in common === general);
+        const keys = Object.keys(rules).filter((k) => Object.prototype.hasOwnProperty.call(common, k) === general);
         return keys.length ? (
           <Box key={String(general)}>
-            <Typography fontWeight={600} variant="body2" sx={{ mt: 2 }}>
-              {general ? "常规访问权限" : "精确访问权限"}
+            <Typography fontWeight={600} gutterBottom variant="body2" sx={{ mt: 2 }}>
+              {general ? t("delighted.general") : t("delighted.precise")}
             </Typography>
             {keys.map((k) => (
               <Box display="flex" key={k} alignItems="center">
-                <Avatar
-                  sx={{
-                    width: 32,
-                    height: 32,
-                    bgcolor: k === "guest" ? "grey.500" : general ? "info.main" : "success.main",
-                  }}
-                >
-                  {k === "everyone" ? <Public /> : k.startsWith("group:") ? <People /> : <PersonOutline />}
-                </Avatar>
+                {!general && !k.startsWith("group:") ? (
+                  <UserAvatar
+                    uid={k}
+                    sx={{ width: 36, height: 36 }}
+                    onUserLoaded={(u) => setNames((all) => ({ ...all, [k]: u.nickname }))}
+                  />
+                ) : (
+                  <Avatar
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      bgcolor: k === "guest" ? "grey.500" : general ? "info.main" : "success.main",
+                    }}
+                  >
+                    {k === "everyone" ? <Globe /> : k.startsWith("group:") ? <People /> : <PersonOutline />}
+                  </Avatar>
+                )}
                 <ListItemButton
                   dense
                   onClick={(e) => {
@@ -108,13 +118,14 @@ export default function Access({
                     primary={names[k] ?? k}
                     secondary={
                       <>
-                        {labels.filter((_, i) => rules[k] & (1 << i)).join(" · ") || "无权限"}
+                        {labels.filter((_, i) => rules[k] & (1 << i)).join(" · ") || t("delighted.noAccess")}
                         <ArrowDropDown fontSize="small" sx={{ verticalAlign: "middle" }} />
                       </>
                     }
                   />
                 </ListItemButton>
                 <IconButton
+                  aria-label={t("delighted.removeRule")}
                   onClick={() => {
                     const r = { ...rules };
                     delete r[k];
@@ -128,13 +139,19 @@ export default function Access({
           </Box>
         ) : null;
       })}
-      <Menu open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)}>
+      <Menu
+        open={!!anchor}
+        anchorEl={anchor}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        onClose={() => setAnchor(null)}
+      >
         {labels.map((label, i) =>
           (single && (i === 1 || i === 3)) ||
           (key === "guest" && i > 0 && SessionManager.currentUserGroup()?.restrict_guests) ? null : (
             <MenuItem
               key={label}
-              sx={{ maxWidth: 300, whiteSpace: "normal" }}
+              divider={i < labels.length - 1}
+              sx={{ width: 340, maxWidth: "100%", whiteSpace: "normal", alignItems: "flex-start", gap: 1 }}
               onClick={() => {
                 const next = rules[key] ^ (1 << i);
                 change({ ...rules, [key]: i === 0 ? next & 1 : next | 1 });

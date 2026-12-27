@@ -9,10 +9,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-var (
-	confPath   string
-	licenseKey string
-)
+var confPath string
 
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&confPath, "conf", "c", util.DataPath("conf.ini"), "Path to the config file")

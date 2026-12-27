@@ -436,7 +436,7 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
     return (
       <>
         <Typography variant="h6" sx={{ mb: 2 }}>
-          选择要使用的账号
+          {t("login.selectAccountToUse")}
         </Typography>
         <Accounts
           login={(address) => {

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Add, DeleteOutline } from "@mui/icons-material";
 import { List, ListItem, ListItemButton, ListItemAvatar, ListItemText, IconButton, Chip, Avatar } from "@mui/material";
 import { useState } from "react";
@@ -6,6 +7,7 @@ import SessionManager from "../../../session";
 import UserAvatar from "../../Common/User/UserAvatar";
 
 export default function Accounts({ login }: { login?: (email: string) => void }) {
+  const { t } = useTranslation();
   const [accounts, setAccounts] = useState(SessionManager.savedAccounts());
   const choose = (email = "") => {
     if (login) {
@@ -25,7 +27,7 @@ export default function Accounts({ login }: { login?: (email: string) => void })
             disablePadding
             secondaryAction={
               <IconButton
-                aria-label="移除账号"
+                aria-label={t("delighted.removed")}
                 onClick={() => {
                   SessionManager.removeSession(user.id);
                   setAccounts(SessionManager.savedAccounts());
@@ -53,7 +55,7 @@ export default function Accounts({ login }: { login?: (email: string) => void })
               <ListItemText
                 primary={
                   <>
-                    {user.nickname} {expired && <Chip size="small" label="未登录" />}
+                    {user.nickname} {expired && <Chip size="small" label={t("delighted.signedOut")} />}
                   </>
                 }
                 secondary={user.email}
@@ -69,7 +71,7 @@ export default function Accounts({ login }: { login?: (email: string) => void })
             <Add />
           </Avatar>
         </ListItemAvatar>
-        <ListItemText primary="使用其他账号" />
+        <ListItemText primary={t("login.useOtherAccount")} />
       </ListItemButton>
     </List>
   );

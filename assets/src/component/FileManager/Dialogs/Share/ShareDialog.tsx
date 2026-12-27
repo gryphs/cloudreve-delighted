@@ -1,3 +1,7 @@
+import Access from "../../Access";
+import { FileType } from "../../../../api/explorer";
+import SettingsOutlined from "../../../Icons/SettingsOutlined";
+import ArrowLeft from "../../../Icons/ArrowLeft";
 import {
   Box,
   Checkbox,
@@ -89,6 +93,7 @@ const ShareDialog = () => {
 
   const [loading, setLoading] = useState(false);
   const [setting, setSetting] = useState<ShareSetting>(initialSetting);
+  const [options, setOptions] = useState(false);
   const [shareLink, setShareLink] = useState<string>("");
   const [includePassword, setIncludePassword] = useState(true);
   const shareLinkPassword = useMemo(() => {
@@ -112,6 +117,7 @@ const ShareDialog = () => {
       } else {
         setSetting(initialSetting);
       }
+      setOptions(false);
       setShareLink("");
       setIncludePassword(true);
     }
@@ -181,16 +187,26 @@ const ShareDialog = () => {
         }}
         cancelText={shareLink ? t("common:close") : undefined}
         secondaryAction={
-          shareLink
-            ? // @ts-ignore
-              navigator.share && (
-                <Tooltip title={t("application:modals.sendLink")}>
-                  <IconButton onClick={() => sendLink(target?.name ?? "", finalShareLink)}>
-                    <Share />
-                  </IconButton>
-                </Tooltip>
-              )
-            : undefined
+          shareLink ? (
+            // @ts-ignore
+            navigator.share && (
+              <Tooltip title={t("application:modals.sendLink")}>
+                <IconButton onClick={() => sendLink(target?.name ?? "", finalShareLink)}>
+                  <Share />
+                </IconButton>
+              </Tooltip>
+            )
+          ) : (
+            <Tooltip title={t(options ? "delighted.backToPermissions" : "delighted.shareOptions")}>
+              <IconButton
+                aria-label={t(options ? "delighted.backToPermissions" : "delighted.shareOptions")}
+                onClick={() => setOptions((v) => !v)}
+                disabled={loading}
+              >
+                {options ? <ArrowLeft /> : <SettingsOutlined />}
+              </IconButton>
+            </Tooltip>
+          )
         }
       >
         <DialogContent sx={{ pb: 0 }}>
@@ -199,10 +215,17 @@ const ShareDialog = () => {
               <CSSTransition
                 addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
                 classNames="fade"
-                key={`${shareLink}`}
+                key={shareLink || (options ? "options" : "access")}
               >
                 <Box>
-                  {!shareLink && (
+                  {!shareLink && !options && (
+                    <Access
+                      single={target?.type === FileType.file}
+                      value={setting.access}
+                      change={(access) => setSetting((s) => ({ ...s, access }))}
+                    />
+                  )}
+                  {!shareLink && options && (
                     <ShareSettingContent
                       editing={!!editTarget}
                       onSettingChange={setSetting}

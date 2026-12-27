@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { Button, Stack, Typography } from "@mui/material";
 import { send } from "../../../../api/request";
 import { useAppDispatch } from "../../../../redux/hooks";
 export default function Identity() {
+  const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const [state, set] = useState<{ name: string; linked: boolean }>();
   const refresh = () => dispatch(send("/session/oidc/status")).then(set);
@@ -17,7 +19,7 @@ export default function Identity() {
         variant="outlined"
         onClick={async () => {
           if (state.linked) {
-            if (confirm("解除绑定后，需要使用其他登录方式。确定继续？")) {
+            if (confirm(t("delighted.unlinkWarning"))) {
               await dispatch(send("/session/oidc/link", { method: "DELETE" }));
               refresh();
             }
@@ -28,7 +30,7 @@ export default function Identity() {
           location.assign(url);
         }}
       >
-        {state.linked ? "解除绑定" : "绑定账号"}
+        {state.linked ? t("delighted.unlink") : t("delighted.link")}
       </Button>
     </Stack>
   );
