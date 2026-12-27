@@ -294,6 +294,24 @@ export const fileManagerSlice = createSlice({
       state[index].tree = {};
       state[index].capacity = undefined;
     },
+    setFilesStarred: (state, action: PayloadAction<{ files: FileResponse[]; starred: boolean }>) => {
+      const { files, starred } = action.payload;
+      const idsByPath = new Map(files.map((file) => [file.path, file.id]));
+      // Only patch the personal path that was submitted. A share may have the
+      // same ID, and a different file may have taken the original name.
+      const update = (file?: FileResponse) => {
+        if (file && idsByPath.get(file.path) === file.id) file.starred = starred;
+      };
+      for (const fm of state) {
+        fm.list?.files.forEach(update);
+        update(fm.list?.parent);
+        for (const { path } of files) {
+          update(fm.tree[path]?.file);
+          update(fm.selected[path]);
+          update(fm.contextMenuTargets?.[path]);
+        }
+      }
+    },
     setCapacity: (state, action: PayloadAction<FileManagerArgsBase<Capacity>>) => {
       const index = action.payload.index;
       state[index].capacity = action.payload.value;
@@ -527,6 +545,7 @@ export const {
   setPage,
   setCapacity,
   clearSessionCache,
+  setFilesStarred,
   setPathProps,
   appendTreeCache,
   appendListResponse,
