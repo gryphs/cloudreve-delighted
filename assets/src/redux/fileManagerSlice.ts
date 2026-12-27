@@ -358,6 +358,24 @@ export const fileManagerSlice = createSlice({
         }
       }
     },
+    setPrimaryVersion: (state, action: PayloadAction<{ file: FileResponse; version: string; size: number }>) => {
+      const { file, version, size } = action.payload;
+      const update = (row?: FileResponse) => {
+        if (row?.id !== file.id || row.path !== file.path) return;
+        row.primary_entity = version;
+        row.size = size;
+      };
+      for (const fm of state) {
+        fm.list?.files.forEach(update);
+        update(fm.selected[file.path]);
+        update(fm.contextMenuTargets?.[file.path]);
+        const cached = fm.tree[file.path];
+        if (cached?.file?.id === file.id) {
+          update(cached.file);
+          cached.thumb = undefined;
+        }
+      }
+    },
     setCapacity: (state, action: PayloadAction<FileManagerArgsBase<CapacitySnapshot>>) => {
       const index = action.payload.index;
       state[index].capacity = action.payload.value;
@@ -593,6 +611,7 @@ export const {
   setCapacity,
   clearSessionCache,
   setFilesStarred,
+  setPrimaryVersion,
   setWorkspaceTarget,
   setPathProps,
   appendTreeCache,

@@ -395,6 +395,8 @@ export const globalStateSlice = createSlice({
       state.fileControlDialog = undefined;
       state.shareLinkDialogOpen = state.shareLinkDialogOpen ? false : undefined;
       state.versionControlDialogOpen = state.versionControlDialogOpen ? false : undefined;
+      state.versionControlDialogFile = undefined;
+      state.versionControlHighlight = undefined;
       state.manageShareDialogOpen = state.manageShareDialogOpen ? false : undefined;
       state.createNewDialogOpen = state.createNewDialogOpen ? false : undefined;
       state.selectOptionDialogOpen = state.selectOptionDialogOpen ? false : undefined;
@@ -780,6 +782,8 @@ export const globalStateSlice = createSlice({
     },
     closeVersionControlDialog: (state) => {
       state.versionControlDialogOpen = false;
+      state.versionControlDialogFile = undefined;
+      state.versionControlHighlight = undefined;
     },
     setManageShareDialog: (state, action: PayloadAction<{ open: boolean; file: FileResponse }>) => {
       state.manageShareDialogOpen = action.payload.open;
