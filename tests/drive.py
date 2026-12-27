@@ -115,7 +115,11 @@ def verify_workspace_restart(owner, reader):
     [item] = workspace(owner)
     assert item["starred"] and owner.download(item["path"]) == b"review"
     assert not workspace(owner, "recent") and not workspace(reader)
-    print("Restart preserved the star and the cleared history.")
+    [review] = workspace(owner, "reviews", q="Queue-B")
+    [topic] = thread_list(owner, {"file_id": review["id"], "uri": review["path"]})
+    assert review["open_threads"] == 1 and topic["body"] == "Private check"
+    assert not workspace(reader, "reviews")
+    print("Restart preserved the star, the cleared history and private reviews.")
 
 
 RECEIVED = "/share/received"
@@ -300,3 +304,61 @@ def verify_discussions(owner, reader, guest):
     owner.call(COMMENTS + "/list", mine, deny=True)
     reader.call(COMMENTS + "/list", second, deny=True)
     print("Private and per-link discussion scopes, replies, conflict handling and revocation passed.")
+
+
+def verify_reviews(owner, reader, guest):
+    root = HOME + "ReviewQueue"
+    folder = owner.create(root)
+    file1 = root + "/Queue-A.txt"
+    file2 = root + "/Queue-B.txt"
+    owner.upload(file1)
+    owner.upload(file2)
+    a = owner.info(file1)
+    b = owner.info(file2)
+    one = owner.share(root, access={reader.id: 17})
+    two = owner.share(file1, access={reader.id: 17})
+    shared = {"file_id": a["id"], "uri": "cloudreve://" + one + "@share/Queue-A.txt"}
+    single = {"file_id": a["id"], "uri": "cloudreve://" + two + "@share/Queue-A.txt"}
+    mine = {"file_id": a["id"], "uri": file1}
+    outsider = reader.call(COMMENTS, {**shared, "body": "First scope"}, "PUT")
+    other = reader.call(COMMENTS, {**single, "body": "Second scope"}, "PUT")
+    owner.call(COMMENTS, {"file_id": b["id"], "uri": file2, "body": "Private check"}, "PUT")
+    folder_scope = {"file_id": folder["id"], "uri": "cloudreve://" + one + "@share/"}
+    reader.call(COMMENTS, {**folder_scope, "body": "Check the folder"}, "PUT")
+    assert not workspace(reader, "reviews")
+    guest.call(WORKSPACE + "?view=reviews", deny=True)
+
+    def queue():
+        return workspace(owner, "reviews", q="Queue-", page_size=1)
+
+    assert [r["id"] for r in workspace(owner, "reviews", q="ReviewQueue")] == [folder["id"]]
+    assert [r["id"] for r in queue()] == [b["id"], a["id"]]
+    reply = owner.call(COMMENTS, {**mine, "body": "Reply to the first", "parent_id": outsider["id"]}, "PUT")
+    head, tail = queue()
+    assert head["id"] == a["id"] and head["open_threads"] == 2 and head["last_thread_at"]
+    assert tail["id"] == b["id"] and tail["open_threads"] == 1
+    assert not {"body", "comments", "share_id", "author"}.intersection(head)
+
+    [previous] = thread_list(reader, shared)
+    owner.call(COMMENTS, {**mine, "id": reply["id"], "revision": reply["revision"], "body": "Updated reply"}, "PATCH")
+    stale = {**shared, "id": previous["id"], "revision": previous["revision"], "resolved": True}
+    assert reader.call(COMMENTS, stale, "PATCH", deny=True) == 409
+    assert queue()[0]["last_thread_at"] != head["last_thread_at"]
+
+    # Revoking one link never turns its records into a new link's feedback.
+    owner.call("/share/" + two, method="DELETE")
+    roots = thread_list(owner, mine)
+    assert {r["id"] for r in roots} == {outsider["id"], other["id"]}
+    for row in roots:
+        closed = owner.call(COMMENTS, {**mine, "id": row["id"], "revision": row["revision"], "resolved": True}, "PATCH")
+    assert [r["id"] for r in queue()] == [b["id"]]
+    owner.call(COMMENTS, {**mine, "id": closed["id"], "revision": closed["revision"], "resolved": False}, "PATCH")
+    owner.call("/file/rename", {"uri": file1, "new_name": "Queue-A #2.txt"})
+    renamed = queue()[0]
+    assert renamed["id"] == a["id"] and renamed["name"] == "Queue-A #2.txt" and renamed["open_threads"] == 1
+    owner.call("/file", {"uris": [root]}, "DELETE")
+    assert not queue()
+    trashed = next(f for f in owner.files("cloudreve://trash")["files"] if f["id"] == folder["id"])
+    owner.call("/file/restore", {"uris": [trashed["path"]]})
+    assert len(queue()) == 2
+    print("Owner review queue groups threads, follows activity and respects privacy, renames and trash.")
