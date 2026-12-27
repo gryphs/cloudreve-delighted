@@ -1,7 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDispatch } from "../redux/store";
-import { deleteVersion, sendDeleteFiles, sendRestoreFile, setCurrentVersion } from "./api";
+import { deleteVersion, sendDeleteFiles, sendRestoreFile, sendUpdateFile, setCurrentVersion } from "./api";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -43,6 +43,32 @@ beforeEach(() => {
 });
 
 describe("recovery API", () => {
+  it.each([
+    [{ uri: "cloudreve://my/a", file_id: "A", previous: "e1" }, 40076],
+    [{ uri: "cloudreve://my/a", file_id: "A" }, 409],
+    [{ uri: "cloudreve://my/b", create_only: true }, 40004],
+  ] as const)("sends the guarded content query and defers conflicts to the editor", async (params, code) => {
+    mocks.request.mockResolvedValueOnce({ data: { code, msg: "conflict" } });
+    await expect(dispatch(sendUpdateFile(params, "draft", "alice"))).rejects.toMatchObject({ code });
+    expect(mocks.request).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        url: "/file/content",
+        method: "PUT",
+        params,
+        data: "draft",
+      }),
+    );
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("reports unrelated editor errors normally", async () => {
+    mocks.request.mockResolvedValueOnce({ data: { code: 403, msg: "denied" } });
+    await expect(
+      dispatch(sendUpdateFile({ uri: "cloudreve://my/a", file_id: "A" }, "draft", "alice")),
+    ).rejects.toMatchObject({ code: 403 });
+    expect(mocks.notify).toHaveBeenCalledOnce();
+  });
+
   it("sends an optional report and returns the server receipt", async () => {
     expect(await dispatch(sendDeleteFiles(deletion, "alice"))).toEqual(result);
     expect(mocks.request).toHaveBeenLastCalledWith(

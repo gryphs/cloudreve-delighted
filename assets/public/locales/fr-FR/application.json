@@ -248,6 +248,12 @@
     "partial": "Éléments restaurés · {{success}}. En attente · {{num}}.",
     "unconfirmed": "Aucun détail reçu. Vérifiez la corbeille."
   },
+  "fileIdentity": {
+    "changed": "Fichier déplacé ou remplacé",
+    "explanation": "Le fichier d’origine a été déplacé, supprimé ou remplacé. Vos modifications restent dans l’éditeur. Enregistrez une copie sous un autre nom ou dans un autre dossier.",
+    "versionChanged": "Une nouvelle version a été enregistrée pendant que vous travailliez. Vous pouvez la remplacer ou enregistrer une copie de vos modifications.",
+    "unsaved": "Modifications non enregistrées"
+  },
   "navbar": {
     "notBefore": "Pas avant",
     "notAfter": "Pas après",

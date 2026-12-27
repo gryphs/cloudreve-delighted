@@ -245,6 +245,12 @@
     "partial": "Restaurados · {{success}}. Pendientes · {{num}}.",
     "unconfirmed": "No se recibieron los detalles de la restauración. Revisa la papelera."
   },
+  "fileIdentity": {
+    "changed": "Archivo movido o reemplazado",
+    "explanation": "El archivo original se movió, se eliminó o se reemplazó. Tus cambios siguen en el editor. Guarda una copia con otro nombre o en otra carpeta.",
+    "versionChanged": "Se guardó una versión más reciente durante la edición. Puedes sobrescribirla o guardar tus cambios en una copia.",
+    "unsaved": "Cambios sin guardar"
+  },
   "navbar": {
     "notBefore": "No antes de",
     "notAfter": "No después de",

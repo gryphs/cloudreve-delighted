@@ -1,6 +1,5 @@
-import { Backdrop, Box, useTheme } from "@mui/material";
+import { Backdrop, Box } from "@mui/material";
 import i18next from "i18next";
-import { useSnackbar } from "notistack";
 import React, { useCallback, useEffect, useState } from "react";
 import FilerobotImageEditor from "react-filerobot-image-editor";
 import { useTranslation } from "react-i18next";
@@ -13,9 +12,9 @@ import "./editor.css";
 export const editorSupportedExt = ["jpg", "jpeg", "png", "webp"];
 
 const ImageEditor = () => {
-  const theme = useTheme();
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const [nsLoaded, setNsLoaded] = useState(false);
+  const [retry, setRetry] = useState(false);
 
   useEffect(() => {
     i18next.loadNamespaces(["image_editor"]).then(() => {
@@ -24,11 +23,13 @@ const ImageEditor = () => {
   }, []);
 
   const editorState = useAppSelector((state) => state.globalState.imageEditor);
+  const dispatch = useAppDispatch();
   const [imageSrc, setImageSrc] = React.useState<string | undefined>(undefined);
   useEffect(() => {
-    if (!editorState?.open) {
-      setImageSrc(undefined);
-    } else {
+    let active = true;
+    setImageSrc(undefined);
+    setRetry(false);
+    if (editorState?.open) {
       dispatch(
         getFileEntityUrl({
           no_cache: true,
@@ -37,16 +38,16 @@ const ImageEditor = () => {
         }),
       )
         .then((res) => {
-          setImageSrc(res.urls[0].url);
+          if (active) setImageSrc(res.urls[0].url);
         })
         .catch(() => {
-          dispatch(switchToImageViewer());
+          if (active) dispatch(switchToImageViewer());
         });
     }
-  }, [editorState]);
-
-  const dispatch = useAppDispatch();
-  const { enqueueSnackbar } = useSnackbar();
+    return () => {
+      active = false;
+    };
+  }, [dispatch, editorState]);
 
   const save = useCallback(
     async (name: string, data?: string) => {
@@ -54,8 +55,8 @@ const ImageEditor = () => {
         return;
       }
 
-      await dispatch(saveImage(name, data, editorState.file, editorState.version));
-      dispatch(switchToImageViewer());
+      // Filerobot marks the edit as saved before the server answers.
+      if (!(await dispatch(saveImage(name, data, editorState.file, editorState.version)))) setRetry(true);
     },
     [dispatch, editorState],
   );
@@ -75,13 +76,14 @@ const ImageEditor = () => {
               useBackendTranslations={false}
               source={imageSrc}
               onSave={async (editedImageObject, _designState) => {
-                await save(editedImageObject.name, editedImageObject.imageBase64);
+                const { name, extension, fullName, imageBase64 } = editedImageObject;
+                await save(fullName ?? name + "." + extension, imageBase64);
               }}
               defaultSavedImageName={editorState.file.name}
               // @ts-ignore
               defaultSavedImageType={fileExtension(editorState.file.name) ?? "png"}
               onClose={() => dispatch(switchToImageViewer())}
-              disableSaveIfNoChanges={true}
+              disableSaveIfNoChanges={!retry}
               previewPixelRatio={window.devicePixelRatio}
               savingPixelRatio={4}
             />

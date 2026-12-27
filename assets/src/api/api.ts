@@ -698,7 +698,11 @@ export function deleteVersion(req: VersionControlService, accountId?: string): T
   };
 }
 
-export function sendUpdateFile(req: FileUpdateService, data: any): ThunkResponse<FileResponse> {
+export function sendUpdateFile(
+  req: FileUpdateService,
+  data: string | ArrayBuffer | Uint8Array,
+  accountId?: string | null,
+): ThunkResponse<FileResponse> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -712,8 +716,13 @@ export function sendUpdateFile(req: FileUpdateService, data: any): ThunkResponse
           },
         },
         {
-          bypassSnackbar: (e) => e instanceof AppError && e.code == Code.StaleVersion,
           ...defaultOpts,
+          accountId,
+          bypassSnackbar: (e) =>
+            e instanceof AppError &&
+            (req.create_only
+              ? e.code === Code.AlreadyExists
+              : !!req.file_id && (e.code === Code.StaleVersion || e.code === Code.FileIdentityConflict)),
         },
       ),
     );

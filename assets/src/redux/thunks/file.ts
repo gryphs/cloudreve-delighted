@@ -1086,7 +1086,8 @@ export function getEntityContent(file: FileResponse, version?: string): AppThunk
         variant: "error",
         action: DefaultCloseAction,
       });
-      return new ArrayBuffer(0);
+      // An unreadable source must never become an editable, empty draft.
+      throw e;
     }
   };
 }

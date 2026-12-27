@@ -451,7 +451,9 @@ export interface ViewerGroup {
 
 export interface FileUpdateService {
   uri: string;
+  file_id?: string;
   previous?: string;
+  create_only?: boolean;
 }
 
 export interface ViewerSession {

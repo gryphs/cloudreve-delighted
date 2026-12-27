@@ -1,7 +1,7 @@
 import { ConflictDetail, FileResponse } from "../../api/explorer.ts";
 import { Response } from "../../api/request.ts";
 import { DeleteOption } from "../../component/FileManager/Dialogs/DeleteConfirmation.tsx";
-import { setFileDeleteModal, setRenameFileModal } from "../fileManagerSlice.ts";
+import { resetFileManager, setFileDeleteModal, setRenameFileModal } from "../fileManagerSlice.ts";
 import {
   DialogSelectOption,
   setAggregatedErrorDialog,
@@ -208,34 +208,50 @@ export function selectPath(variant: string, initialPath?: string): AppThunk<Prom
   };
 }
 
-export function askStaleVersionAction(uri: string): AppThunk<Promise<StaleVersionAction>> {
-  return async (dispatch, _getState) => {
-    const id = promiseId();
+let saveSequence = 0;
+export function cancelSaveDialogs() {
+  for (const prompt of Object.values(staleVersionDialogPromisePool)) prompt.reject("cancel");
+  for (const prompt of Object.values(saveAsDialogPromisePool)) prompt.reject("cancel");
+}
+
+export function askStaleVersionAction(uri: string, identityConflict = false): AppThunk<Promise<StaleVersionAction>> {
+  return async (dispatch, getState) => {
+    const state = getState().globalState;
+    if (state.staleVersionDialogOpen || state.saveAsDialogOpen) throw new Error("Save prompt already open");
+    const id = "conflict-" + ++saveSequence;
     return new Promise<StaleVersionAction>((resolve, reject) => {
       staleVersionDialogPromisePool[id] = { resolve, reject };
       dispatch(
         setStaleVersionDialog({
           open: true,
           uri,
+          identityConflict,
           promiseId: id,
         }),
       );
+    }).finally(() => {
+      delete staleVersionDialogPromisePool[id];
     });
   };
 }
 
-export function askSaveAs(name: string): AppThunk<Promise<SaveAsAction>> {
-  return async (dispatch, _getState) => {
-    const id = promiseId();
+export function askSaveAs(name: string, conflictPath?: string): AppThunk<Promise<SaveAsAction>> {
+  return async (dispatch, getState) => {
+    if (getState().globalState.saveAsDialogOpen) throw new Error("Save As already open");
+    const id = "save-" + ++saveSequence;
+    dispatch(resetFileManager(1));
     return new Promise<SaveAsAction>((resolve, reject) => {
       saveAsDialogPromisePool[id] = { resolve, reject };
       dispatch(
         setSaveAsDialog({
           open: true,
           name,
+          conflictPath,
           promiseId: id,
         }),
       );
+    }).finally(() => {
+      delete saveAsDialogPromisePool[id];
     });
   };
 }

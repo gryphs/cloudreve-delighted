@@ -1,5 +1,5 @@
-import { Trans, useTranslation } from "react-i18next";
-import { Button, DialogContent, Stack } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { Button, DialogContent } from "@mui/material";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { useCallback } from "react";
 import DraggableDialog, { StyledDialogContentText } from "../../Dialogs/DraggableDialog.tsx";
@@ -13,6 +13,7 @@ const StaleVersionConfirm = () => {
 
   const open = useAppSelector((state) => state.globalState.staleVersionDialogOpen);
   const uri = useAppSelector((state) => state.globalState.staleVersionUri);
+  const identityConflict = useAppSelector((state) => state.globalState.staleFileIdentity);
   const promiseId = useAppSelector((state) => state.globalState.staleVersionPromiseId);
 
   const onClose = useCallback(() => {
@@ -27,12 +28,12 @@ const StaleVersionConfirm = () => {
       if (e) {
         e.preventDefault();
       }
-      if (promiseId) {
+      if (promiseId && !identityConflict) {
         staleVersionDialogPromisePool[promiseId]?.resolve({ overwrite: true });
         dispatch(closeStaleVersionDialog());
       }
     },
-    [promiseId, name],
+    [dispatch, promiseId, identityConflict],
   );
 
   const onSaveAs = useCallback(async () => {
@@ -57,8 +58,9 @@ const StaleVersionConfirm = () => {
 
   return (
     <DraggableDialog
-      title={t("application:modals.versionConflict")}
+      title={t(identityConflict ? "fileIdentity.changed" : "modals.versionConflict")}
       showActions
+      hideOk={identityConflict}
       okText={t("application:modals.overwrite")}
       showCancel
       onAccept={onAccept}
@@ -72,17 +74,17 @@ const StaleVersionConfirm = () => {
         onClose: onClose,
         fullWidth: true,
         maxWidth: "sm",
+        sx: {
+          "& .MuiDialogActions-root": { flexWrap: "wrap", gap: 1 },
+          "& .MuiDialogActions-root > :not(:first-of-type)": { ml: "auto" },
+          "& .MuiDialogTitle-root": { overflowWrap: "anywhere" },
+        },
       }}
     >
       <DialogContent sx={{ pb: 0 }}>
-        <Stack spacing={2}>
-          <StyledDialogContentText>
-            {t("modals.conflictDes1")}
-            <ul>
-              <Trans i18nKey="modals.conflictDes2" ns={"application"} components={[<li key={0} />, <li key={1} />]} />
-            </ul>
-          </StyledDialogContentText>
-        </Stack>
+        <StyledDialogContentText sx={{ wordBreak: "normal", overflowWrap: "anywhere" }}>
+          {t(identityConflict ? "fileIdentity.explanation" : "fileIdentity.versionChanged")}
+        </StyledDialogContentText>
       </DialogContent>
     </DraggableDialog>
   );
