@@ -17,6 +17,8 @@ const DrawIOViewer = () => {
   const dispatch = useAppDispatch();
   const theme = useTheme();
   const viewerState = useAppSelector((state) => state.globalState.drawIOViewer);
+  const latest = useRef(viewerState);
+  latest.current = viewerState;
   const instanceID = useAppSelector((state) => state.siteConfig.basic.config.instance_id);
 
   const displayOpt = useActionDisplayOpt(viewerState?.file ? [viewerState?.file] : []);
@@ -28,18 +30,14 @@ const DrawIOViewer = () => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   useEffect(() => {
-    if (!viewerState) {
-      return;
-    }
-
-    if (!viewerState.open) {
+    if (!viewerState?.open) {
       setSrc("");
       return;
     }
 
     setLoaded(false);
+    setLoading(false);
     supportUpdate.current = canUpdate(displayOpt) && !viewerState?.version;
-    pp.current = undefined;
     const src = generateIframeSrc(
       viewerState.host,
       viewerState.file,
@@ -51,10 +49,18 @@ const DrawIOViewer = () => {
     return () => {
       window.removeEventListener("message", handlePostMessage, false);
     };
-  }, [viewerState?.open]);
+  }, [viewerState?.open, viewerState?.editSession?.id]);
 
   const handlePostMessage = async (e: MessageEvent) => {
-    console.log("Received PostMessage from " + e.origin, e.data);
+    const viewerState = latest.current;
+    const frame = pp.current;
+    const target = frame?.contentWindow;
+    if (!viewerState?.open || !target || e.source !== target || e.origin !== new URL(frame.src).origin) return;
+    const current = () =>
+      pp.current === frame && latest.current?.open && latest.current.editSession === viewerState.editSession;
+    const reply = (message: unknown) => {
+      if (current()) target.postMessage(JSON.stringify(message), e.origin);
+    };
     let msg;
     try {
       msg = JSON.parse(e.data);
@@ -62,71 +68,64 @@ const DrawIOViewer = () => {
       return;
     }
 
-    if (!viewerState?.file) {
-      return;
-    }
+    if (!msg || typeof msg !== "object") return;
 
     switch (msg.event) {
       case "exit":
         onClose();
         break;
       case "configure":
-        pp.current?.contentWindow?.postMessage(
-          // TODO: use userv config
-          JSON.stringify({ action: "configure", config: {} }),
-          "*",
-        );
+        reply({ action: "configure", config: {} });
         break;
       case "remoteInvoke":
-        pp.current?.contentWindow &&
-          handleRemoteInvoke(pp.current?.contentWindow, msg, dispatch, viewerState, supportUpdate.current, instanceID);
+        await handleRemoteInvoke(reply, msg, dispatch, viewerState, supportUpdate.current, instanceID);
         break;
       case "save":
+        if (!supportUpdate.current || typeof msg.xml !== "string") return;
+        setLoading(true);
         try {
-          dispatch(saveDrawIO(msg.xml, viewerState.file, false));
-          pp.current?.contentWindow?.postMessage(
-            JSON.stringify({
-              action: "status",
-              message: t("fileManager.saveSuccess", {
-                time: formatLocalTime(dayjs()),
-              }),
-              modified: false,
-            }),
-            "*",
-          );
-        } catch (e) {}
+          const saved = await dispatch(saveDrawIO(msg.xml, viewerState.file, false));
+          reply({
+            action: "status",
+            message: saved
+              ? t("fileManager.saveSuccess", { time: formatLocalTime(dayjs()) })
+              : t("fileIdentity.unsaved"),
+            modified: !saved,
+          });
+        } finally {
+          if (current()) setLoading(false);
+        }
         break;
 
       case "init":
         try {
-          const content = await dispatch(getEntityContent(viewerState.file, viewerState.version));
-          const contentStr = new TextDecoder().decode(content);
-          pp.current?.contentWindow?.postMessage(
-            JSON.stringify({
-              action: "load",
-              autosave: supportUpdate.current,
-              title: viewerState.file.name,
-              xml: contentStr,
-              desc: {
-                xml: contentStr,
-                id: viewerState.file.id,
-                size: content.byteLength,
-                etag: viewerState.file.primary_entity,
-                writeable: supportUpdate.current,
-                name: viewerState.file.name,
-                versionEnabled: true,
-                ver: 2,
-                instanceId: instanceID ?? "",
-              },
-              disableAutoSave: !supportUpdate.current,
-            }),
-            "*",
+          const content = await dispatch(
+            getEntityContent(viewerState.file, viewerState.version ?? viewerState.file.primary_entity),
           );
+          const contentStr = new TextDecoder().decode(content);
+          reply({
+            action: "load",
+            autosave: supportUpdate.current,
+            title: viewerState.file.name,
+            xml: contentStr,
+            desc: {
+              xml: contentStr,
+              id: viewerState.file.id,
+              size: content.byteLength,
+              etag: viewerState.file.primary_entity,
+              writeable: supportUpdate.current,
+              name: viewerState.file.name,
+              versionEnabled: true,
+              ver: 2,
+              instanceId: instanceID ?? "",
+            },
+            disableAutoSave: !supportUpdate.current,
+          });
           if (supportUpdate.current) {
-            pp.current?.contentWindow?.postMessage(JSON.stringify({ action: "remoteInvokeReady" }), "*");
+            reply({ action: "remoteInvokeReady" });
           }
         } catch (e) {
-          onClose();
+          if (current()) onClose();
         }
         break;
     }
@@ -180,6 +179,8 @@ const DrawIOViewer = () => {
       {(!loaded || !src) && <ViewerLoading />}
       {src && (
         <Box
+          key={viewerState?.editSession?.id}
+          ref={pp}
           onLoad={handleIframeOnload}
           src={src}
           component={"iframe"}

@@ -111,6 +111,7 @@ const CodeViewer = () => {
   const [language, setLng] = useState<string | null>(null);
   const [wordWrap, setWordWrap] = useState<"off" | "on" | "wordWrapColumn" | "bounded">("off");
   const saveFunction = useRef<() => void>(() => {});
+  const loadRevision = useRef(0);
 
   const closeViewer = useCallback(() => {
     dispatch(closeCodeViewer());
@@ -140,9 +141,11 @@ const CodeViewer = () => {
       }
 
       setLoaded(false);
+      const request = ++loadRevision.current;
       setOptionAnchorEl(null);
       dispatch(getEntityContent(viewerState.file, viewerState.version))
         .then((res) => {
+          if (request !== loadRevision.current) return;
           const content = new TextDecoder(charset).decode(res);
           savedContent.current = latestContent.current = content;
           setValue(content);
@@ -150,7 +153,7 @@ const CodeViewer = () => {
           setLoaded(true);
         })
         .catch(() => {
-          closeViewer();
+          if (request === loadRevision.current) closeViewer();
         });
     },
     [viewerState, closeViewer],
@@ -165,7 +168,10 @@ const CodeViewer = () => {
     setSaved(true);
     setLng(codePreviewSuffix[fileExtension(viewerState.file.name) ?? ""] ?? "");
     loadContent();
-  }, [viewerState?.open]);
+    return () => {
+      loadRevision.current++;
+    };
+  }, [viewerState?.open, viewerState?.editSession?.id]);
 
   const openMore = useCallback(
     (e: React.MouseEvent<any>) => {

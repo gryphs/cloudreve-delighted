@@ -46,9 +46,11 @@ const Photopea = () => {
   const [src, setSrc] = useState<string | undefined>(undefined);
   const doneCount = useRef(0);
   const saveStarted = useRef<number>(0);
+  const writing = useRef(false);
   const currentState = useRef<GeneralViewerState | undefined>(undefined);
   const buffer = useRef(new ArrayBuffer(0));
   const supportUpdate = useRef(false);
+  currentState.current = viewerState;
 
   useEffect(() => {
     window.addEventListener("message", eventHandler);
@@ -59,12 +61,15 @@ const Photopea = () => {
 
   useEffect(() => {
     if (!viewerState || !viewerState.open) {
+      setSrc(undefined);
       return;
     }
 
+    let active = true;
     supportUpdate.current = canUpdate(displayOpt);
     setLoaded(false);
-    currentState.current = viewerState;
+    setLoading(false);
+    writing.current = false;
     buffer.current = new ArrayBuffer(0);
     doneCount.current = 0;
     saveStarted.current = 0;
@@ -76,17 +81,21 @@ const Photopea = () => {
       }),
     )
       .then((res) => {
+        if (!active) return;
         entityUrl.current = res.urls[0].url;
         setSrc(photopeiaUrl);
       })
       .catch(() => {
-        onClose();
+        if (active) onClose();
       });
-  }, [viewerState]);
+    return () => {
+      active = false;
+    };
+  }, [viewerState?.open, viewerState?.editSession?.id]);
 
   const save = (ext?: string, newFile?: boolean) => {
     setAnchorEl(null);
-    if (!pp.current || !supportUpdate.current) {
+    if (!pp.current || !supportUpdate.current || writing.current || saveStarted.current) {
       return;
     }
 
@@ -98,39 +107,43 @@ const Photopea = () => {
       }
     }
 
-    pp.current.contentWindow?.postMessage(`app.activeDocument.saveToOE("${ext}")`, "*");
+    buffer.current = new ArrayBuffer(0);
     saveStarted.current = newFile ? saveOpt.saveAs : saveOpt.started;
+    pp.current.contentWindow?.postMessage(`app.activeDocument.saveToOE(${JSON.stringify(ext)})`, photopeiaOrigin);
   };
 
-  const eventHandler = (e: MessageEvent) => {
-    if (e.origin != photopeiaOrigin) {
+  const eventHandler = async (e: MessageEvent) => {
+    const target = pp.current?.contentWindow;
+    const source = currentState.current;
+    if (!source?.open || !target || e.source !== target || e.origin !== photopeiaOrigin) {
       return;
     }
-    console.log(e);
-    if (e.data == "done") {
+    if (e.data === "done") {
       if (doneCount.current == 0) {
-        pp.current?.contentWindow?.postMessage(`app.open("${entityUrl.current}","",false)`, "*");
+        target.postMessage(`app.open(${JSON.stringify(entityUrl.current)},"",false)`, photopeiaOrigin);
       } else if (doneCount.current == 2) {
-        pp.current?.contentWindow?.postMessage(
-          `app.activeDocument.name="${currentState.current?.file.name.replace(/"/g, '\\"') ?? ""}"`,
-          "*",
-        );
+        target.postMessage(`app.activeDocument.name=${JSON.stringify(source.file.name)}`, photopeiaOrigin);
         setLoaded(true);
-      } else if (saveStarted.current > 0 && currentState.current) {
-        dispatch(
-          savePhotopea(
-            buffer.current,
-            currentState.current.file,
-            currentState.current.version,
-            saveStarted.current == saveOpt.saveAs,
-          ),
-        );
-        setLoading(false);
+      } else if (saveStarted.current > 0) {
+        const data = buffer.current;
+        const saveAs = saveStarted.current === saveOpt.saveAs;
+        saveStarted.current = 0;
+        buffer.current = new ArrayBuffer(0);
+        writing.current = true;
+        try {
+          if (data.byteLength) await dispatch(savePhotopea(data, source.file, source.version, saveAs));
+        } finally {
+          if (target === pp.current?.contentWindow) {
+            writing.current = false;
+            setLoading(false);
+          }
+        }
+        return;
       }
       doneCount.current++;
-    } else if (e.data == saveCommand) {
+    } else if (e.data === saveCommand) {
       save();
-    } else if (e.data == savePSDCommand) {
+    } else if (e.data === savePSDCommand) {
       save("psd:true", true);
     } else if (e.data instanceof ArrayBuffer && saveStarted.current) {
       buffer.current = appendBuffer(buffer.current, e.data);
@@ -140,8 +153,6 @@ const Photopea = () => {
   const onClose = useCallback(() => {
     dispatch(closePhotopeaViewer());
   }, [dispatch]);
-
-  const onLoad = useCallback((e: React.SyntheticEvent<HTMLIFrameElement>) => (pp.current = e.currentTarget), []);
 
   const openMore = useCallback(
     (e: React.MouseEvent<any>) => {
@@ -216,6 +227,7 @@ const Photopea = () => {
         {!src && <ViewerLoading />}
         {src && (
           <Box
+            key={viewerState?.editSession?.id}
             ref={pp}
             sx={{
               width: "100%",

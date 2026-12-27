@@ -1327,10 +1327,12 @@ export function resetThumbnails(files: FileResponse[]): AppThunk {
 // Single file symbolic links might be invalid if original file is renamed by its owner,
 // we need to refresh the symbolic links by getting the latest file list
 export function refreshSingleFileSymbolicLinks(file: FileResponse): AppThunk<Promise<FileResponse>> {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
     if (file.type != FileType.file || !file?.metadata?.[Metadata.share_redirect]) {
       return file;
     }
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    const revision = getState().fileManager[0].sessionRevision;
     const currentUrl = new CrUri(getFileLinkedUri(file));
     const latestList = await dispatch(
       getFileList(
@@ -1341,7 +1343,11 @@ export function refreshSingleFileSymbolicLinks(file: FileResponse): AppThunk<Pro
         false,
       ),
     );
-    if (latestList.files.length != 1) {
+    if (
+      SessionManager.currentLoginOrNull()?.user.id !== accountId ||
+      getState().fileManager[0].sessionRevision !== revision ||
+      latestList.files.length !== 1
+    ) {
       return file;
     }
     const latestFile = latestList.files[0];

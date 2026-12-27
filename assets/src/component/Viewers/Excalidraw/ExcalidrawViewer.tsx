@@ -42,6 +42,7 @@ const ExcalidrawViewer = () => {
   const latestContent = useRef("");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const initializing = useRef(true);
+  const loadRevision = useRef(0);
 
   const loadContent = useCallback(() => {
     if (!viewerState || !viewerState.open) {
@@ -49,8 +50,10 @@ const ExcalidrawViewer = () => {
     }
 
     setLoaded(false);
+    const request = ++loadRevision.current;
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
+        if (request !== loadRevision.current) return;
         const content = new TextDecoder().decode(res);
         initializing.current = true;
         setValue(content);
@@ -58,7 +61,7 @@ const ExcalidrawViewer = () => {
         setLoaded(true);
       })
       .catch(() => {
-        onClose();
+        if (request === loadRevision.current) onClose();
       });
   }, [viewerState]);
 
@@ -69,7 +72,10 @@ const ExcalidrawViewer = () => {
 
     setSaved(true);
     loadContent();
-  }, [viewerState?.open]);
+    return () => {
+      loadRevision.current++;
+    };
+  }, [viewerState?.open, viewerState?.editSession?.id]);
 
   const onClose = useCallback(() => {
     dispatch(closeExcalidrawViewer());

@@ -1,6 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FileResponse, FileType, RestoreReport } from "../../api/explorer";
+import { FileResponse, FileType, Metadata, RestoreReport } from "../../api/explorer";
 import { AppError } from "../../api/request";
 import fileManager, {
   appendTreeCache,
@@ -12,7 +12,7 @@ import fileManager, {
 import globalState from "../globalStateSlice";
 import type { AppDispatch } from "../store";
 import { deleteDialogPromisePool, pathSelectionDialogPromisePool } from "./dialog";
-import { deleteFile, restoreFile, setFileVersion } from "./file";
+import { deleteFile, refreshSingleFileSymbolicLinks, restoreFile, setFileVersion } from "./file";
 import { restoreBatch } from "./recovery";
 
 const mocks = vi.hoisted(() => ({
@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   display: vi.fn(),
   version: vi.fn(),
+  list: vi.fn(),
+  metadata: vi.fn(),
   refresh: vi.fn(),
   capacity: vi.fn(),
   tree: vi.fn(),
@@ -29,6 +31,8 @@ vi.mock("../../api/api", () => ({
   sendRestoreFile: mocks.restore,
   sendDeleteFiles: mocks.remove,
   setCurrentVersion: mocks.version,
+  getFileList: mocks.list,
+  sendMetadataPatch: mocks.metadata,
 }));
 vi.mock("../../api/request", () => ({
   Code: { BatchOperationNotFullyCompleted: 40081 },
@@ -63,7 +67,9 @@ vi.mock("../../session", () => ({
   UserSettings: {},
 }));
 vi.mock("../../session/utils", () => ({}));
-vi.mock("../../util", () => ({}));
+vi.mock("../../util", () => ({
+  getFileLinkedUri: (file: FileResponse) => file.metadata?.[Metadata.share_redirect] ?? file.path,
+}));
 vi.mock("../../util/permission", () => ({}));
 vi.mock("../siteConfigSlice", () => ({}));
 vi.mock("./download", () => ({}));
@@ -143,6 +149,18 @@ beforeEach(() => {
 });
 
 describe("delete and restore integration", () => {
+  it("does not retarget a shortcut after a session change while resolving a shared file", async () => {
+    const { dispatch } = setup();
+    const shortcut = { ...file, metadata: { [Metadata.share_redirect]: "cloudreve://link@share/old" } };
+    mocks.list.mockReturnValueOnce(() =>
+      Promise.resolve({ files: [{ ...other, path: "cloudreve://link@share/new" }] }),
+    );
+    const result = dispatch(refreshSingleFileSymbolicLinks(shortcut));
+    dispatch(clearSessionCache({ index: 0, value: undefined }));
+    expect(await result).toEqual(shortcut);
+    expect(mocks.metadata).not.toHaveBeenCalled();
+  });
+
   it("uses only the receipt of the committed part of a deletion", async () => {
     const { dispatch, getState, prompt } = setup();
     mocks.remove.mockReturnValueOnce(() =>
