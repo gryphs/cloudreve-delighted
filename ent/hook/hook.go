@@ -81,6 +81,18 @@ func (f FileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error)
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileMutation", m)
 }
 
+// The FileCommentFunc type is an adapter to allow the use of ordinary
+// function as FileComment mutator.
+type FileCommentFunc func(context.Context, *ent.FileCommentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f FileCommentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.FileCommentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.FileCommentMutation", m)
+}
+
 // The FsEventFunc type is an adapter to allow the use of ordinary
 // function as FsEvent mutator.
 type FsEventFunc func(context.Context, *ent.FsEventMutation) (ent.Value, error)

@@ -17,6 +17,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
@@ -430,7 +431,11 @@ func BuildListResponse(ctx context.Context, u *ent.User, parent fs.File, res *fs
 	}
 
 	if !res.SingleFileView && !res.Parent.IsNil() {
-		r.Parent = *BuildFileResponse(ctx, u, res.Parent, hasher, res.Props.Capability)
+		capability := res.Props.Capability
+		if res.Parent.Uri(false).FileSystem() == constants.FileSystemShare {
+			capability = res.Parent.Capabilities()
+		}
+		r.Parent = *BuildFileResponse(ctx, u, res.Parent, hasher, capability)
 	}
 
 	return r
@@ -446,6 +451,17 @@ func BuildFileResponse(ctx context.Context, u *ent.User, f fs.File, hasher hashi
 		cap = f.Capabilities()
 	}
 
+	metadata := f.Metadata()
+	if cap != nil && cap.Enabled(int(dbfs.NavigatorCapabilityComment)) {
+		_, uploading := metadata[dbfs.MetadataUploadSessionID]
+		if u.ID <= 0 || f.Name() == inventory.RootFolderName || f.IsSymbolic() || uploading {
+			// Navigator capabilities can be shared by every file in a page.
+			copied := append(boolset.BooleanSet(nil), (*cap)...)
+			boolset.Set(dbfs.NavigatorCapabilityComment, false, &copied)
+			cap = &copied
+		}
+	}
+
 	res := &FileResponse{
 		Type:          int(f.Type()),
 		ID:            hashid.EncodeFileID(hasher, f.ID()),
@@ -453,7 +469,7 @@ func BuildFileResponse(ctx context.Context, u *ent.User, f fs.File, hasher hashi
 		CreatedAt:     f.CreatedAt(),
 		UpdatedAt:     f.UpdatedAt(),
 		Size:          f.Size(),
-		Metadata:      f.Metadata(),
+		Metadata:      metadata,
 		Path:          f.Uri(false).String(),
 		Shared:        f.Shared(),
 		Capability:    cap,

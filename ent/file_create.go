@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
@@ -283,6 +284,21 @@ func (fc *FileCreate) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileCreate {
 		ids[i] = w[i].ID
 	}
 	return fc.AddWorkspaceEntryIDs(ids...)
+}
+
+// AddCommentIDs adds the "comments" edge to the FileComment entity by IDs.
+func (fc *FileCreate) AddCommentIDs(ids ...int) *FileCreate {
+	fc.mutation.AddCommentIDs(ids...)
+	return fc
+}
+
+// AddComments adds the "comments" edges to the FileComment entity.
+func (fc *FileCreate) AddComments(f ...*FileComment) *FileCreate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fc.AddCommentIDs(ids...)
 }
 
 // Mutation returns the FileMutation object of the builder.
@@ -579,6 +595,22 @@ func (fc *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := fc.mutation.CommentsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

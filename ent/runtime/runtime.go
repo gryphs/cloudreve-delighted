@@ -11,6 +11,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
@@ -139,6 +140,32 @@ func init() {
 	fileDescIsSymbolic := fileFields[8].Descriptor()
 	// file.DefaultIsSymbolic holds the default value on creation for the is_symbolic field.
 	file.DefaultIsSymbolic = fileDescIsSymbolic.Default.(bool)
+	filecommentFields := schema.FileComment{}.Fields()
+	_ = filecommentFields
+	// filecommentDescShareID is the schema descriptor for share_id field.
+	filecommentDescShareID := filecommentFields[2].Descriptor()
+	// filecomment.DefaultShareID holds the default value on creation for the share_id field.
+	filecomment.DefaultShareID = filecommentDescShareID.Default.(int)
+	// filecommentDescParentID is the schema descriptor for parent_id field.
+	filecommentDescParentID := filecommentFields[3].Descriptor()
+	// filecomment.DefaultParentID holds the default value on creation for the parent_id field.
+	filecomment.DefaultParentID = filecommentDescParentID.Default.(int)
+	// filecommentDescResolved is the schema descriptor for resolved field.
+	filecommentDescResolved := filecommentFields[5].Descriptor()
+	// filecomment.DefaultResolved holds the default value on creation for the resolved field.
+	filecomment.DefaultResolved = filecommentDescResolved.Default.(bool)
+	// filecommentDescDeleted is the schema descriptor for deleted field.
+	filecommentDescDeleted := filecommentFields[6].Descriptor()
+	// filecomment.DefaultDeleted holds the default value on creation for the deleted field.
+	filecomment.DefaultDeleted = filecommentDescDeleted.Default.(bool)
+	// filecommentDescReplyCount is the schema descriptor for reply_count field.
+	filecommentDescReplyCount := filecommentFields[7].Descriptor()
+	// filecomment.DefaultReplyCount holds the default value on creation for the reply_count field.
+	filecomment.DefaultReplyCount = filecommentDescReplyCount.Default.(int)
+	// filecommentDescRevision is the schema descriptor for revision field.
+	filecommentDescRevision := filecommentFields[8].Descriptor()
+	// filecomment.DefaultRevision holds the default value on creation for the revision field.
+	filecomment.DefaultRevision = filecommentDescRevision.Default.(int64)
 	fseventMixin := schema.FsEvent{}.Mixin()
 	fseventMixinHooks0 := fseventMixin[0].Hooks()
 	fsevent.Hooks[0] = fseventMixinHooks0[0]

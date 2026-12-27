@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -38,6 +39,7 @@ type FileQuery struct {
 	withShares           *ShareQuery
 	withDirectLinks      *DirectLinkQuery
 	withWorkspaceEntries *WorkspaceEntryQuery
+	withComments         *FileCommentQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -272,6 +274,28 @@ func (fq *FileQuery) QueryWorkspaceEntries() *WorkspaceEntryQuery {
 	return query
 }
 
+// QueryComments chains the current query on the "comments" edge.
+func (fq *FileQuery) QueryComments() *FileCommentQuery {
+	query := (&FileCommentClient{config: fq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := fq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := fq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, selector),
+			sqlgraph.To(filecomment.Table, filecomment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, file.CommentsTable, file.CommentsColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(fq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first File entity from the query.
 // Returns a *NotFoundError when no File was found.
 func (fq *FileQuery) First(ctx context.Context) (*File, error) {
@@ -473,6 +497,7 @@ func (fq *FileQuery) Clone() *FileQuery {
 		withShares:           fq.withShares.Clone(),
 		withDirectLinks:      fq.withDirectLinks.Clone(),
 		withWorkspaceEntries: fq.withWorkspaceEntries.Clone(),
+		withComments:         fq.withComments.Clone(),
 		// clone intermediate query.
 		sql:  fq.sql.Clone(),
 		path: fq.path,
@@ -578,6 +603,17 @@ func (fq *FileQuery) WithWorkspaceEntries(opts ...func(*WorkspaceEntryQuery)) *F
 	return fq
 }
 
+// WithComments tells the query-builder to eager-load the nodes that are connected to
+// the "comments" edge. The optional arguments are used to configure the query builder of the edge.
+func (fq *FileQuery) WithComments(opts ...func(*FileCommentQuery)) *FileQuery {
+	query := (&FileCommentClient{config: fq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	fq.withComments = query
+	return fq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -656,7 +692,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 	var (
 		nodes       = []*File{}
 		_spec       = fq.querySpec()
-		loadedTypes = [9]bool{
+		loadedTypes = [10]bool{
 			fq.withOwner != nil,
 			fq.withStoragePolicies != nil,
 			fq.withParent != nil,
@@ -666,6 +702,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 			fq.withShares != nil,
 			fq.withDirectLinks != nil,
 			fq.withWorkspaceEntries != nil,
+			fq.withComments != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -743,6 +780,13 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 		if err := fq.loadWorkspaceEntries(ctx, query, nodes,
 			func(n *File) { n.Edges.WorkspaceEntries = []*WorkspaceEntry{} },
 			func(n *File, e *WorkspaceEntry) { n.Edges.WorkspaceEntries = append(n.Edges.WorkspaceEntries, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := fq.withComments; query != nil {
+		if err := fq.loadComments(ctx, query, nodes,
+			func(n *File) { n.Edges.Comments = []*FileComment{} },
+			func(n *File, e *FileComment) { n.Edges.Comments = append(n.Edges.Comments, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -1033,6 +1077,36 @@ func (fq *FileQuery) loadWorkspaceEntries(ctx context.Context, query *WorkspaceE
 	}
 	query.Where(predicate.WorkspaceEntry(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(file.WorkspaceEntriesColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.FileID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "file_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (fq *FileQuery) loadComments(ctx context.Context, query *FileCommentQuery, nodes []*File, init func(*File), assign func(*File, *FileComment)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*File)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(filecomment.FieldFileID)
+	}
+	query.Where(predicate.FileComment(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(file.CommentsColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

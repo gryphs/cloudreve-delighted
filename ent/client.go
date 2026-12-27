@@ -21,6 +21,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/fsevent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
@@ -57,6 +58,8 @@ type Client struct {
 	Entity *EntityClient
 	// File is the client for interacting with the File builders.
 	File *FileClient
+	// FileComment is the client for interacting with the FileComment builders.
+	FileComment *FileCommentClient
 	// FsEvent is the client for interacting with the FsEvent builders.
 	FsEvent *FsEventClient
 	// Group is the client for interacting with the Group builders.
@@ -104,6 +107,7 @@ func (c *Client) init() {
 	c.DirectLink = NewDirectLinkClient(c.config)
 	c.Entity = NewEntityClient(c.config)
 	c.File = NewFileClient(c.config)
+	c.FileComment = NewFileCommentClient(c.config)
 	c.FsEvent = NewFsEventClient(c.config)
 	c.Group = NewGroupClient(c.config)
 	c.Metadata = NewMetadataClient(c.config)
@@ -217,6 +221,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		DirectLink:     NewDirectLinkClient(cfg),
 		Entity:         NewEntityClient(cfg),
 		File:           NewFileClient(cfg),
+		FileComment:    NewFileCommentClient(cfg),
 		FsEvent:        NewFsEventClient(cfg),
 		Group:          NewGroupClient(cfg),
 		Metadata:       NewMetadataClient(cfg),
@@ -257,6 +262,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		DirectLink:     NewDirectLinkClient(cfg),
 		Entity:         NewEntityClient(cfg),
 		File:           NewFileClient(cfg),
+		FileComment:    NewFileCommentClient(cfg),
 		FsEvent:        NewFsEventClient(cfg),
 		Group:          NewGroupClient(cfg),
 		Metadata:       NewMetadataClient(cfg),
@@ -302,9 +308,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.AbuseReport, c.Activity, c.DavAccount, c.DirectLink, c.Entity, c.File,
-		c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey,
-		c.Purchase, c.Setting, c.Share, c.ShareRecipient, c.StoragePolicy, c.Task,
-		c.User, c.WorkspaceEntry,
+		c.FileComment, c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient,
+		c.OAuthGrant, c.Passkey, c.Purchase, c.Setting, c.Share, c.ShareRecipient,
+		c.StoragePolicy, c.Task, c.User, c.WorkspaceEntry,
 	} {
 		n.Use(hooks...)
 	}
@@ -315,9 +321,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.AbuseReport, c.Activity, c.DavAccount, c.DirectLink, c.Entity, c.File,
-		c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient, c.OAuthGrant, c.Passkey,
-		c.Purchase, c.Setting, c.Share, c.ShareRecipient, c.StoragePolicy, c.Task,
-		c.User, c.WorkspaceEntry,
+		c.FileComment, c.FsEvent, c.Group, c.Metadata, c.Node, c.OAuthClient,
+		c.OAuthGrant, c.Passkey, c.Purchase, c.Setting, c.Share, c.ShareRecipient,
+		c.StoragePolicy, c.Task, c.User, c.WorkspaceEntry,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -338,6 +344,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.Entity.mutate(ctx, m)
 	case *FileMutation:
 		return c.File.mutate(ctx, m)
+	case *FileCommentMutation:
+		return c.FileComment.mutate(ctx, m)
 	case *FsEventMutation:
 		return c.FsEvent.mutate(ctx, m)
 	case *GroupMutation:
@@ -1376,6 +1384,22 @@ func (c *FileClient) QueryWorkspaceEntries(f *File) *WorkspaceEntryQuery {
 	return query
 }
 
+// QueryComments queries the comments edge of a File.
+func (c *FileClient) QueryComments(f *File) *FileCommentQuery {
+	query := (&FileCommentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := f.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, id),
+			sqlgraph.To(filecomment.Table, filecomment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, file.CommentsTable, file.CommentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(f.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *FileClient) Hooks() []Hook {
 	hooks := c.hooks.File
@@ -1399,6 +1423,171 @@ func (c *FileClient) mutate(ctx context.Context, m *FileMutation) (Value, error)
 		return (&FileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown File mutation op: %q", m.Op())
+	}
+}
+
+// FileCommentClient is a client for the FileComment schema.
+type FileCommentClient struct {
+	config
+}
+
+// NewFileCommentClient returns a client for the FileComment from the given config.
+func NewFileCommentClient(c config) *FileCommentClient {
+	return &FileCommentClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `filecomment.Hooks(f(g(h())))`.
+func (c *FileCommentClient) Use(hooks ...Hook) {
+	c.hooks.FileComment = append(c.hooks.FileComment, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `filecomment.Intercept(f(g(h())))`.
+func (c *FileCommentClient) Intercept(interceptors ...Interceptor) {
+	c.inters.FileComment = append(c.inters.FileComment, interceptors...)
+}
+
+// Create returns a builder for creating a FileComment entity.
+func (c *FileCommentClient) Create() *FileCommentCreate {
+	mutation := newFileCommentMutation(c.config, OpCreate)
+	return &FileCommentCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of FileComment entities.
+func (c *FileCommentClient) CreateBulk(builders ...*FileCommentCreate) *FileCommentCreateBulk {
+	return &FileCommentCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *FileCommentClient) MapCreateBulk(slice any, setFunc func(*FileCommentCreate, int)) *FileCommentCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &FileCommentCreateBulk{err: fmt.Errorf("calling to FileCommentClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*FileCommentCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &FileCommentCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for FileComment.
+func (c *FileCommentClient) Update() *FileCommentUpdate {
+	mutation := newFileCommentMutation(c.config, OpUpdate)
+	return &FileCommentUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *FileCommentClient) UpdateOne(fc *FileComment) *FileCommentUpdateOne {
+	mutation := newFileCommentMutation(c.config, OpUpdateOne, withFileComment(fc))
+	return &FileCommentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *FileCommentClient) UpdateOneID(id int) *FileCommentUpdateOne {
+	mutation := newFileCommentMutation(c.config, OpUpdateOne, withFileCommentID(id))
+	return &FileCommentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for FileComment.
+func (c *FileCommentClient) Delete() *FileCommentDelete {
+	mutation := newFileCommentMutation(c.config, OpDelete)
+	return &FileCommentDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *FileCommentClient) DeleteOne(fc *FileComment) *FileCommentDeleteOne {
+	return c.DeleteOneID(fc.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *FileCommentClient) DeleteOneID(id int) *FileCommentDeleteOne {
+	builder := c.Delete().Where(filecomment.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &FileCommentDeleteOne{builder}
+}
+
+// Query returns a query builder for FileComment.
+func (c *FileCommentClient) Query() *FileCommentQuery {
+	return &FileCommentQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeFileComment},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a FileComment entity by its id.
+func (c *FileCommentClient) Get(ctx context.Context, id int) (*FileComment, error) {
+	return c.Query().Where(filecomment.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *FileCommentClient) GetX(ctx context.Context, id int) *FileComment {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryFile queries the file edge of a FileComment.
+func (c *FileCommentClient) QueryFile(fc *FileComment) *FileQuery {
+	query := (&FileClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := fc.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(filecomment.Table, filecomment.FieldID, id),
+			sqlgraph.To(file.Table, file.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, filecomment.FileTable, filecomment.FileColumn),
+		)
+		fromV = sqlgraph.Neighbors(fc.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QueryAuthor queries the author edge of a FileComment.
+func (c *FileCommentClient) QueryAuthor(fc *FileComment) *UserQuery {
+	query := (&UserClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := fc.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(filecomment.Table, filecomment.FieldID, id),
+			sqlgraph.To(user.Table, user.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, true, filecomment.AuthorTable, filecomment.AuthorColumn),
+		)
+		fromV = sqlgraph.Neighbors(fc.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *FileCommentClient) Hooks() []Hook {
+	return c.hooks.FileComment
+}
+
+// Interceptors returns the client interceptors.
+func (c *FileCommentClient) Interceptors() []Interceptor {
+	return c.inters.FileComment
+}
+
+func (c *FileCommentClient) mutate(ctx context.Context, m *FileCommentMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&FileCommentCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&FileCommentUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&FileCommentUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&FileCommentDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown FileComment mutation op: %q", m.Op())
 	}
 }
 
@@ -3709,6 +3898,22 @@ func (c *UserClient) QueryWorkspaceEntries(u *User) *WorkspaceEntryQuery {
 	return query
 }
 
+// QueryComments queries the comments edge of a User.
+func (c *UserClient) QueryComments(u *User) *FileCommentQuery {
+	query := (&FileCommentClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := u.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(user.Table, user.FieldID, id),
+			sqlgraph.To(filecomment.Table, filecomment.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, user.CommentsTable, user.CommentsColumn),
+		)
+		fromV = sqlgraph.Neighbors(u.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	hooks := c.hooks.User
@@ -3904,14 +4109,16 @@ func (c *WorkspaceEntryClient) mutate(ctx context.Context, m *WorkspaceEntryMuta
 // hooks and interceptors per client, for fast access.
 type (
 	hooks struct {
-		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FsEvent, Group,
-		Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase, Setting, Share,
-		ShareRecipient, StoragePolicy, Task, User, WorkspaceEntry []ent.Hook
+		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FileComment,
+		FsEvent, Group, Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase,
+		Setting, Share, ShareRecipient, StoragePolicy, Task, User,
+		WorkspaceEntry []ent.Hook
 	}
 	inters struct {
-		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FsEvent, Group,
-		Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase, Setting, Share,
-		ShareRecipient, StoragePolicy, Task, User, WorkspaceEntry []ent.Interceptor
+		AbuseReport, Activity, DavAccount, DirectLink, Entity, File, FileComment,
+		FsEvent, Group, Metadata, Node, OAuthClient, OAuthGrant, Passkey, Purchase,
+		Setting, Share, ShareRecipient, StoragePolicy, Task, User,
+		WorkspaceEntry []ent.Interceptor
 	}
 )
 

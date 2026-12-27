@@ -14,6 +14,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/directlink"
 	"github.com/cloudreve/Cloudreve/v4/ent/entity"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
+	"github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
@@ -346,6 +347,21 @@ func (fu *FileUpdate) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdate {
 	return fu.AddWorkspaceEntryIDs(ids...)
 }
 
+// AddCommentIDs adds the "comments" edge to the FileComment entity by IDs.
+func (fu *FileUpdate) AddCommentIDs(ids ...int) *FileUpdate {
+	fu.mutation.AddCommentIDs(ids...)
+	return fu
+}
+
+// AddComments adds the "comments" edges to the FileComment entity.
+func (fu *FileUpdate) AddComments(f ...*FileComment) *FileUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fu.AddCommentIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fu *FileUpdate) Mutation() *FileMutation {
 	return fu.mutation
@@ -493,6 +509,27 @@ func (fu *FileUpdate) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdate {
 		ids[i] = w[i].ID
 	}
 	return fu.RemoveWorkspaceEntryIDs(ids...)
+}
+
+// ClearComments clears all "comments" edges to the FileComment entity.
+func (fu *FileUpdate) ClearComments() *FileUpdate {
+	fu.mutation.ClearComments()
+	return fu
+}
+
+// RemoveCommentIDs removes the "comments" edge to FileComment entities by IDs.
+func (fu *FileUpdate) RemoveCommentIDs(ids ...int) *FileUpdate {
+	fu.mutation.RemoveCommentIDs(ids...)
+	return fu
+}
+
+// RemoveComments removes "comments" edges to FileComment entities.
+func (fu *FileUpdate) RemoveComments(f ...*FileComment) *FileUpdate {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fu.RemoveCommentIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -935,6 +972,51 @@ func (fu *FileUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if fu.mutation.CommentsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.RemovedCommentsIDs(); len(nodes) > 0 && !fu.mutation.CommentsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.CommentsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, fu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{file.Label}
@@ -1265,6 +1347,21 @@ func (fuo *FileUpdateOne) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdateO
 	return fuo.AddWorkspaceEntryIDs(ids...)
 }
 
+// AddCommentIDs adds the "comments" edge to the FileComment entity by IDs.
+func (fuo *FileUpdateOne) AddCommentIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.AddCommentIDs(ids...)
+	return fuo
+}
+
+// AddComments adds the "comments" edges to the FileComment entity.
+func (fuo *FileUpdateOne) AddComments(f ...*FileComment) *FileUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fuo.AddCommentIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fuo *FileUpdateOne) Mutation() *FileMutation {
 	return fuo.mutation
@@ -1412,6 +1509,27 @@ func (fuo *FileUpdateOne) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *FileUpda
 		ids[i] = w[i].ID
 	}
 	return fuo.RemoveWorkspaceEntryIDs(ids...)
+}
+
+// ClearComments clears all "comments" edges to the FileComment entity.
+func (fuo *FileUpdateOne) ClearComments() *FileUpdateOne {
+	fuo.mutation.ClearComments()
+	return fuo
+}
+
+// RemoveCommentIDs removes the "comments" edge to FileComment entities by IDs.
+func (fuo *FileUpdateOne) RemoveCommentIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.RemoveCommentIDs(ids...)
+	return fuo
+}
+
+// RemoveComments removes "comments" edges to FileComment entities.
+func (fuo *FileUpdateOne) RemoveComments(f ...*FileComment) *FileUpdateOne {
+	ids := make([]int, len(f))
+	for i := range f {
+		ids[i] = f[i].ID
+	}
+	return fuo.RemoveCommentIDs(ids...)
 }
 
 // Where appends a list predicates to the FileUpdate builder.
@@ -1877,6 +1995,51 @@ func (fuo *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if fuo.mutation.CommentsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.RemovedCommentsIDs(); len(nodes) > 0 && !fuo.mutation.CommentsCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.CommentsIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.CommentsTable,
+			Columns: []string{file.CommentsColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(filecomment.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

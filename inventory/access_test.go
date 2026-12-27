@@ -38,3 +38,22 @@ func TestRuleValidation(t *testing.T) {
 	require.False(t, ValidRules(u, types.AccessRules{"guest": View | Create}, h))
 	require.True(t, ValidRules(u, types.AccessRules{"guest": 0, "everyone": View | Create}, h))
 }
+
+func TestCommentGrantIsExplicitAndAuthenticated(t *testing.T) {
+	h, err := hashid.New("comment-roles")
+	require.NoError(t, err)
+	u := &ent.User{ID: 5, GroupUsers: 3, Edges: ent.UserEdges{Group: &ent.Group{}}}
+	key := hashid.EncodeUserID(h, u.ID)
+	require.Equal(t, 16, Comment)
+	for _, mask := range []int{View, View | Modify, 15} {
+		require.Zero(t, Rights(types.AccessRules{key: mask}, u, h)&Comment)
+	}
+	for _, mask := range []int{17, 21, 31} {
+		require.True(t, ValidRules(u, types.AccessRules{key: mask}, h))
+		require.Equal(t, mask, Rights(types.AccessRules{key: mask}, u, h))
+	}
+	for _, rules := range []types.AccessRules{{key: 16}, {key: 33}, {"guest": 17}} {
+		require.False(t, ValidRules(u, rules, h))
+	}
+	require.Equal(t, View, Rights(types.AccessRules{"guest": 17}, &ent.User{}, h))
+}

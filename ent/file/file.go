@@ -55,6 +55,8 @@ const (
 	EdgeDirectLinks = "direct_links"
 	// EdgeWorkspaceEntries holds the string denoting the workspace_entries edge name in mutations.
 	EdgeWorkspaceEntries = "workspace_entries"
+	// EdgeComments holds the string denoting the comments edge name in mutations.
+	EdgeComments = "comments"
 	// Table holds the table name of the file in the database.
 	Table = "files"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -112,6 +114,13 @@ const (
 	WorkspaceEntriesInverseTable = "workspace_entries"
 	// WorkspaceEntriesColumn is the table column denoting the workspace_entries relation/edge.
 	WorkspaceEntriesColumn = "file_id"
+	// CommentsTable is the table that holds the comments relation/edge.
+	CommentsTable = "file_comments"
+	// CommentsInverseTable is the table name for the FileComment entity.
+	// It exists in this package in order to avoid circular dependency with the "filecomment" package.
+	CommentsInverseTable = "file_comments"
+	// CommentsColumn is the table column denoting the comments relation/edge.
+	CommentsColumn = "file_id"
 )
 
 // Columns holds all SQL columns for file fields.
@@ -325,6 +334,20 @@ func ByWorkspaceEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption 
 		sqlgraph.OrderByNeighborTerms(s, newWorkspaceEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByCommentsCount orders the results by comments count.
+func ByCommentsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newCommentsStep(), opts...)
+	}
+}
+
+// ByComments orders the results by comments terms.
+func ByComments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newCommentsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -386,5 +409,12 @@ func newWorkspaceEntriesStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(WorkspaceEntriesInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, WorkspaceEntriesTable, WorkspaceEntriesColumn),
+	)
+}
+func newCommentsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(CommentsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, CommentsTable, CommentsColumn),
 	)
 }

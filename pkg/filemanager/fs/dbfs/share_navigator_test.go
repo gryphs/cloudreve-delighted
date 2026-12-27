@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/stretchr/testify/require"
 )
@@ -162,4 +163,49 @@ func TestShareNavigatorFolderDescendant(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, client.children[12]["secret.txt"].ID, file.ID())
 	require.Equal(t, 2, client.childLookups)
+}
+
+func TestCommentCapabilitiesRespectPathAndRole(t *testing.T) {
+	h, err := hashid.New("comment-capabilities")
+	require.NoError(t, err)
+	require.EqualValues(t, 25, NavigatorCapabilityComment)
+	require.True(t, myNavigatorCapability.Enabled(25))
+	require.False(t, trashNavigatorCapability.Enabled(25))
+	for _, test := range []struct {
+		uid                   int
+		single                bool
+		share, parent, source int
+		want                  bool
+	}{
+		{2, true, 17, 17, 17, true},
+		{2, true, 17, 1, 17, false},
+		{2, true, 17, 17, 15, false},
+		{2, false, 17, 17, 17, true},
+		{2, false, 17, 15, 17, false},
+		{2, false, 15, 31, 31, false},
+		{1, true, 1, 1, 1, true},
+		{0, true, 17, 17, 17, false},
+	} {
+		n, client := newShareNavigatorForTest(t, test.single, test.uid)
+		n.hasher = h
+		rules := func(mask int) types.AccessRules { return types.AccessRules{"everyone": mask, "guest": mask} }
+		n.share.Props = &types.ShareProps{Access: rules(test.share)}
+		n.shareRoot.Model.Props = &types.FileProps{Access: rules(test.parent)}
+		client.shared.Props = &types.FileProps{Access: rules(test.source)}
+		uri, err := fs.NewUriFromString("cloudreve://test-share:key@share/shared.txt")
+		require.NoError(t, err)
+		n.shareRoot.Path[pathIndexUser] = uri.Root()
+		item, err := n.To(t.Context(), uri)
+		require.NoError(t, err)
+		require.Equal(t, uri.String(), item.Uri(false).String())
+		require.Equal(t, test.want, item.Capabilities().Enabled(int(NavigatorCapabilityComment)), "%+v", test)
+		if test.single {
+			require.False(t, n.permissions(n.shareRoot).Enabled(int(NavigatorCapabilityComment)))
+		}
+		if test.uid == 2 && test.share == 17 {
+			for _, bit := range []NavigatorCapability{NavigatorCapabilityCreateFile, NavigatorCapabilityUploadFile, NavigatorCapabilityRenameFile, NavigatorCapabilitySoftDelete, NavigatorCapabilityUpdateMetadata} {
+				require.False(t, item.Capabilities().Enabled(int(bit)))
+			}
+		}
+	}
 }

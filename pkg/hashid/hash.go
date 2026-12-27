@@ -23,6 +23,7 @@ const (
 	DavAccountID
 	PaymentID
 	ReceivedShareCursor
+	FileCommentID
 )
 
 var (
@@ -152,6 +153,11 @@ func EncodeSourceLinkID(encoder Encoder, id int) string {
 // the share IDs accepted by the public link and checkout routes.
 func EncodeReceivedShareCursor(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, ReceivedShareCursor})
+	return res
+}
+
+func EncodeFileCommentID(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, FileCommentID})
 	return res
 }
 

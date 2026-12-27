@@ -58,6 +58,7 @@ func (User) Edges() []ent.Edge {
 		edge.To("entities", Entity.Type),
 		edge.To("oauth_grants", OAuthGrant.Type),
 		edge.To("workspace_entries", WorkspaceEntry.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("comments", FileComment.Type).Annotations(entsql.OnDelete(entsql.SetNull)).StructTag(`json:"-"`),
 	}
 }
 

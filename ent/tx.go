@@ -26,6 +26,8 @@ type Tx struct {
 	Entity *EntityClient
 	// File is the client for interacting with the File builders.
 	File *FileClient
+	// FileComment is the client for interacting with the FileComment builders.
+	FileComment *FileCommentClient
 	// FsEvent is the client for interacting with the FsEvent builders.
 	FsEvent *FsEventClient
 	// Group is the client for interacting with the Group builders.
@@ -193,6 +195,7 @@ func (tx *Tx) init() {
 	tx.DirectLink = NewDirectLinkClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.File = NewFileClient(tx.config)
+	tx.FileComment = NewFileCommentClient(tx.config)
 	tx.FsEvent = NewFsEventClient(tx.config)
 	tx.Group = NewGroupClient(tx.config)
 	tx.Metadata = NewMetadataClient(tx.config)

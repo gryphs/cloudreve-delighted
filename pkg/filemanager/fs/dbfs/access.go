@@ -19,10 +19,10 @@ func (n *shareNavigator) rights(file *File) int {
 		mask &= inventory.View
 	}
 	if n.singleFileShare {
-		mask &= inventory.View | inventory.Modify
+		mask &= inventory.View | inventory.Modify | inventory.Comment
 	}
 	if n.owner != nil && n.owner.ID == n.user.ID {
-		return mask | inventory.View
+		return mask | inventory.View | inventory.Comment
 	}
 	for p := file; p != nil; p = p.Parent {
 		if p.Model != nil && p.Model.Props != nil && len(p.Model.Props.Access) > 0 {
@@ -40,6 +40,10 @@ func (n *shareNavigator) permissions(file *File) *boolset.BooleanSet {
 	// Uploading to a folder can create a file or update a child. On a
 	// specific document the editor can only replace an existing version.
 	create := mask&inventory.Create != 0 && file != nil && file.Model != nil && file.Type() == types.FileTypeFolder
+	// The parent of a single-file link is a virtual navigation root, not
+	// a file to which the share grants access.
+	comment := !inventory.IsAnonymousUser(n.user) && mask&(inventory.View|inventory.Comment) == inventory.View|inventory.Comment &&
+		file != nil && file.Model != nil && !file.IsSymbolic() && !(n.singleFileShare && file == n.shareRoot)
 	result := append(boolset.BooleanSet(nil), (*shareNavigatorCapability)...)
 	boolset.Sets(map[NavigatorCapability]bool{
 		NavigatorCapabilityCreateFile:     create,
@@ -47,6 +51,7 @@ func (n *shareNavigator) permissions(file *File) *boolset.BooleanSet {
 		NavigatorCapabilityRenameFile:     mask&inventory.Modify != 0,
 		NavigatorCapabilityUpdateMetadata: mask&inventory.Modify != 0,
 		NavigatorCapabilitySoftDelete:     mask&inventory.Remove != 0,
+		NavigatorCapabilityComment:        comment,
 	}, &result)
 	return &result
 }
