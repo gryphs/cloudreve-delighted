@@ -109,6 +109,7 @@ func TestWorkspaceRoutes(t *testing.T) {
 		method, path string
 		body         any
 	}{
+		{"GET", "/storage", nil}, {"GET", "?view=largest", nil}, {"GET", "?view=versions", nil},
 		{"GET", "?view=recent", nil}, {"GET", "?view=reviews", nil}, {"GET", "/" + id, nil}, {"PATCH", "", star}, {"DELETE", "/recent", nil},
 	} {
 		call("", test.method, test.path, test.body, serializer.CodeCheckLogin, nil)
@@ -117,7 +118,8 @@ func TestWorkspaceRoutes(t *testing.T) {
 	call(bob, "GET", "/"+id, nil, serializer.CodeFileNotFound, nil)
 	call(bob, "PATCH", "", star, serializer.CodeFileNotFound, nil)
 	call(alice, "GET", "/"+hashid.EncodeFileID(h, root.ID), nil, serializer.CodeFileNotFound, nil)
-	for _, query := range []string{"", "?view=unknown", "?view=recent&page_size=101", "?view=recent&page_size=0", "?view=starred&next_page_token=bad", "?view=reviews&next_page_token=bad", "?view=recent&q=%00"} {
+	for _, query := range []string{"", "?view=unknown", "?view=recent&page_size=101", "?view=recent&page_size=0", "?view=starred&next_page_token=bad", "?view=reviews&next_page_token=bad",
+		"?view=largest&next_page_token=bad", "?view=versions&next_page_token=bad", "?view=recent&q=%00"} {
 		call(alice, "GET", query, nil, serializer.CodeParamErr, nil)
 	}
 	for _, body := range []gin.H{
@@ -131,6 +133,18 @@ func TestWorkspaceRoutes(t *testing.T) {
 	call(alice, "GET", "/"+id, nil, 0, &info)
 	require.Equal(t, util.ToPtr(false), info.Starred)
 	require.Nil(t, info.OpenedAt)
+	require.Nil(t, info.HistoryBytes)
+	require.Nil(t, info.HistoryCount)
+	var largest explorer.WorkspaceListResponse
+	call(alice, "GET", "?view=largest&q=plan", nil, 0, &largest)
+	require.Len(t, largest.Files, 1)
+	require.Equal(t, info.ID, largest.Files[0].ID)
+	require.Equal(t, info.Capability, largest.Files[0].Capability)
+	require.Equal(t, util.ToPtr(int64(0)), largest.Files[0].HistoryCount)
+	require.Equal(t, util.ToPtr(int64(0)), largest.Files[0].HistoryBytes)
+	var versions explorer.WorkspaceListResponse
+	call(alice, "GET", "?view=versions", nil, 0, &versions)
+	require.Empty(t, versions.Files)
 	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
 
 	// A file need not have a prior workspace entry to receive feedback. An
@@ -210,4 +224,42 @@ func TestWorkspaceRoutes(t *testing.T) {
 	require.Equal(t, item.StarredAt, page.Files[0].StarredAt)
 	call(alice, "PATCH", "", gin.H{"ids": []string{id}, "starred": false}, 0, nil)
 	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+
+	// Summaries are private numeric totals. Storage views return ordinary
+	// owned file summaries with history totals, never raw entity locations.
+	policy := db.StoragePolicy.Create().SetName("local").SetType(string(types.PolicyTypeLocal)).
+		SetDirNameRule("uploads").SetFileNameRule("{originname}").SetSettings(&types.PolicySetting{}).SaveX(ctx)
+	entity := func(kind types.EntityType, source string, size int64) *ent.Entity {
+		return db.Entity.Create().SetType(int(kind)).SetSize(size).SetSource(source).
+			SetReferenceCount(1).SetStoragePolicyID(policy.ID).SetUserID(owner.ID).SaveX(ctx)
+	}
+	current := entity(types.EntityTypeVersion, "private/current", 20)
+	old := entity(types.EntityTypeVersion, "private/old", 9)
+	thumb := entity(types.EntityTypeThumbnail, "private/thumbnail", 3)
+	db.File.UpdateOne(doc).SetPrimaryEntity(current.ID).AddEntities(current, old, thumb).ExecX(ctx)
+	var storage json.RawMessage
+	call(alice, "GET", "/storage", nil, 0, &storage)
+	require.JSONEq(t, `{"current_bytes":20,"history_bytes":9,"auxiliary_bytes":3,"history_count":1}`, string(storage))
+	call(bob, "GET", "/storage", nil, 0, &storage)
+	require.JSONEq(t, `{"current_bytes":0,"history_bytes":0,"auxiliary_bytes":0,"history_count":0}`, string(storage))
+	for _, view := range []string{"largest", "versions"} {
+		var raw json.RawMessage
+		call(alice, "GET", "?view="+view, nil, 0, &raw)
+		for _, marker := range []string{"private/", "@example.org", "sensitive feedback", "secret", "source"} {
+			require.NotContains(t, string(raw), marker)
+		}
+		var list explorer.WorkspaceListResponse
+		require.NoError(t, json.Unmarshal(raw, &list))
+		require.Len(t, list.Files, 1)
+		require.Equal(t, id, list.Files[0].ID)
+		require.Equal(t, info.Path, list.Files[0].Path)
+		require.Equal(t, info.Capability, list.Files[0].Capability)
+		require.Equal(t, hashid.EncodeEntityID(h, current.ID), list.Files[0].PrimaryEntity)
+		require.Equal(t, util.ToPtr(int64(9)), list.Files[0].HistoryBytes)
+		require.Equal(t, util.ToPtr(int64(1)), list.Files[0].HistoryCount)
+		call(bob, "GET", "?view="+view, nil, 0, &list)
+		require.Empty(t, list.Files)
+	}
+	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+	require.Equal(t, owner.Storage, db.User.GetX(ctx, owner.ID).Storage)
 }

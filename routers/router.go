@@ -1404,6 +1404,7 @@ func initWorkspaceRouter(file *gin.RouterGroup) {
 	workspace := file.Group("workspace", middleware.LoginRequired(), middleware.FirstPartyRequired())
 	workspace.Use(func(c *gin.Context) { c.Header("Cache-Control", "private, no-store") })
 	workspace.GET("", controllers.ListWorkspace)
+	workspace.GET("storage", controllers.WorkspaceStorage)
 	workspace.GET(":id", middleware.HashID(hashid.FileID), controllers.WorkspaceFile)
 	workspace.PATCH("", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.UpdateWorkspace)
 	workspace.DELETE("recent", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.ClearWorkspaceRecent)
