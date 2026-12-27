@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
-import { discuss, personalWorkspace, receivedShares } from "./drive.mjs";
+import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -1348,6 +1348,7 @@ export async function testUI(ctx, subset) {
     ["workspace", personalWorkspace, [admin]],
     ["received", receivedShares, [admin]],
     ["discussion", discuss, [admin]],
+    ["reviews", reviewQueue, [admin]],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],

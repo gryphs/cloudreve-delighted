@@ -219,3 +219,71 @@ export async function discuss(ctx, page) {
     await phone.context().close();
   }
 }
+
+export async function reviewQueue(ctx, page) {
+  const folder = "归档前复核";
+  const root = "cloudreve://my/" + folder;
+  const parent = await ctx.asAdmin("/file/create", { uri: root, type: "folder" });
+  const post = (item, body) => ctx.asAdmin(comments, { uri: item.path, file_id: item.id, body }, "PUT");
+  const folderNote = "请确认整个目录可以归档";
+  // The target follows the first 100 entries in the default directory listing.
+  for (let i = 0; i < 100; ++i) {
+    await ctx.asAdmin("/file/create", { uri: root + "/record-" + i + ".txt", type: "file" });
+  }
+  const name = "年度核算.txt";
+  const uri = root + "/" + name;
+  const file = await ctx.asAdmin("/file/create", { uri, type: "file" });
+  const note = "补充银行回单";
+  await post(file, note);
+  await post(file, "检查附件份数");
+  await post(parent, folderNote);
+  await navigate(ctx, page, "/workspace");
+  await page.getByRole("tab", { name: "待处理" }).click();
+  const panel = page.getByRole("tabpanel");
+  await exact(panel, name).waitFor();
+  assert.equal(await exact(panel, name).count(), 1);
+  await exact(panel, "2 个未解决话题").waitFor();
+  assert(!(await panel.innerText()).includes(note));
+  assert.equal(new URL(page.url()).searchParams.get("view"), "reviews");
+  await capture(page, "review-queue");
+  const renamed = "预算 #1 + 100%.txt";
+  await ctx.asAdmin("/file/rename", { uri, new_name: renamed });
+  await ctx.asAdmin("/file/create", { uri, type: "file" });
+  await Promise.all([
+    ok(page, workspace + "/" + file.id, "GET"),
+    ok(page, comments + "/list", "POST"),
+    button(panel, "查看讨论 " + name).click(),
+  ]);
+  const discussion = discussionPanel(page);
+  await exact(discussion, note).waitFor();
+  await exact(discussion, "检查附件份数").waitFor();
+  await capture(page, "review-off-page");
+
+  const phone = await ctx.open(360, 800, [ctx.admin]);
+  const issues = [];
+  phone.on("pageerror", (e) => issues.push(e.message));
+  try {
+    await navigate(ctx, phone, "/workspace?view=reviews");
+    const mobileList = phone.getByRole("tabpanel");
+    await exact(mobileList, renamed).waitFor();
+    await capture(phone, "review-queue-mobile");
+    await Promise.all([
+      ok(phone, workspace + "/" + parent.id, "GET"),
+      ok(phone, comments + "/list", "POST"),
+      button(mobileList, "查看讨论 " + folder).click(),
+    ]);
+    const thread = discussionPanel(phone);
+    await exact(thread, folderNote).waitFor();
+    await Promise.all([ok(phone, comments, "PATCH"), button(thread, "解决").click()]);
+    await exact(thread, "还没有未解决的话题").waitFor();
+    const [pageData] = await Promise.all([
+      ok(phone, workspace, "GET"),
+      navigate(ctx, phone, "/workspace?view=reviews"),
+    ]);
+    assert(!pageData.files.some(({ id }) => id === parent.id));
+    assert.equal(pageData.files.find(({ id }) => id === file.id)?.open_threads, 2);
+    assert.deepEqual(issues, []);
+  } finally {
+    await phone.context().close();
+  }
+}
