@@ -32,22 +32,17 @@ function ownsPath(path: string, fs: "my" | "trash", accountId: string, allowRoot
 }
 
 export function deleteRequest(files: FileResponse[], options: DeleteOption, accountId?: string): DeleteFileService {
-  const personal =
-    !!accountId &&
-    files.length > 0 &&
-    files.every(
-      (file) =>
-        file.owned && file.id && (ownsPath(file.path, "my", accountId) || ownsPath(file.path, "trash", accountId)),
-    );
+  const identified = files.length > 0 && files.every((file) => !!file.id);
   const recoverable =
-    personal &&
+    identified &&
+    !!accountId &&
     !options.skip_soft_delete &&
     !options.unlink &&
-    files.every((file) => ownsPath(file.path, "my", accountId) && !file.metadata?.[Metadata.restore_uri]);
+    files.every((file) => file.owned && ownsPath(file.path, "my", accountId) && !file.metadata?.[Metadata.restore_uri]);
   return {
     uris: files.map((file) => file.path),
     ...options,
-    ...(personal && { file_ids: files.map((file) => file.id) }),
+    ...(identified && { file_ids: files.map((file) => file.id) }),
     ...(recoverable && { report: true }),
   };
 }

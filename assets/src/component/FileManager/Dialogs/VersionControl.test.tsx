@@ -165,7 +165,10 @@ describe("version control", () => {
     expect(mocks.remove).not.toHaveBeenCalled();
     await click("23 B");
     await click("fileManager.delete");
-    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith({ uri: file.path, file_id: file.id, version: "previous" });
+    expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(
+      { uri: file.path, file_id: file.id, version: "previous" },
+      "alice",
+    );
     expect(mocks.capacity).toHaveBeenCalledExactlyOnceWith(0);
     expect(host.textContent).not.toContain("23 B");
     expect(document.activeElement).toBe(find("12 B"));

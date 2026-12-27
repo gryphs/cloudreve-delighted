@@ -199,13 +199,20 @@ describe("delete and restore integration", () => {
     const task = dispatch(deleteFile(0, [shared]));
     prompt().resolve(soft);
     await task;
-    expect(mocks.remove).toHaveBeenLastCalledWith({ ...soft, uris: [shared.path] }, undefined);
+    expect(mocks.remove).toHaveBeenLastCalledWith({ ...soft, uris: [shared.path], file_ids: ["A"] }, null);
     mocks.account = "alice";
     const signedIn = dispatch(deleteFile(0, [shared]));
     prompt().resolve(soft);
     await signedIn;
-    expect(mocks.remove).toHaveBeenLastCalledWith({ ...soft, uris: [shared.path] }, "alice");
+    expect(mocks.remove).toHaveBeenLastCalledWith({ ...soft, uris: [shared.path], file_ids: ["A"] }, "alice");
     expect(mocks.display).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back to unguarded deletion for a mixed batch containing a virtual item", async () => {
+    const { dispatch, prompt } = setup();
+    await dispatch(deleteFile(0, [file, { ...other, id: "" }]));
+    expect(prompt()).toBeUndefined();
+    expect(mocks.remove).not.toHaveBeenCalled();
   });
 
   it("separates same-tick prompts, cancels the superseded one and rejects account changes", async () => {
@@ -304,6 +311,6 @@ describe("delete and restore integration", () => {
   it("binds a primary version change to the selected file ID even for copied versions", async () => {
     const { dispatch } = setup();
     await dispatch(setFileVersion(file, "e1", 10));
-    expect(mocks.version).toHaveBeenCalledExactlyOnceWith({ uri: file.path, file_id: file.id, version: "e1" });
+    expect(mocks.version).toHaveBeenCalledExactlyOnceWith({ uri: file.path, file_id: file.id, version: "e1" }, "alice");
   });
 });

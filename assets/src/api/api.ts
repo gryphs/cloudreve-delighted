@@ -340,7 +340,10 @@ export function getUserCapacity(): ThunkResponse<Capacity> {
   };
 }
 
-export function sendDeleteFiles(req: DeleteFileService, accountId?: string): ThunkResponse<DeleteReport | undefined> {
+export function sendDeleteFiles(
+  req: DeleteFileService,
+  accountId?: string | null,
+): ThunkResponse<DeleteReport | undefined> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -659,7 +662,7 @@ export function getFileInfo(req: GetFileInfoService, skipError = false): ThunkRe
   };
 }
 
-export function setCurrentVersion(req: VersionControlService): ThunkResponse<void> {
+export function setCurrentVersion(req: VersionControlService, accountId?: string): ThunkResponse<void> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -670,13 +673,14 @@ export function setCurrentVersion(req: VersionControlService): ThunkResponse<voi
         },
         {
           ...defaultOpts,
+          accountId,
         },
       ),
     );
   };
 }
 
-export function deleteVersion(req: VersionControlService): ThunkResponse<void> {
+export function deleteVersion(req: VersionControlService, accountId?: string): ThunkResponse<void> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -687,6 +691,7 @@ export function deleteVersion(req: VersionControlService): ThunkResponse<void> {
         },
         {
           ...defaultOpts,
+          accountId,
         },
       ),
     );

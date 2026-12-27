@@ -17,9 +17,8 @@ export interface requestOpts {
   skipLockConflict?: boolean;
   withHost?: boolean;
   acceptBatchPartialSuccess?: boolean;
-  // Personal changes must not continue under a replacement login, including
-  // automatic retries after a lock conflict.
-  accountId?: string;
+  // null pins a guest operation. undefined leaves existing unbound requests unchanged.
+  accountId?: string | null;
 }
 
 export const defaultOpts: requestOpts = {
@@ -196,7 +195,8 @@ export function send<T = any>(
   opts: requestOpts = defaultOpts,
 ): ThunkResponse<T> {
   return async (dispatch, _getState) => {
-    const sameAccount = () => !opts.accountId || SessionManager.currentLoginOrNull()?.user.id === opts.accountId;
+    const sameAccount = () =>
+      opts.accountId === undefined || (SessionManager.currentLoginOrNull()?.user.id ?? null) === opts.accountId;
     try {
       if (!sameAccount()) throw new Error("Session changed");
       let axiosConf: AxiosRequestConfig = {

@@ -140,7 +140,7 @@ function VersionDialog({ target, accountId }: { target: FileResponse; accountId?
         await dispatch(setFileVersion(fresh, version.id, version.size));
         if (current()) setDetail({ ...fresh, primary_entity: version.id, size: version.size });
       } else {
-        await dispatch(deleteVersion({ uri: fresh.path, file_id: fresh.id, version: version.id }));
+        await dispatch(deleteVersion({ uri: fresh.path, file_id: fresh.id, version: version.id }, accountId));
         if (!current()) return;
         dispatch(updateUserCapacity(FileManagerIndex.main));
         setDetail({

@@ -39,7 +39,7 @@ describe("personal deletion requests and receipts", () => {
       uris: [first.path],
       file_ids: ["A"],
     });
-    expect(deleteRequest([file], soft)).toEqual({ ...soft, uris: [file.path] });
+    expect(deleteRequest([file], soft)).toEqual({ ...soft, uris: [file.path], file_ids: ["A"] });
   });
 
   it.each([
@@ -48,8 +48,8 @@ describe("personal deletion requests and receipts", () => {
     "cloudreve://shared_with_me/a",
     "cloudreve://my",
     "cloudreve://my/../a",
-  ])("keeps old request semantics for %s", (path) => {
-    expect(deleteRequest([{ ...file, path }], soft, "alice")).toEqual({ ...soft, uris: [path] });
+  ])("pins the listed identity without requesting a receipt for %s", (path) => {
+    expect(deleteRequest([{ ...file, path }], soft, "alice")).toEqual({ ...soft, uris: [path], file_ids: ["A"] });
   });
 
   it("requires a real, unique personal receipt and never guesses a path after a rollback or missing report", () => {
