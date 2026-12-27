@@ -33,12 +33,21 @@ const (
 	FieldRemainDownloads = "remain_downloads"
 	// FieldProps holds the string denoting the props field in the database.
 	FieldProps = "props"
+	// EdgeRecipients holds the string denoting the recipients edge name in mutations.
+	EdgeRecipients = "recipients"
 	// EdgeUser holds the string denoting the user edge name in mutations.
 	EdgeUser = "user"
 	// EdgeFile holds the string denoting the file edge name in mutations.
 	EdgeFile = "file"
 	// Table holds the table name of the share in the database.
 	Table = "shares"
+	// RecipientsTable is the table that holds the recipients relation/edge.
+	RecipientsTable = "share_recipients"
+	// RecipientsInverseTable is the table name for the ShareRecipient entity.
+	// It exists in this package in order to avoid circular dependency with the "sharerecipient" package.
+	RecipientsInverseTable = "share_recipients"
+	// RecipientsColumn is the table column denoting the recipients relation/edge.
+	RecipientsColumn = "share_id"
 	// UserTable is the table that holds the user relation/edge.
 	UserTable = "shares"
 	// UserInverseTable is the table name for the User entity.
@@ -159,6 +168,20 @@ func ByRemainDownloads(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRemainDownloads, opts...).ToFunc()
 }
 
+// ByRecipientsCount orders the results by recipients count.
+func ByRecipientsCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newRecipientsStep(), opts...)
+	}
+}
+
+// ByRecipients orders the results by recipients terms.
+func ByRecipients(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newRecipientsStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByUserField orders the results by user field.
 func ByUserField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -171,6 +194,13 @@ func ByFileField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
 		sqlgraph.OrderByNeighborTerms(s, newFileStep(), sql.OrderByField(field, opts...))
 	}
+}
+func newRecipientsStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(RecipientsInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, RecipientsTable, RecipientsColumn),
+	)
 }
 func newUserStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(

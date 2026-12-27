@@ -55,6 +55,9 @@ func migrate(l logging.Logger, client *ent.Client, ctx context.Context, kv cache
 		return fmt.Errorf("failed applying schema patches: %w", err)
 	}
 
+	if err := backfillShareRecipients(ctx, client); err != nil {
+		return fmt.Errorf("failed indexing share recipients: %w", err)
+	}
 	client.Setting.Create().SetName(DBVersionPrefix + requiredDbVersion).SetValue("installed").Save(ctx)
 	return nil
 }
