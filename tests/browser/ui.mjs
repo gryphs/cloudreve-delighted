@@ -7,6 +7,7 @@ const pages = [
   "/home",
   "/workspace",
   "/workspace?view=starred",
+  "/workspace?view=shared",
   "/home?path=cloudreve%3A%2F%2Ftrash",
   "/home?path=cloudreve%3A%2F%2Fshared_with_me",
   "/shares",

@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
-import { personalWorkspace } from "./drive.mjs";
+import { personalWorkspace, receivedShares } from "./drive.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -1346,6 +1346,7 @@ export async function testUI(ctx, subset) {
   expired.session.token.refresh_expires = new Date(Date.now() - 60000).toISOString();
   const scenarios = [
     ["workspace", personalWorkspace, [admin]],
+    ["received", receivedShares, [admin]],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],

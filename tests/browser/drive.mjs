@@ -67,3 +67,55 @@ export async function personalWorkspace(ctx, page) {
   await exact(panel, "预算 #1 + 100%").waitFor({ state: "hidden" });
   assert.deepEqual((await ctx.asAdmin(workspace + "?view=starred")).files, []);
 }
+
+export async function receivedShares(ctx, page) {
+  const name = "定向审阅";
+  const uri = "cloudreve://my/" + name;
+  await ctx.asAdmin("/file/create", { uri, type: "folder" });
+  await ctx.asAdmin("/file/create", { uri: uri + "/核对材料", type: "folder" });
+  await navigate(ctx, page, "/home");
+  await fileEntry(page, name).click({ button: "right" });
+  await exact(page, "分享").click();
+  const modal = dialog(page);
+  await modal.getByRole("combobox").fill(ctx.member.info.email);
+  await page.getByRole("option", { name: ctx.member.session.user.nickname, exact: true }).click();
+  await button(modal, "仅限指定用户和组").click();
+  await exact(modal, "只有获准的用户和组可以查看，并可在工作台找到此分享。").waitFor();
+  await capture(page, "restrict-link");
+  const [url] = await Promise.all([ok(page, "/share", "PUT"), button(modal, "确定").click()]);
+  const [, , id] = new URL(url).pathname.split("/");
+  const info = await ctx.asAdmin("/share/info/" + id);
+  assert.equal(info.access[ctx.member.session.user.id], 1);
+  assert(!info.access.everyone && !info.access.guest);
+  const protectedName = "仅限口令项目";
+  const hidden = { uri: "cloudreve://my/" + protectedName };
+  await ctx.asAdmin("/file/create", { ...hidden, type: "folder" });
+  await ctx.asAdmin("/share", { ...hidden, is_private: true, access: info.access }, "PUT");
+
+  const recipient = await ctx.open(375, 812, [ctx.member]);
+  const issues = [];
+  recipient.on("pageerror", (e) => issues.push(e.message));
+  try {
+    await navigate(ctx, recipient, "/home?path=cloudreve%3A%2F%2Fshared_with_me");
+    await exact(recipient, "收到的分享").first().click();
+    const panel = recipient.getByRole("tabpanel");
+    await exact(panel, name).waitFor();
+    await exact(panel, "受密码保护的分享").waitFor();
+    assert(!(await panel.innerText()).includes(protectedName));
+    assert.equal((await ctx.asAdmin("/share/info/" + id)).visited, info.visited);
+    await capture(recipient, "received-shares");
+    await panel.getByRole("link").filter({ hasText: name }).press("Enter");
+    await fileEntry(recipient, "核对材料").waitFor();
+    await ctx.asAdmin("/share/" + id, { uri, access: { [ctx.member.session.user.id]: 0 } });
+    const [list] = await Promise.all([
+      ok(recipient, "/share/received", "GET"),
+      navigate(ctx, recipient, "/workspace?view=shared"),
+    ]);
+    assert(!list.shares.some((share) => share.id === id));
+    await panel.waitFor();
+    assert.equal(await exact(panel, name).count(), 0);
+    assert.deepEqual(issues, []);
+  } finally {
+    await recipient.context().close();
+  }
+}
