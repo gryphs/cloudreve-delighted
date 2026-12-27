@@ -139,6 +139,15 @@
     "emptyShortcuts": "Nessun collegamento salvato",
     "emptyShortcutsHint": "Apri una condivisione e scegli «$t(fileManager.saveShortcut)» nel menu in alto a destra per trovarla qui."
   },
+  "discussion": {
+    "viewer": "Lettore",
+    "commenter": "Commentatore",
+    "editor": "Editor",
+    "comment": "Commentare",
+    "commentHint": "Gli utenti connessi possono avviare discussioni e rispondere in questa condivisione. Per modificare i file serve un altro permesso.",
+    "custom": "Permessi personalizzati",
+    "accessFor": "Accesso di {{name}}"
+  },
   "navbar": {
     "notBefore": "Non prima di",
     "notAfter": "Non dopo",

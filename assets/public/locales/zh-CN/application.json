@@ -132,6 +132,15 @@
     "emptyShortcuts": "还没有共享快捷方式",
     "emptyShortcutsHint": "打开分享后，在右上角选择「$t(fileManager.saveShortcut)」，即可从这里访问。"
   },
+  "discussion": {
+    "viewer": "查看者",
+    "commenter": "评论者",
+    "editor": "编辑者",
+    "comment": "评论",
+    "commentHint": "登录后可在当前分享内发起讨论和回复，无法仅凭此权限修改原文。",
+    "custom": "自定义权限",
+    "accessFor": "{{name}} 的权限"
+  },
   "navbar": {
     "notBefore": "不早于",
     "notAfter": "不晚于",

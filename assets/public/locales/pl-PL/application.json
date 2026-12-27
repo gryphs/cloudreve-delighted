@@ -136,6 +136,15 @@
     "emptyShortcuts": "Brak zapisanych skrótów",
     "emptyShortcutsHint": "Otwórz zasób i wybierz „$t(fileManager.saveShortcut)” w menu w prawym górnym rogu, aby wrócić do niego tutaj."
   },
+  "discussion": {
+    "viewer": "Czytelnik",
+    "commenter": "Komentator",
+    "editor": "Edytor",
+    "comment": "Komentowanie",
+    "commentHint": "Zalogowani użytkownicy mogą rozpoczynać dyskusje i odpowiadać w ramach tego udostępnienia. Edycja plików wymaga osobnego pozwolenia.",
+    "custom": "Własne uprawnienia",
+    "accessFor": "Dostęp dla {{name}}"
+  },
   "navbar": {
     "notBefore": "Nie wcześniej niż",
     "notAfter": "Nie później niż",

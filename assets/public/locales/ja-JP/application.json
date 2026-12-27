@@ -139,6 +139,15 @@
     "emptyShortcuts": "保存済みショートカットはありません",
     "emptyShortcutsHint": "共有を開き、右上のメニューで「$t(fileManager.saveShortcut)」を選択すると、ここに表示されます。"
   },
+  "discussion": {
+    "viewer": "閲覧者",
+    "commenter": "コメント投稿者",
+    "editor": "編集者",
+    "comment": "コメント",
+    "commentHint": "ログインしたユーザーはこの共有内で議論を開始して返信できます。ファイルの編集には別の権限が必要です。",
+    "custom": "権限をカスタマイズ",
+    "accessFor": "{{name}} の権限"
+  },
   "navbar": {
     "notBefore": "～より前",
     "notAfter": "～より後",

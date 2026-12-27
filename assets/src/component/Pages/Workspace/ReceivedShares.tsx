@@ -74,7 +74,7 @@ function ReceivedShareRow({ share }: { share: ReceivedShare }) {
   const name = locked ? t("workspace.protectedShare") : share.name || t("share.sharedFiles");
   const owner = t("share.somebodyShare", { name: share.owner.nickname });
   const access = permissionsForMask(share.access_mask)
-    .map((right) => t(`delighted.${right}`))
+    .map((right) => t(right === "comment" ? "discussion.comment" : `delighted.${right}`))
     .join(" · ");
 
   return (

@@ -139,6 +139,15 @@
     "emptyShortcuts": "Aucun raccourci enregistré",
     "emptyShortcutsHint": "Ouvrez un partage, puis choisissez « $t(fileManager.saveShortcut) » dans le menu en haut à droite pour le retrouver ici."
   },
+  "discussion": {
+    "viewer": "Lecteur",
+    "commenter": "Commentateur",
+    "editor": "Éditeur",
+    "comment": "Commenter",
+    "commentHint": "Les utilisateurs connectés peuvent commencer une discussion et y répondre dans ce partage. La modification des fichiers nécessite un autre droit.",
+    "custom": "Autorisations personnalisées",
+    "accessFor": "Accès de {{name}}"
+  },
   "navbar": {
     "notBefore": "Pas avant",
     "notAfter": "Pas après",

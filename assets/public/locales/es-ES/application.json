@@ -136,6 +136,15 @@
     "emptyShortcuts": "No hay accesos directos guardados",
     "emptyShortcutsHint": "Abre un enlace compartido y elige «$t(fileManager.saveShortcut)» en el menú superior derecho para verlo aquí."
   },
+  "discussion": {
+    "viewer": "Lector",
+    "commenter": "Comentador",
+    "editor": "Editor",
+    "comment": "Comentar",
+    "commentHint": "Los usuarios con sesión iniciada pueden empezar conversaciones y responder en este enlace. Para editar se requiere otro permiso.",
+    "custom": "Permisos personalizados",
+    "accessFor": "Acceso para {{name}}"
+  },
   "navbar": {
     "notBefore": "No antes de",
     "notAfter": "No después de",

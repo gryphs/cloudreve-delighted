@@ -136,6 +136,15 @@
     "emptyShortcuts": "Nenhum atalho salvo",
     "emptyShortcutsHint": "Abra o compartilhamento e escolha “$t(fileManager.saveShortcut)” no menu superior direito para encontrá-lo aqui."
   },
+  "discussion": {
+    "viewer": "Leitor",
+    "commenter": "Comentador",
+    "editor": "Editor",
+    "comment": "Comentar",
+    "commentHint": "Usuários conectados podem iniciar e responder a discussões neste compartilhamento. A edição de arquivos exige outra permissão.",
+    "custom": "Permissões personalizadas",
+    "accessFor": "Acesso de {{name}}"
+  },
   "navbar": {
     "notBefore": "Não antes de",
     "notAfter": "Não depois de",

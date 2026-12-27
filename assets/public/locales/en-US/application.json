@@ -132,6 +132,15 @@
     "emptyShortcuts": "No saved shortcuts",
     "emptyShortcutsHint": "Open a share and choose “$t(fileManager.saveShortcut)” in the upper-right menu to find it here."
   },
+  "discussion": {
+    "viewer": "Viewer",
+    "commenter": "Commenter",
+    "editor": "Editor",
+    "comment": "Comment",
+    "commentHint": "Signed-in users can start and reply to discussions on this share. This permission alone does not allow editing files.",
+    "custom": "Custom permissions",
+    "accessFor": "Access for {{name}}"
+  },
   "navbar": {
     "notBefore": "Not before",
     "notAfter": "Not after",

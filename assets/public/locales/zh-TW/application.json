@@ -136,6 +136,15 @@
     "emptyShortcuts": "尚無分享捷徑",
     "emptyShortcutsHint": "開啟分享後，在右上角選擇「$t(fileManager.saveShortcut)」，即可從這裡存取。"
   },
+  "discussion": {
+    "viewer": "檢視者",
+    "commenter": "評論者",
+    "editor": "編輯者",
+    "comment": "評論",
+    "commentHint": "登入後可在此分享內發起討論及回覆。僅此權限無法修改原文。",
+    "custom": "自訂權限",
+    "accessFor": "{{name}} 的權限"
+  },
   "navbar": {
     "notBefore": "不早於",
     "notAfter": "不晚於",

@@ -136,6 +136,15 @@
     "emptyShortcuts": "Keine gespeicherten Verknüpfungen",
     "emptyShortcutsHint": "Öffne eine Freigabe und wähle oben rechts im Menü „$t(fileManager.saveShortcut)“, um sie hier zu finden."
   },
+  "discussion": {
+    "viewer": "Leser",
+    "commenter": "Kommentator",
+    "editor": "Bearbeiter",
+    "comment": "Kommentieren",
+    "commentHint": "Angemeldete Personen können in dieser Freigabe Diskussionen starten und antworten. Zum Bearbeiten sind weitere Rechte nötig.",
+    "custom": "Eigene Berechtigungen",
+    "accessFor": "Zugriff für {{name}}"
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",
