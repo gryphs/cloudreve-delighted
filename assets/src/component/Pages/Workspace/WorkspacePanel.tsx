@@ -6,6 +6,7 @@ import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import SearchOffRounded from "@mui/icons-material/SearchOffRounded";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import StarOutlineRounded from "@mui/icons-material/StarOutlineRounded";
+import StorageOutlined from "@mui/icons-material/StorageOutlined";
 import {
   Alert,
   Box,
@@ -21,13 +22,13 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import type { WorkspaceView } from "../../../api/workspace";
+import type { StorageView, WorkspaceView } from "../../../api/workspace";
 import type { WorkspacePaging } from "./useWorkspacePage";
 
 export type WorkspaceTab = WorkspaceView | "shared";
 
 interface WorkspacePanelProps {
-  view: WorkspaceTab;
+  view: WorkspaceTab | StorageView;
   paging: WorkspacePaging;
   busy?: boolean;
   hasRows: boolean;
@@ -40,6 +41,8 @@ const emptyViews = {
   starred: { icon: StarOutlineRounded, title: "emptyStarred", hint: "emptyStarredHint" },
   shared: { icon: PeopleOutlineRounded, title: "emptyShared", hint: "emptySharedHint" },
   reviews: { icon: ForumOutlined, title: "emptyReviews", hint: "emptyReviewsHint" },
+  largest: { icon: StorageOutlined, title: "emptyLargest", hint: "emptyLargestHint" },
+  versions: { icon: HistoryRounded, title: "emptyVersions", hint: "emptyVersionsHint" },
 };
 
 export default function WorkspacePanel({
@@ -54,6 +57,8 @@ export default function WorkspacePanel({
   const { query, status, next, search, refresh, loadMore, retry } = paging;
   const disabled = status === "loading" || busy;
   const empty = emptyViews[view];
+  const storage = view === "largest" || view === "versions";
+  const section = storage ? "storageUsage" : "workspace";
   const EmptyIcon = query.trim() ? SearchOffRounded : empty.icon;
   return (
     <Box id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-${view}`} aria-busy={disabled}>
@@ -101,11 +106,13 @@ export default function WorkspacePanel({
         </Tooltip>
         {actions}
       </Stack>
-      <Box height={4}>{disabled && <LinearProgress aria-label={t("workspace.title")} />}</Box>
+      <Box height={4}>
+        {disabled && <LinearProgress aria-label={t(storage ? "navbar.storage" : "workspace.title")} />}
+      </Box>
       {children}
       {status === "failed" && (
         <Alert severity="error" action={<Button onClick={retry}>{t("uploader.retry")}</Button>}>
-          {t("workspace.loadError")}
+          {t(`${section}.loadError`)}
         </Alert>
       )}
       {status === "ready" && next && (
@@ -119,14 +126,14 @@ export default function WorkspacePanel({
         <Stack role="status" alignItems="center" py={6} gap={1.5} color="text.secondary" textAlign="center">
           <EmptyIcon fontSize="large" />
           <Typography variant="h6" color="text.primary">
-            {t(query.trim() ? "workspace.noMatches" : `workspace.${empty.title}`)}
+            {t(query.trim() ? "workspace.noMatches" : `${section}.${empty.title}`)}
           </Typography>
           {query.trim() ? (
             <Button onClick={() => search("")}>{t("workspace.clearFilter")}</Button>
           ) : (
             <>
               <Typography variant="body2" maxWidth={420}>
-                {t(`workspace.${empty.hint}`)}
+                {t(`${section}.${empty.hint}`)}
               </Typography>
               {view !== "shared" && (
                 <Button component={Link} to="/home" variant="outlined">

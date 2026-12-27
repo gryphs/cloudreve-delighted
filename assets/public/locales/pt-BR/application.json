@@ -213,6 +213,27 @@
     "invalidScope": "Escolha outro local para buscar.",
     "morePages": "Nenhum resultado nesta página. Você pode continuar a busca."
   },
+  "storageUsage": {
+    "largest": "Arquivos grandes",
+    "versions": "Versões anteriores",
+    "current": "Versão atual",
+    "auxiliary": "Dados adicionais",
+    "versionCount": "Nº de versões anteriores",
+    "analyze": "Analisar uso",
+    "refreshAnalysis": "Atualizar análise",
+    "analysisHint": "Inclui os itens na lixeira. Cada cópia é contada separadamente. Os dados adicionais incluem miniaturas e componentes de Live Photos. O espaço reservado para envios pode gerar diferenças em relação à cota registrada. A análise não libera espaço.",
+    "analysisError": "Não foi possível analisar o uso. Tente novamente.",
+    "quotaError": "Não foi possível carregar a cota.",
+    "overQuota": "Você ultrapassou sua cota de armazenamento.",
+    "details": "Ver detalhes de",
+    "largestHint": "Do maior para o menor tamanho atual. Selecione um nome para ver os detalhes.",
+    "versionsHint": "Somente arquivos com versões anteriores, em ordem decrescente do tamanho total dessas versões. A quantidade é indicada entre parênteses.",
+    "loadError": "Não foi possível carregar os arquivos. Tente novamente.",
+    "emptyLargest": "Nenhum arquivo",
+    "emptyLargestHint": "Os arquivos de “Meus arquivos” aparecem aqui, inclusive os vazios.",
+    "emptyVersions": "Sem versões anteriores",
+    "emptyVersionsHint": "Quando houver versões anteriores salvas, você poderá conferir o espaço que ocupam aqui."
+  },
   "navbar": {
     "notBefore": "Não antes de",
     "notAfter": "Não depois de",

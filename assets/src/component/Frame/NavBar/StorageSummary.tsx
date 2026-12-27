@@ -1,6 +1,8 @@
-import { LinearProgress, linearProgressClasses, Skeleton, styled, Typography } from "@mui/material";
+import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
+import { Box, LinearProgress, linearProgressClasses, Skeleton, styled, Typography } from "@mui/material";
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
 import SessionManager from "../../../session";
@@ -9,7 +11,7 @@ import { RadiusFrame } from "../RadiusFrame.tsx";
 
 const StyledBox = styled(RadiusFrame)(({ theme }) => ({
   padding: theme.spacing(1, 2, 1, 2),
-  margin: theme.spacing(0, 2, 0, 2),
+  "&:hover": { borderColor: theme.palette.primary.main },
 }));
 
 const StorageHeaderContainer = styled("div")(() => ({
@@ -39,31 +41,57 @@ const StorageSummary = memo(() => {
   const accountId = SessionManager.currentLoginOrNull()?.user.id;
   const snapshot = useAppSelector((state) => state.fileManager[0].capacity);
   const capacity = snapshot?.accountId === accountId ? snapshot?.data : undefined;
+  const failed = snapshot?.accountId === accountId && snapshot?.status === "failed";
   useEffect(() => {
     if (accountId && snapshot?.accountId !== accountId) dispatch(updateUserCapacity(0, true));
   }, [accountId, dispatch, snapshot]);
   return (
-    <StyledBox withBorder>
-      <StorageHeaderContainer>
-        <Typography variant={"subtitle2"}>{t("application:navbar.storage")}</Typography>
-      </StorageHeaderContainer>
-      {capacity && (
-        <BorderLinearProgress
-          warning={capacity.used > capacity.total}
-          aria-label={t("application:navbar.storage")}
-          variant="determinate"
-          value={capacity.total > 0 ? Math.max(0, Math.min(100, (capacity.used / capacity.total) * 100)) : 0}
-        />
-      )}
-      {!capacity && <Skeleton sx={{ mt: 1, height: 8 }} variant="rounded" />}
-      <Typography variant={"caption"} color={"text.secondary"}>
-        {capacity ? (
-          `${sizeToString(capacity.used)} / ${sizeToString(capacity.total)}`
-        ) : (
-          <Skeleton sx={{ width: "50%" }} variant="text" />
+    <Box
+      component={Link}
+      to="/settings?tab=storage"
+      aria-label={t("navbar.storage")}
+      sx={{
+        display: "block",
+        mx: 2,
+        color: "inherit",
+        textDecoration: "none",
+        borderRadius: 1,
+        "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+      }}
+    >
+      <StyledBox withBorder>
+        <StorageHeaderContainer>
+          <Typography variant={"subtitle2"}>{t("application:navbar.storage")}</Typography>
+          <ChevronRightRounded
+            fontSize="small"
+            color="action"
+            sx={{ transform: (theme) => (theme.direction === "rtl" ? "rotate(180deg)" : undefined) }}
+          />
+        </StorageHeaderContainer>
+        {capacity && (
+          <BorderLinearProgress
+            warning={capacity.used > capacity.total}
+            aria-label={t("application:navbar.storage")}
+            aria-valuetext={t("navbar.storageDetail", {
+              used: sizeToString(capacity.used),
+              total: sizeToString(capacity.total),
+            })}
+            variant="determinate"
+            value={capacity.total > 0 ? Math.max(0, Math.min(100, (capacity.used / capacity.total) * 100)) : 0}
+          />
         )}
-      </Typography>
-    </StyledBox>
+        {!capacity && !failed && <Skeleton sx={{ mt: 1, height: 8 }} variant="rounded" />}
+        <Typography variant={"caption"} color={"text.secondary"}>
+          {capacity ? (
+            `${sizeToString(capacity.used)} / ${sizeToString(capacity.total)}`
+          ) : failed ? (
+            t("storageUsage.quotaError")
+          ) : (
+            <Skeleton sx={{ width: "50%" }} variant="text" />
+          )}
+        </Typography>
+      </StyledBox>
+    </Box>
   );
 });
 

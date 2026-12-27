@@ -209,6 +209,27 @@
     "invalidScope": "Select another location to search.",
     "morePages": "No matches on this page. You can keep searching."
   },
+  "storageUsage": {
+    "largest": "Large files",
+    "versions": "Previous versions",
+    "current": "Current version",
+    "auxiliary": "Other data",
+    "versionCount": "Previous version count",
+    "analyze": "Analyze usage",
+    "refreshAnalysis": "Refresh analysis",
+    "analysisHint": "Includes items in Trash. Each copy counts separately. Other data includes thumbnails and Live Photo components. Usage can differ from quota records while uploads are pending. This analysis does not free up space.",
+    "analysisError": "Couldn’t analyze usage. Try again.",
+    "quotaError": "Couldn’t load your quota.",
+    "overQuota": "Your storage usage exceeds your quota.",
+    "details": "View details for",
+    "largestHint": "Largest current files first. Select a file name to see its details.",
+    "versionsHint": "Files with previous versions, sorted by their combined previous version size. The count is in parentheses.",
+    "loadError": "Couldn’t load the files. Try again.",
+    "emptyLargest": "No files yet",
+    "emptyLargestHint": "Files in My Files appear here, including empty files.",
+    "emptyVersions": "No previous versions",
+    "emptyVersionsHint": "When a file keeps older versions, you can review their size here."
+  },
   "navbar": {
     "notBefore": "Not before",
     "notAfter": "Not after",
