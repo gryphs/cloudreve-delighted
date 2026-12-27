@@ -2,7 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileResponse, FileType, ListResponse, NavigatorCapability, ViewerType } from "../../api/explorer.ts";
 import Boolset from "../../util/boolset";
-import fileManager from "../fileManagerSlice.ts";
+import fileManager, { clearSessionCache } from "../fileManagerSlice.ts";
 import globalState, { setSidebar } from "../globalStateSlice.ts";
 import type { AppDispatch } from "../store.ts";
 import {
@@ -12,11 +12,13 @@ import {
   navigateToPath,
   resetFm,
   setTargetPath,
+  updateUserCapacity,
 } from "./filemanager.ts";
 import { openViewer, openViewers } from "./viewer.ts";
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  capacity: vi.fn(),
   resolve: vi.fn(),
   update: vi.fn(),
   open: vi.fn(),
@@ -24,7 +26,7 @@ const mocks = vi.hoisted(() => ({
   notify: vi.fn(),
   accountId: "alice",
 }));
-vi.mock("../../api/api.ts", () => ({ getFileList: mocks.list }));
+vi.mock("../../api/api.ts", () => ({ getFileList: mocks.list, getUserCapacity: mocks.capacity }));
 vi.mock("../../api/request.ts", () => ({ AppError: class extends Error {} }));
 vi.mock("../../api/workspace.ts", () => ({ getWorkspaceItem: mocks.resolve, updateWorkspace: mocks.update }));
 vi.mock("../../component/Common/Snackbar/snackbar.tsx", () => ({}));
@@ -66,7 +68,11 @@ const folder: FileResponse = {
   size: 0,
 };
 const file = { ...folder, id: "current", path: folder.path + "/report.md", name: "report.md", type: FileType.file };
-const capability = new Boolset().set(NavigatorCapability.comment, true).toString();
+const capability = new Boolset()
+  .set(NavigatorCapability.comment, true)
+  .set(NavigatorCapability.info, true)
+  .set(NavigatorCapability.version_control, true)
+  .toString();
 const listing: ListResponse = {
   files: [file],
   parent: folder,
@@ -196,6 +202,43 @@ describe("file manager search", () => {
   });
 });
 
+describe("storage quota", () => {
+  const capacity = { used: 0, total: 0 };
+
+  it("coalesces reads and never lets them overwrite a later refresh after a write", async () => {
+    const { dispatch, getState } = setup();
+    let finish!: (value: typeof capacity) => void;
+    mocks.capacity
+      .mockReturnValueOnce(() => new Promise((resolve) => (finish = resolve)))
+      .mockReturnValueOnce(() => Promise.resolve(capacity));
+    const first = dispatch(updateUserCapacity(0, true));
+    await dispatch(updateUserCapacity(0, true));
+    expect(mocks.capacity).toHaveBeenCalledOnce();
+    await dispatch(updateUserCapacity(0));
+    finish({ used: 8, total: 10 });
+    await first;
+    expect(getState().fileManager[0].capacity).toEqual({ accountId: "alice", status: "ready", data: capacity });
+  });
+
+  it("hides the old quota on an account change and invalidates reads on sign out", async () => {
+    const { dispatch, getState } = setup();
+    let finish!: (value: typeof capacity) => void;
+    mocks.capacity
+      .mockReturnValueOnce(() => Promise.resolve(capacity))
+      .mockReturnValueOnce(() => Promise.reject(new Error("network")))
+      .mockReturnValueOnce(() => new Promise((resolve) => (finish = resolve)));
+    await dispatch(updateUserCapacity(0));
+    mocks.accountId = "bob";
+    await dispatch(updateUserCapacity(0));
+    expect(getState().fileManager[0].capacity).toEqual({ accountId: "bob", status: "failed" });
+    const pending = dispatch(updateUserCapacity(0));
+    dispatch(clearSessionCache({ index: 0, value: undefined }));
+    finish({ used: 2, total: 1 });
+    await pending;
+    expect(getState().fileManager[0].capacity).toBeUndefined();
+  });
+});
+
 describe("workspace navigation", () => {
   it("only records the explicit folder selection, after matching the loaded parent", async () => {
     const { dispatch, load } = setup();
@@ -290,6 +333,26 @@ describe("workspace navigation", () => {
       expect(mocks.update).not.toHaveBeenCalled();
     },
   );
+
+  it("manages versions only for a revalidated accessible file, including off-page items", async () => {
+    const { dispatch, load, getState } = setup();
+    dispatch(navigateFromWorkspace(file, "versions"));
+    await load();
+    expect(mocks.notify).toHaveBeenCalledOnce();
+    expect(getState().globalState.versionControlDialogOpen).toBeFalsy();
+    mocks.list.mockReturnValueOnce(() =>
+      Promise.resolve({ ...listing, files: [], pagination: { ...listing.pagination, next_token: "more" } }),
+    );
+    const renamed = { ...file, capability, name: "Latest", path: folder.path + "/Latest" };
+    mocks.resolve.mockReturnValueOnce(() => Promise.resolve(renamed));
+    dispatch(navigateFromWorkspace(file, "versions"));
+    await load();
+    expect(getState().globalState.versionControlDialogOpen).toBe(true);
+    expect(getState().globalState.versionControlDialogFile).toEqual(renamed);
+    expect(mocks.sidebar).not.toHaveBeenCalled();
+    expect(mocks.open).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
 
   it("does not display a discussion after a lookup failure, loss of permission or an account change", async () => {
     const { dispatch, load } = setup();

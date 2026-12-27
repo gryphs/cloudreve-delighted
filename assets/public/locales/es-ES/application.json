@@ -213,6 +213,27 @@
     "invalidScope": "Elige otra ubicación para la búsqueda.",
     "morePages": "No hay resultados en esta página. Puedes seguir buscando."
   },
+  "storageUsage": {
+    "largest": "Archivos grandes",
+    "versions": "Versiones anteriores",
+    "current": "Versión actual",
+    "auxiliary": "Datos adicionales",
+    "versionCount": "N.º de versiones anteriores",
+    "analyze": "Analizar el uso",
+    "refreshAnalysis": "Actualizar análisis",
+    "analysisHint": "Se incluye el contenido de la papelera y cada copia se cuenta por separado. Los datos adicionales incluyen miniaturas y componentes de Live Photos. Las reservas para subidas pueden causar diferencias con la cuota registrada. El análisis no libera espacio.",
+    "analysisError": "No se pudo analizar el uso. Inténtalo de nuevo.",
+    "quotaError": "No se pudo cargar la cuota.",
+    "overQuota": "Has superado tu cuota de almacenamiento.",
+    "details": "Ver detalles de",
+    "largestHint": "De mayor a menor tamaño actual. Selecciona un nombre para ver los detalles.",
+    "versionsHint": "Solo archivos con versiones anteriores, ordenados por el tamaño total de estas, de mayor a menor. La cantidad se muestra entre paréntesis.",
+    "loadError": "No se pudieron cargar los archivos. Inténtalo de nuevo.",
+    "emptyLargest": "Aún no hay archivos",
+    "emptyLargestHint": "Aquí aparecerán los archivos de «Mis archivos», incluidos los vacíos.",
+    "emptyVersions": "No hay versiones anteriores",
+    "emptyVersionsHint": "Cuando se guarden versiones anteriores, podrás ver aquí el espacio que ocupan."
+  },
   "navbar": {
     "notBefore": "No antes de",
     "notAfter": "No después de",

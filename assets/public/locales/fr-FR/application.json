@@ -216,6 +216,27 @@
     "invalidScope": "Choisissez un autre emplacement pour la recherche.",
     "morePages": "Aucun résultat sur cette page. Vous pouvez poursuivre la recherche."
   },
+  "storageUsage": {
+    "largest": "Fichiers volumineux",
+    "versions": "Versions précédentes",
+    "current": "Versions actuelles",
+    "auxiliary": "Données annexes",
+    "versionCount": "Nombre de versions précédentes",
+    "analyze": "Analyser l’espace utilisé",
+    "refreshAnalysis": "Actualiser l’analyse",
+    "analysisHint": "La corbeille est incluse et chaque copie est comptée séparément. Les données annexes comprennent les miniatures et les fichiers associés aux Live Photos. L’espace réservé aux envois peut expliquer un écart avec le quota enregistré. L’analyse ne libère pas d’espace.",
+    "analysisError": "Analyse impossible. Réessayez.",
+    "quotaError": "Impossible de charger le quota.",
+    "overQuota": "Vous avez dépassé votre quota de stockage.",
+    "details": "Voir les détails de",
+    "largestHint": "Tri par taille actuelle décroissante. Sélectionnez le nom pour voir les détails.",
+    "versionsHint": "Fichiers avec des versions précédentes, triés par taille cumulée décroissante de ces versions. Leur nombre figure entre parenthèses.",
+    "loadError": "Impossible de charger les fichiers. Réessayez.",
+    "emptyLargest": "Aucun fichier",
+    "emptyLargestHint": "Les fichiers de « Mes fichiers » s’affichent ici, y compris les fichiers vides.",
+    "emptyVersions": "Aucune version précédente",
+    "emptyVersionsHint": "La taille des versions précédentes s’affichera ici une fois celles-ci enregistrées."
+  },
   "navbar": {
     "notBefore": "Pas avant",
     "notAfter": "Pas après",

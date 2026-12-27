@@ -28,8 +28,9 @@ export function useWorkspacePage<T extends { id: string }>(
   accountId: string,
   fetchPage: LoadPage<T>,
   beforeLoad?: (append: boolean) => boolean,
+  initialQuery = "",
 ) {
-  const [request, setRequest] = useState<Request>({ query: "" });
+  const [request, setRequest] = useState<Request>({ query: initialQuery });
   const [rows, setRows] = useState<T[]>([]);
   const [next, setNext] = useState<string>();
   const [status, setStatus] = useState<WorkspacePaging["status"]>("loading");

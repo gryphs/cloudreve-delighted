@@ -33,18 +33,27 @@ const Setting = () => {
   const [requestedTab, setTab] = useQueryState(PageTabQuery);
   const [loading, setLoading] = useState(true);
   const [setting, setSetting] = useState<UserSettings | undefined>(undefined);
+  const storage = requestedTab === SettingPageTab.Storage;
 
   useEffect(() => {
+    if (storage || setting) return;
+    let active = true;
     setLoading(true);
     dispatch(loadSiteConfig("login"));
     dispatch(getUserSettings())
       .then((res) => {
-        setSetting(res);
+        if (active) {
+          setSetting(res);
+          setLoading(false);
+        }
       })
-      .finally(() => {
-        setLoading(false);
+      .catch(() => {
+        if (active) setLoading(false);
       });
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [dispatch, setting, storage]);
 
   const tabs: Tab<SettingPageTab>[] = useMemo(() => {
     const res = [];
@@ -85,10 +94,15 @@ const Setting = () => {
           <CSSTransition
             addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
             classNames="fade"
-            key={`${loading}`}
+            key={`${!storage && loading}`}
           >
             <Box>
-              {loading && (
+              {storage && (
+                <Box sx={{ mt: 3 }}>
+                  <StorageSetting />
+                </Box>
+              )}
+              {!storage && loading && (
                 <Box
                   sx={{
                     pt: 20,
@@ -101,7 +115,7 @@ const Setting = () => {
                   <FacebookCircularProgress />
                 </Box>
               )}
-              {!loading && setting && (
+              {!storage && !loading && setting && (
                 <Box
                   sx={{
                     mt: 3,
@@ -110,7 +124,6 @@ const Setting = () => {
                   {tab === SettingPageTab.Profile && <ProfileSetting setting={setting} setSetting={setSetting} />}
                   {tab == SettingPageTab.Preference && <PreferenceSetting setting={setting} setSetting={setSetting} />}
                   {tab == SettingPageTab.Security && <SecuritySetting setting={setting} setSetting={setSetting} />}
-                  {tab === SettingPageTab.Storage && <StorageSetting setting={setting} />}
                 </Box>
               )}
             </Box>

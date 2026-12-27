@@ -209,6 +209,27 @@
     "invalidScope": "此位置不可用于当前搜索，请选择其他位置。",
     "morePages": "此页没有匹配项，还可以继续查找。"
   },
+  "storageUsage": {
+    "largest": "大文件",
+    "versions": "历史版本",
+    "current": "当前版本",
+    "auxiliary": "附属内容",
+    "versionCount": "历史版本数",
+    "analyze": "分析用量",
+    "refreshAnalysis": "刷新分析",
+    "analysisHint": "统计包含回收站中的内容，每份副本单独计入。附属内容包括缩略图、实况照片的关联文件等。上传预留空间等因素可能导致统计与配额记录有差异。分析不会释放空间。",
+    "analysisError": "无法分析用量，请重试。",
+    "quotaError": "无法加载容量配额。",
+    "overQuota": "已用空间超过容量配额。",
+    "details": "查看详情",
+    "largestHint": "按当前版本大小从大到小排列。选择文件名可查看详情。",
+    "versionsHint": "只列有历史版本的文件，按历史版本占用总量从大到小排列。括号中为历史版本数。",
+    "loadError": "无法加载文件，请重试。",
+    "emptyLargest": "暂无文件",
+    "emptyLargestHint": "“我的文件”中的文件会显示在这里，包括空文件。",
+    "emptyVersions": "暂无历史版本",
+    "emptyVersionsHint": "文件保留历史版本后，可在这里查看它们占用的空间。"
+  },
   "navbar": {
     "notBefore": "不早于",
     "notAfter": "不晚于",

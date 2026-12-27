@@ -213,6 +213,27 @@
     "invalidScope": "Wybierz inne miejsce wyszukiwania.",
     "morePages": "Brak wyników na tej stronie. Możesz kontynuować wyszukiwanie."
   },
+  "storageUsage": {
+    "largest": "Duże pliki",
+    "versions": "Poprzednie wersje",
+    "current": "Bieżąca wersja",
+    "auxiliary": "Dane dodatkowe",
+    "versionCount": "Liczba poprzednich wersji",
+    "analyze": "Analizuj użycie",
+    "refreshAnalysis": "Odśwież analizę",
+    "analysisHint": "Analiza obejmuje kosz i liczy każdą kopię osobno. Dane dodatkowe obejmują miniatury i składniki Live Photos. Rezerwacje miejsca na przesyłane pliki mogą powodować różnice względem ewidencji użycia. Analiza nie zwalnia miejsca.",
+    "analysisError": "Nie udało się przeanalizować użycia. Spróbuj ponownie.",
+    "quotaError": "Nie udało się wczytać limitu miejsca.",
+    "overQuota": "Przekroczono limit miejsca.",
+    "details": "Zobacz szczegóły pliku",
+    "largestHint": "Od największej bieżącej wersji. Wybierz nazwę pliku, aby zobaczyć szczegóły.",
+    "versionsHint": "Tylko pliki z poprzednimi wersjami, malejąco według łącznego rozmiaru tych wersji. Ich liczbę podano w nawiasie.",
+    "loadError": "Nie udało się wczytać plików. Spróbuj ponownie.",
+    "emptyLargest": "Brak plików",
+    "emptyLargestHint": "Tutaj pojawią się pliki z sekcji „Moje pliki”, w tym puste pliki.",
+    "emptyVersions": "Brak poprzednich wersji",
+    "emptyVersionsHint": "Po zapisaniu poprzednich wersji zobaczysz tu, ile zajmują miejsca."
+  },
   "navbar": {
     "notBefore": "Nie wcześniej niż",
     "notAfter": "Nie później niż",

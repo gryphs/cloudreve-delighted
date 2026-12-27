@@ -1,11 +1,15 @@
-import { Box, Stack, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Box, Button, Skeleton, Stack, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Capacity, UserSettings } from "../../../api/user.ts";
+import { Capacity } from "../../../api/user.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
+import { loadSiteConfig } from "../../../redux/thunks/site.ts";
+import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
 import SettingForm from "./SettingForm.tsx";
+import StorageAnalysis from "./StorageAnalysis";
+import StorageFiles from "./StorageFiles";
 
 export const StorageBar = styled(Box)(({ theme }) => ({
   height: "10px",
@@ -30,10 +34,6 @@ export const StorageBlock = styled(Box)(() => ({
   borderRadius: "50%",
   marginRight: "5px",
 }));
-
-export interface StorageSettingProps {
-  setting: UserSettings;
-}
 
 export const CapacityBar = ({ capacity, forceRow }: { capacity?: Capacity; forceRow?: boolean }) => {
   const theme = useTheme();
@@ -86,24 +86,41 @@ export const CapacityBar = ({ capacity, forceRow }: { capacity?: Capacity; force
   );
 };
 
-const StorageSetting = (_props: StorageSettingProps) => {
+export default function StorageSetting() {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const capacity = useAppSelector((state) => state.fileManager[0].capacity);
+  const accountId = SessionManager.currentLoginOrNull()?.user.id;
+  const snapshot = useAppSelector((state) => state.fileManager[0].capacity);
+  const own = snapshot?.accountId === accountId ? snapshot : undefined;
+  const capacity = own?.data;
 
   useEffect(() => {
-    dispatch(updateUserCapacity(0));
-  }, [dispatch]);
+    if (!accountId) return;
+    dispatch(updateUserCapacity(0, true));
+    Promise.resolve(dispatch(loadSiteConfig("explorer"))).catch(() => {});
+  }, [dispatch, accountId]);
 
+  if (!accountId) return null;
   return (
-    <Stack spacing={3}>
-      <SettingForm title={t("vas.quota")}>
-        <Box sx={{ mt: 1 }}>
-          <CapacityBar capacity={capacity} />
-        </Box>
+    <Stack key={accountId} spacing={2}>
+      <SettingForm lgWidth={12} title={t("vas.quota")}>
+        <Stack spacing={1.5} mt={1}>
+          {capacity ? <CapacityBar capacity={capacity} /> : own?.status !== "failed" && <Skeleton height={36} />}
+          {own?.status === "failed" && (
+            <Alert
+              severity="warning"
+              action={<Button onClick={() => dispatch(updateUserCapacity(0))}>{t("uploader.retry")}</Button>}
+            >
+              {t("storageUsage.quotaError")}
+            </Alert>
+          )}
+          {capacity && capacity.used > capacity.total && (
+            <Alert severity="warning">{t("storageUsage.overQuota")}</Alert>
+          )}
+          <StorageAnalysis accountId={accountId} />
+        </Stack>
       </SettingForm>
+      <StorageFiles accountId={accountId} />
     </Stack>
   );
-};
-
-export default StorageSetting;
+}

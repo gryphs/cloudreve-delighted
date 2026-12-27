@@ -216,6 +216,27 @@
     "invalidScope": "Seleziona un’altra posizione per la ricerca.",
     "morePages": "Nessun risultato in questa pagina. Puoi continuare la ricerca."
   },
+  "storageUsage": {
+    "largest": "File grandi",
+    "versions": "Versioni precedenti",
+    "current": "Versioni attuali",
+    "auxiliary": "Dati aggiuntivi",
+    "versionCount": "Numero di versioni precedenti",
+    "analyze": "Analizza utilizzo",
+    "refreshAnalysis": "Aggiorna analisi",
+    "analysisHint": "Sono inclusi i file nel cestino. Ogni copia viene conteggiata separatamente. I dati aggiuntivi includono miniature e file associati alle Live Photo. Lo spazio riservato ai caricamenti può causare differenze rispetto alla quota registrata. L’analisi non libera spazio.",
+    "analysisError": "Impossibile analizzare l’utilizzo. Riprova.",
+    "quotaError": "Impossibile caricare la quota.",
+    "overQuota": "Hai superato la quota di spazio disponibile.",
+    "details": "Mostra dettagli di",
+    "largestHint": "In ordine decrescente di dimensione attuale. Seleziona un nome per vedere i dettagli.",
+    "versionsHint": "Solo file con versioni precedenti, ordinati per dimensione complessiva decrescente di tali versioni. Il numero è tra parentesi.",
+    "loadError": "Impossibile caricare i file. Riprova.",
+    "emptyLargest": "Nessun file",
+    "emptyLargestHint": "Qui vengono mostrati i file di «I miei file», inclusi quelli vuoti.",
+    "emptyVersions": "Nessuna versione precedente",
+    "emptyVersionsHint": "Quando verranno salvate versioni precedenti, potrai verificarne le dimensioni qui."
+  },
   "navbar": {
     "notBefore": "Non prima di",
     "notAfter": "Non dopo",

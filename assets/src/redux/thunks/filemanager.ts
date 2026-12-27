@@ -59,6 +59,7 @@ import {
   setShareReadmeDetect,
   setUploadFromClipboardDialog,
   setUploadRawFiles,
+  setVersionControlDialog,
 } from "../globalStateSlice.ts";
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
 import { AppThunk } from "../store.ts";
@@ -216,6 +217,9 @@ function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse
       file.id !== target.id ||
       !isWorkspaceFile(file, target.accountId) ||
       workspaceParent(file) !== target.path ||
+      (target.action === "versions" &&
+        (file.type !== FileType.file || !new Boolset(file.capability).enabled(NavigatorCapability.version_control))) ||
+      (target.action === "details" && !new Boolset(file.capability).enabled(NavigatorCapability.info)) ||
       (target.action === "discussion" && !new Boolset(file.capability).enabled(NavigatorCapability.comment))
     ) {
       enqueueSnackbar(i18next.t("application:workspace.unavailable"), { variant: "warning" });
@@ -226,6 +230,10 @@ function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse
       return;
     }
     if (inPage) dispatch(setSelected({ index, value: [file] }));
+    if (target.action === "versions") {
+      dispatch(setVersionControlDialog({ open: true, file }));
+      return;
+    }
     if (target.action !== "locate") dispatch(openSidebar(index, file, target.action));
     else if (!inPage) dispatch(openSidebar(index, file));
   };
@@ -468,16 +476,25 @@ export function changeSortOption(index: number, sortBy: string, sortDirection: s
   };
 }
 
-export function updateUserCapacity(index: number): AppThunk {
-  return async (dispatch, _getState) => {
-    if (!SessionManager.currentLoginOrNull()) {
-      return;
-    }
+export function updateUserCapacity(index: number, ifIdle = false): AppThunk<Promise<void>> {
+  return async (dispatch, getState) => {
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    if (!accountId) return;
+    const previous = getState().fileManager[index].capacity;
+    const sameAccount = previous?.accountId === accountId;
+    // The drawer and settings mount together. A refresh after a write always
+    // supersedes that read, even when it is still pending.
+    if (ifIdle && sameAccount && previous.status === "loading") return;
+    const data = sameAccount ? previous.data : undefined;
+    dispatch(setCapacity({ index, value: { accountId, status: "loading", data } }));
+    const pending = getState().fileManager[index].capacity;
+    const current = () =>
+      pending === getState().fileManager[index].capacity && accountId === SessionManager.currentLoginOrNull()?.user.id;
     try {
       const capacity = await dispatch(getUserCapacity());
-      dispatch(setCapacity({ index, value: capacity }));
-    } catch (e) {
-      console.warn("Failed to load user capacity", e);
+      if (current()) dispatch(setCapacity({ index, value: { accountId, status: "ready", data: capacity } }));
+    } catch {
+      if (current()) dispatch(setCapacity({ index, value: { accountId, status: "failed", data } }));
     }
   };
 }

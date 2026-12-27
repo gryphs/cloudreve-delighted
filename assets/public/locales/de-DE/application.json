@@ -213,6 +213,27 @@
     "invalidScope": "Wähle einen anderen Ort für die Suche.",
     "morePages": "Auf dieser Seite gibt es keine Treffer. Du kannst weitersuchen."
   },
+  "storageUsage": {
+    "largest": "Große Dateien",
+    "versions": "Frühere Versionen",
+    "current": "Aktuelle Versionen",
+    "auxiliary": "Zusatzdaten",
+    "versionCount": "Anzahl früherer Versionen",
+    "analyze": "Belegung analysieren",
+    "refreshAnalysis": "Analyse aktualisieren",
+    "analysisHint": "Inhalte im Papierkorb zählen mit, jede Kopie zählt einzeln. Zusatzdaten umfassen Vorschaubilder und Bestandteile von Live Photos. Reservierter Speicher für Uploads kann zu Abweichungen vom erfassten Verbrauch führen. Die Analyse gibt keinen Speicher frei.",
+    "analysisError": "Analyse fehlgeschlagen. Versuche es erneut.",
+    "quotaError": "Speicherkontingent konnte nicht geladen werden.",
+    "overQuota": "Dein Speicherkontingent ist überschritten.",
+    "details": "Details anzeigen für",
+    "largestHint": "Nach aktueller Größe absteigend sortiert. Wähle einen Dateinamen für Details.",
+    "versionsHint": "Nur Dateien mit früheren Versionen, absteigend nach deren Gesamtgröße sortiert. Die Anzahl steht in Klammern.",
+    "loadError": "Dateien konnten nicht geladen werden. Versuche es erneut.",
+    "emptyLargest": "Noch keine Dateien",
+    "emptyLargestHint": "Hier erscheinen alle Dateien aus „Meine Dateien“, auch leere Dateien.",
+    "emptyVersions": "Keine früheren Versionen",
+    "emptyVersionsHint": "Hier siehst du die Größe früherer Versionen, sobald sie gespeichert werden."
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",
