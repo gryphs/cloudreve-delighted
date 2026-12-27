@@ -861,6 +861,8 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 				controllers.FromQuery[sharesvc.ShareInfoService](sharesvc.ShareInfoParamCtx{}),
 				controllers.GetShare,
 			)
+			// Receiving directed links is private to the signed-in account.
+			share.GET("received", middleware.LoginRequired(), middleware.FirstPartyRequired(), controllers.ListReceivedShares)
 			// List my shares
 			share.GET("",
 				middleware.LoginRequired(),

@@ -33,13 +33,18 @@ func TestWorkspaceRequestPrivacy(t *testing.T) {
 	r := gin.New()
 	r.ContextWithFallback = true
 	r.Use(func(c *gin.Context) { util.WithValue(c, logging.LoggerCtx{}, log) }, Logging())
-	for _, path := range []string{route, route + "/:id", "/api/v4/file/unrelated"} {
+	for _, path := range []string{route, route + "/:id", "/api/v4/file/unrelated",
+		"/api/v4/share/received", "/api/v4/share/info/:id", "/s/:id", "/s/:id/:password"} {
 		r.GET(path, func(c *gin.Context) { c.Status(http.StatusOK) })
 	}
 	for path, want := range map[string]string{
-		route + "?q=private-query&next_page_token=private-cursor": route,
-		route + "/private-file":                                   route + "/:id",
-		"/api/v4/file/unrelated?q=keep":                           "/api/v4/file/unrelated?q=keep",
+		route + "?q=private-query&next_page_token=private-cursor":               route,
+		route + "/private-file":                                                 route + "/:id",
+		"/api/v4/share/received?q=private-query&next_page_token=private-cursor": "/api/v4/share/received",
+		"/api/v4/share/info/private-link?password=private-password":             "/api/v4/share/info/:id",
+		"/s/private-link":                  "/s/:id",
+		"/s/private-link/private-password": "/s/:id/:password",
+		"/api/v4/file/unrelated?q=keep":    "/api/v4/file/unrelated?q=keep",
 	} {
 		log.last = ""
 		r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
