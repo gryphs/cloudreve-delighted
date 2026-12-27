@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/queue"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
@@ -361,7 +362,10 @@ func (m *manager) cancelUploadSession(ctx context.Context, path *fs.URI, session
 		releaseUploadSessionLock(session.Props.UploadSessionID)
 	}
 
-	// Delete stale entities
+	return m.recycleCancelledUpload(ctx, staleEntities, indexDiff)
+}
+
+func (m *manager) recycleCancelledUpload(ctx context.Context, staleEntities []fs.Entity, indexDiff *fs.IndexDiff) error {
 	if len(staleEntities) > 0 {
 		t, err := newExplicitEntityRecycleTask(ctx, lo.Map(staleEntities, func(entity fs.Entity, index int) int {
 			return entity.ID()
@@ -465,33 +469,48 @@ func (m *manager) Update(ctx context.Context, req *fs.UploadRequest, opts ...fs.
 	return file, nil
 }
 
+// A failed lookup may leave the original upload lock unreleased. Never
+// unlock a replacement by name, or a token belonging to another user.
+func (m *manager) releaseFailedUploadLock(ctx context.Context, session *fs.UploadSession) {
+	if m.stateless || session.LockToken == "" || m.user == nil || session.UID != m.user.ID {
+		return
+	}
+	if err := m.Unlock(ctx, session.LockToken); err != nil && !errors.Is(err, lock.ErrNoSuchLock) {
+		m.l.Warning("Failed to release upload lock")
+	}
+}
+
 func (m *manager) OnUploadFailed(ctx context.Context, session *fs.UploadSession) {
 	ctx = context.WithoutCancel(ctx)
-	if session == nil || session.Props == nil {
+	if session == nil {
+		return
+	}
+	if session.Props == nil {
+		m.releaseFailedUploadLock(ctx, session)
 		return
 	}
 	defer releaseUploadSessionLock(session.Props.UploadSessionID)
-	if !m.stateless && !session.Importing && session.Props.Uri != nil && session.Props.Uri.FileSystem() == constants.FileSystemShare {
-		if err := m.cancelUploadSession(ctx, session.Props.Uri, session.Props.UploadSessionID, session); err != nil {
-			m.l.Warning("Failed to cancel shared upload: %s", err)
-		}
-		return
-	}
 	if !m.stateless {
-		if session.LockToken != "" {
-			if err := m.Unlock(ctx, session.LockToken); err != nil {
-				m.l.Warning("OnUploadFailed hook failed to unlock: %s", err)
+		if session.Importing || session.Props.Uri == nil {
+			m.releaseFailedUploadLock(ctx, session)
+			return
+		}
+		var err error
+		if session.Props.Uri.FileSystem() == constants.FileSystemShare {
+			err = m.cancelUploadSession(ctx, session.Props.Uri, session.Props.UploadSessionID, session)
+		} else {
+			// Direct uploads have no driver token to cancel. Keep the lock and
+			// let the filesystem match the original file, entity and upload UUID.
+			var stale []fs.Entity
+			var diff *fs.IndexDiff
+			stale, diff, err = m.fs.CancelUploadSession(ctx, session.Props.Uri, session.Props.UploadSessionID, session)
+			if err == nil {
+				err = m.recycleCancelledUpload(ctx, stale, diff)
 			}
 		}
-
-		if session.NewFileCreated {
-			if err := m.Delete(ctx, []*fs.URI{session.Props.Uri}, fs.WithSysSkipSoftDelete(true)); err != nil {
-				m.l.Warning("OnUploadFailed hook failed to delete file: %s", err)
-			}
-		} else if !session.Importing {
-			if _, err := m.fs.VersionControl(ctx, session.Props.Uri, session.EntityID, true); err != nil {
-				m.l.Warning("OnUploadFailed hook failed to version control: %s", err)
-			}
+		if err != nil {
+			m.releaseFailedUploadLock(ctx, session)
+			m.l.Warning("Failed to clean up upload placeholder (code %d)", serializer.Err(ctx, err).Code)
 		}
 	} else {
 		d, err := m.GetStorageDriver(ctx, m.CastStoragePolicyOnSlave(ctx, session.Policy))

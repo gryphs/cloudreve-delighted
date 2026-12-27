@@ -394,3 +394,91 @@ func TestIdentityCreateOnlyNameClaimedBeforeLock(t *testing.T) {
 	require.Equal(t, 2, f.db.Entity.Query().CountX(ctx))
 	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
 }
+
+func TestIdentityCleanupOnlyDeletesItsOwnPlaceholder(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+	dst := newMyUri().Join("failed-save.txt")
+	req := f.request(dst, "")
+	req.Props.EntityType = nil
+	session, err := f.PrepareUpload(ctx, req)
+	require.NoError(t, err)
+	require.NotEmpty(t, session.LockToken)
+	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+
+	cancel := func(s *fs.UploadSession) error {
+		_, _, err := f.CancelUploadSession(ctx, dst, s.Props.UploadSessionID, s)
+		return err
+	}
+	other := *session
+	other.EntityID = f.current.ID
+	require.Error(t, cancel(&other))
+	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+	require.NoError(t, cancel(session))
+	require.False(t, f.db.File.Query().Where(file.ID(session.FileID)).ExistX(ctx))
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+
+	// A repeated failure callback must not remove a later occupant of this name.
+	f.db.File.UpdateOne(f.original).SetName(dst.Name()).ExecX(ctx)
+	require.Error(t, cancel(session))
+	require.Equal(t, f.original.ID, f.db.File.Query().Where(file.Name(dst.Name())).OnlyX(ctx).ID)
+	require.Equal(t, 2, f.original.QueryEntities().CountX(ctx))
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+
+	// A failed edit only removes the unpublished revision, not the original file.
+	guarded := f.bind(t, f.uri, f.replacement.ID)
+	edit, err := f.PrepareUpload(guarded, f.request(f.uri, ""))
+	require.NoError(t, err)
+	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+	_, _, err = f.CancelUploadSession(guarded, f.uri, edit.Props.UploadSessionID, edit)
+	require.NoError(t, err)
+	require.Equal(t, f.current.ID, f.db.File.GetX(ctx, f.replacement.ID).PrimaryEntity)
+	require.Equal(t, 2, f.replacement.QueryEntities().CountX(ctx))
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+}
+
+func TestIdentityCleanupRechecksUploadUUIDUnderLock(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+	dst := newMyUri().Join("published.txt")
+	req := f.request(dst, "")
+	req.Props.EntityType = nil
+	session, err := f.PrepareUpload(ctx, req)
+	require.NoError(t, err)
+	// Model successful publication after the cancellation read the original
+	// placeholder but before it could acquire the lock.
+	f.ls = &beforeIdentityLock{LockSystem: f.ls, before: func() {
+		f.db.Entity.UpdateOneID(session.EntityID).ClearUploadSessionID().ExecX(ctx)
+		f.db.File.UpdateOneID(session.FileID).SetPrimaryEntity(session.EntityID).SetSize(req.Props.Size).ExecX(ctx)
+	}}
+	_, _, err = f.CancelUploadSession(ctx, dst, session.Props.UploadSessionID, session)
+	require.Error(t, err)
+	require.Equal(t, serializer.CodeNotFound, serializer.Err(ctx, err).Code)
+	require.Equal(t, session.EntityID, f.db.File.GetX(ctx, session.FileID).PrimaryEntity)
+	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+}
+
+func TestIdentityCleanupOfMovedReservationKeepsReplacementAndReleasesOriginalLock(t *testing.T) {
+	for _, reused := range []bool{false, true} {
+		t.Run(map[bool]string{true: "reused", false: "missing"}[reused], func(t *testing.T) {
+			f := newIdentityFixture(t)
+			ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+			dst := newMyUri().Join("failed-save.txt")
+			req := f.request(dst, "")
+			req.Props.EntityType = nil
+			session, err := f.PrepareUpload(ctx, req)
+			require.NoError(t, err)
+			f.db.File.UpdateOneID(session.FileID).SetName("moved-placeholder").ExecX(ctx)
+			if reused {
+				f.db.File.UpdateOne(f.original).SetName(dst.Name()).ExecX(ctx)
+			}
+			_, _, err = f.CancelUploadSession(ctx, dst, session.Props.UploadSessionID, session)
+			require.NoError(t, err)
+			require.False(t, f.db.File.Query().Where(file.ID(session.FileID)).ExistX(ctx))
+			require.Equal(t, f.current.ID, f.db.File.GetX(ctx, f.original.ID).PrimaryEntity)
+			require.Equal(t, 2, f.original.QueryEntities().CountX(ctx))
+			require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+			require.ErrorIs(t, f.Unlock(ctx, session.LockToken), lock.ErrNoSuchLock)
+		})
+	}
+}
