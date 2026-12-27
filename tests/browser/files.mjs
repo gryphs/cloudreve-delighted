@@ -9,12 +9,12 @@ const isWrite = (request) =>
   new URL(request.url()).pathname === "/api/v4/file/content";
 
 await withFixture(
-  async ({ open, admin, member, asAdmin, uri, origin, shared, upload, reviseFile }) => {
+  async ({ open, admin, member, asAdmin, asMember, uri, origin, shared, upload, reviseFile }) => {
     const name = "示例说明.txt";
     const path = uri + "/" + name;
     const source = "Share the test.\nSecond line.\n";
-    const read = async (target = path) => {
-      const { urls } = await asAdmin("/file/url", {
+    const read = async (target = path, account = asAdmin) => {
+      const { urls } = await account("/file/url", {
         uris: [target],
         download: true,
       });
@@ -206,6 +206,56 @@ await withFixture(
       } finally {
         await page.context().close();
       }
+    }
+    // Copies can share the previous entity. An editor opened on one file
+    // must not write through a path now occupied by the other one.
+    await setRights(15);
+    const stale = await pageFor([member]);
+    try {
+      const dialog = await openText(stale);
+      await replace(stale, "保留这份草稿");
+      const original = await asAdmin("/file/info?" + new URLSearchParams({ uri: path }));
+      const folder = uri + "/Sample";
+      await asAdmin("/file/move", { uris: [path], dst: folder, copy: true });
+      await asAdmin("/file/rename", { uri: path, new_name: "原件.txt" });
+      await asAdmin("/file/move", { uris: [folder + "/" + name], dst: uri, copy: false });
+      const copy = await asAdmin("/file/info?" + new URLSearchParams({ uri: path }));
+      assert.notEqual(copy.id, original.id);
+      assert.equal(copy.primary_entity, original.primary_entity);
+      const [write, code] = await Promise.all([stale.waitForRequest(isWrite), save(stale)]);
+      assert.equal(new URL(write.url()).searchParams.get("file_id"), original.id);
+      assert.equal(code, 409);
+      await exact(stale, "文件已移动或被替换").waitFor();
+      assert.equal(await button(stale, "覆盖").count(), 0);
+      await screenshot(stale, "files-replaced");
+      await button(stale, "取消").click();
+      await button(dialog, "保存", false).waitFor();
+      await exact(stale, "保留这份草稿").first().waitFor();
+      assert.equal(await read(), "文件所有者的编辑");
+      assert.equal(await read(uri + "/原件.txt"), "文件所有者的编辑");
+      assert.equal(await save(stale), 409);
+      const conflictDialog = stale.getByRole("dialog").filter({ hasText: "文件已移动或被替换" }).last();
+      await button(conflictDialog, "另存为").click();
+      const draft = "核对草稿.txt";
+      const picker = stale.getByRole("dialog").filter({ has: stale.getByRole("textbox", { name: "文件名" }) });
+      await picker.getByText("我的文件", { exact: true }).first().click();
+      await picker.getByRole("textbox", { name: "文件名" }).fill(draft);
+      const [created] = await Promise.all([
+        stale.waitForResponse((response) => isWrite(response.request())),
+        button(picker, "另存为", false).click(),
+      ]);
+      const params = new URL(created.url()).searchParams;
+      assert.equal(params.get("create_only"), "true");
+      assert(!params.has("file_id") && !params.has("previous"));
+      assert.equal((await created.json()).code, 0);
+      assert.equal(await read("cloudreve://my/" + draft, asMember), "保留这份草稿");
+      assert.equal(await read(), "文件所有者的编辑");
+      console.log("PASS stale editor keeps the draft and saves a personal copy without replacing either original");
+    } catch (error) {
+      await screenshot(stale, "error-files-replaced").catch(() => {});
+      throw error;
+    } finally {
+      await stale.context().close();
     }
     assert.deepEqual(errors, []);
   },

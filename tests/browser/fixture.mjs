@@ -236,6 +236,7 @@ export async function withFixture(run, { identityProvider } = {}) {
       directory,
       uri,
       asAdmin,
+      asMember: (path, data, method) => api(path, data, member.session, method),
       upload,
       reviseFile,
     });
