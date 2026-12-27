@@ -2,20 +2,12 @@ import dayjs from "dayjs";
 import i18next from "i18next";
 import { enqueueSnackbar } from "notistack";
 import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "../../api/api.ts";
-import {
-  ExplorerView,
-  FileResponse,
-  FileType,
-  ListResponse,
-  Metadata,
-  NavigatorCapability,
-} from "../../api/explorer.ts";
+import { ExplorerView, FileResponse, FileType, ListResponse, NavigatorCapability } from "../../api/explorer.ts";
 import { getWorkspaceItem } from "../../api/workspace.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
 import { FileManagerIndex } from "../../component/FileManager/FileManager.tsx";
 import { getPaginationState } from "../../component/FileManager/Pagination/PaginationFooter.tsx";
-import { Condition, ConditionType } from "../../component/FileManager/Search/AdvanceSearch/ConditionBox.tsx";
 import { MinPageSize } from "../../component/FileManager/TopBar/ViewOptionPopover.tsx";
 import { SelectType } from "../../component/Uploader/core";
 import { Task } from "../../component/Uploader/core/types.ts";
@@ -25,7 +17,7 @@ import { router } from "../../router";
 import SessionManager, { UserSettings } from "../../session";
 import { getFileLinkedUri, sleep } from "../../util";
 import Boolset from "../../util/boolset.ts";
-import CrUri, { Filesystem, SearchParam, UriQuery } from "../../util/uri.ts";
+import CrUri, { Filesystem, UriQuery } from "../../util/uri.ts";
 import { isWorkspaceFile } from "../../util/workspace.ts";
 import {
   appendListResponse,
@@ -57,14 +49,11 @@ import {
   WorkspaceTarget,
 } from "../fileManagerSlice.ts";
 import {
-  closeAdvanceSearch,
   closeImageViewer,
   closeSidebar,
   resetDialogs,
   selectForUpload,
-  setAdvanceSearch,
   setPinFileDialog,
-  setSearchPopup,
   setShareReadmeDetect,
   setUploadFromClipboardDialog,
   setUploadRawFiles,
@@ -644,108 +633,6 @@ export function resetFm(index: number): AppThunk {
     dispatch(resetFileManager(index));
     if (index === FileManagerIndex.main) dispatch(closeSidebar());
     dispatch(resetDialogs());
-  };
-}
-
-// Regex to split by spaces, but keep anything in quotes together
-const SPACE_RE = / +(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)/;
-
-export function quickSearch(index: number, base: string, keyword: string): AppThunk {
-  return async (dispatch, _getState) => {
-    const crUri = new CrUri(base);
-    crUri.setSearchParam({
-      name: keyword.split(SPACE_RE).filter((x) => x),
-      case_folding: true,
-    });
-    dispatch(navigateToPath(index, crUri.toString()));
-    dispatch(setSearchPopup(false));
-  };
-}
-
-export function advancedSearch(index: number, conditions: Condition[]): AppThunk {
-  return async (dispatch, _getState) => {
-    const params: SearchParam = {};
-    let base = "";
-    conditions.forEach((condition) => {
-      switch (condition.type) {
-        case ConditionType.base:
-          base = condition.base_uri ?? defaultPath;
-          break;
-        case ConditionType.name:
-          if (condition.names?.length ?? 0 > 0) {
-            params.name = condition.names;
-            params.name_op_or = condition.name_op_or;
-            params.case_folding = condition.case_folding;
-          }
-          break;
-        case ConditionType.type:
-          params.type = condition.file_type;
-          break;
-        case ConditionType.tag:
-          if (!params.metadata) {
-            params.metadata = {};
-          }
-          if (condition.tags) {
-            condition.tags.forEach((tag) => {
-              if (params.metadata) {
-                params.metadata[Metadata.tag_prefix + tag] = "";
-              }
-            });
-          }
-          break;
-        case ConditionType.metadata:
-          if (condition.metadata_key && !condition.metadata_strong_match) {
-            if (!params.metadata) {
-              params.metadata = {};
-            }
-            params.metadata[condition.metadata_key] = condition.metadata_value ?? "";
-          }
-          if (condition.metadata_key && condition.metadata_strong_match) {
-            if (!params.metadata_strong_match) {
-              params.metadata_strong_match = {};
-            }
-            params.metadata_strong_match[condition.metadata_key] = condition.metadata_value ?? "";
-          }
-          break;
-        case ConditionType.size:
-          if (condition.size_gte != undefined || condition.size_lte != undefined) {
-            params.size_gte = condition.size_gte;
-            params.size_lte = condition.size_lte;
-          }
-          break;
-        case ConditionType.created:
-          if (condition.created_gte != undefined || condition.created_lte != undefined) {
-            params.created_at_gte = condition.created_gte;
-            params.created_at_lte = condition.created_lte;
-          }
-          break;
-        case ConditionType.modified:
-          if (condition.updated_gte != undefined || condition.updated_lte != undefined) {
-            params.updated_at_gte = condition.updated_gte;
-            params.updated_at_lte = condition.updated_lte;
-          }
-          break;
-      }
-    });
-
-    const crUri = new CrUri(base);
-    crUri.setSearchParam(params);
-    dispatch(navigateToPath(index, crUri.toString()));
-    dispatch(closeAdvanceSearch());
-  };
-}
-
-export function openAdvancedSearch(index: number, initialKeywords?: string): AppThunk {
-  return async (dispatch, getState) => {
-    const current_base = getState().fileManager[index].pure_path;
-    dispatch(setSearchPopup(false));
-    dispatch(
-      setAdvanceSearch({
-        open: true,
-        basePath: current_base ?? defaultPath,
-        nameCondition: initialKeywords != undefined ? initialKeywords.split(SPACE_RE).filter((x) => x) : undefined,
-      }),
-    );
   };
 }
 

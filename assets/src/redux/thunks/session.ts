@@ -15,6 +15,7 @@ import {
   setDrawerWidth,
   setPolicyOptionCache,
   setPreferredTheme,
+  setSearchPopup,
   setUserInfoCache,
 } from "../globalStateSlice.ts";
 import { AppThunk } from "../store.ts";
@@ -46,6 +47,7 @@ export function setTargetSession(session: LoginResponse): AppThunk {
     // TODO: clear fm cache
     dispatch(setPolicyOptionCache());
     dispatch(closeSidebar());
+    dispatch(setSearchPopup(false));
     dispatch(clearSessionCache({ index: 0, value: undefined }));
     refreshTimeZone();
   };

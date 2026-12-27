@@ -267,6 +267,8 @@ export function getFileList(req: ListFileService, skipSnackbar = true): ThunkRes
       send(
         "/file",
         {
+          // This caller expects a complete page, even on sites offering SSE search.
+          headers: { Accept: "application/json" },
           params: req,
           method: "GET",
         },

@@ -16,6 +16,7 @@ import Explorer from "./Explorer/Explorer.tsx";
 import { FmIndexContext } from "./FmIndexContext.tsx";
 import PaginationFooter from "./Pagination/PaginationFooter.tsx";
 import { ReadMe } from "./ReadMe/ReadMe.tsx";
+import { SearchIndicator } from "./Search/SearchIndicator";
 import Sidebar from "./Sidebar/Sidebar.tsx";
 import SidebarDialog from "./Sidebar/SidebarDialog.tsx";
 import NavHeader from "./TopBar/NavHeader.tsx";
@@ -122,6 +123,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
         spacing={1}
       >
         <NavHeader />
+        <SearchIndicator />
         {index === FileManagerIndex.main && <SharedShortcutsHeader />}
         <Box sx={{ display: "flex", flexGrow: 1, overflowY: "auto" }}>
           <Explorer />

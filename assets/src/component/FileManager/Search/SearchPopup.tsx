@@ -1,334 +1,238 @@
+import ClearRounded from "@mui/icons-material/ClearRounded";
+import CloseRounded from "@mui/icons-material/CloseRounded";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import TuneRounded from "@mui/icons-material/TuneRounded";
 import {
+  Alert,
   Box,
-  debounce,
+  Button,
   Dialog,
-  Divider,
+  DialogContent,
   Grow,
   IconButton,
-  styled,
+  InputAdornment,
+  LinearProgress,
+  Stack,
+  TextField,
   Tooltip,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
 import { TransitionProps } from "@mui/material/transitions";
-import Fuse from "fuse.js";
-import { forwardRef, useCallback, useEffect, useMemo, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { sendFullTextSearch } from "../../../api/api.ts";
-import {
-  FileResponse,
-  FullTextSearchResults,
-  FullTextSearchResult as FullTextSearchResultType,
-} from "../../../api/explorer.ts";
-import { defaultPath } from "../../../hooks/useNavigation.tsx";
-import { setSearchPopup } from "../../../redux/globalStateSlice.ts";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
-import { openAdvancedSearch, quickSearch } from "../../../redux/thunks/filemanager.ts";
+import { defaultPath } from "../../../hooks/useNavigation";
+import { setSearchPopup } from "../../../redux/globalStateSlice";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { navigateToPath } from "../../../redux/thunks/filemanager";
 import SessionManager from "../../../session";
-import CrUri, { Filesystem } from "../../../util/uri.ts";
-import AutoHeight from "../../Common/AutoHeight.tsx";
-import { OutlineIconTextField } from "../../Common/Form/OutlineIconTextField.tsx";
-import Options from "../../Icons/Options.tsx";
-import { FileManagerIndex } from "../FileManager.tsx";
-import FullSearchOption from "./FullSearchOptions.tsx";
-import FullTextSearchResultList from "./FullTextSearchResult.tsx";
-import FuzzySearchResult from "./FuzzySearchResult.tsx";
+import {
+  allowedSearchBase,
+  editKeywords,
+  readSearch,
+  searchConditions,
+  SearchDraft,
+  searchPath,
+  searchScopes,
+  validRanges,
+} from "../../../util/search";
+import { FileManagerIndex } from "../FileManager";
+import SearchFilters from "./SearchFilters";
+import { AppliedFilters } from "./SearchIndicator";
+import SearchSuggestions from "./SearchSuggestions";
 
-const StyledDialog = styled(Dialog)<{
-  expanded?: boolean;
-}>(({ theme, expanded }) => ({
-  "& .MuiDialog-container": {
-    alignItems: "flex-start",
-    height: expanded ? "100%" : "initial",
-  },
-  zIndex: theme.zIndex.modal - 1,
-}));
-
-const StyledOutlinedIconTextFiled = styled(OutlineIconTextField)(() => ({
-  "& .MuiOutlinedInput-notchedOutline": {
-    border: "none",
-  },
-}));
+const AdvanceSearch = lazy(() => import("./AdvanceSearch/AdvanceSearch"));
 
 export const GrowDialogTransition = forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement<any, any>;
-  },
+  props: TransitionProps & { children: React.ReactElement<any, any> },
   ref: React.Ref<unknown>,
 ) {
   return <Grow ref={ref} {...props} />;
 });
 
-const SearchPopup = () => {
+interface SearchContext {
+  path: string;
+  accountId?: string;
+  singleFile: boolean;
+}
+
+function SearchForm({ path, accountId, singleFile }: SearchContext) {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+  const [origin] = useState({ path, accountId });
+  const scopes = searchScopes(path, accountId, singleFile);
+  const initialBase = scopes[0]?.base ?? "";
+  const [draft, setDraft] = useState<SearchDraft>(() => ({ base: initialBase, params: readSearch(path).params }));
+  const [text, setText] = useState(() => draft.params.name?.join(" ") ?? "");
+  const [advanced, setAdvanced] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>();
+  const stale = origin.accountId !== accountId || origin.path !== path;
+  useEffect(() => {
+    if (stale) dispatch(setSearchPopup(false));
+  }, [stale, dispatch]);
+  if (stale) return null;
 
-  const [keywords, setKeywords] = useState("");
-  const [searchedKeyword, setSearchedKeyword] = useState("");
-  const [treeSearchResults, setTreeSearchResults] = useState<FileResponse[]>([]);
-  const [fullTextResults, setFullTextResults] = useState<FullTextSearchResultType[]>([]);
-  const [fullTextTotal, setFullTextTotal] = useState(0);
-  const [fullTextLoading, setFullTextLoading] = useState(false);
-
-  const onClose = () => {
-    dispatch(setSearchPopup(false));
-    setKeywords("");
-    setSearchedKeyword("");
-    setFullTextResults([]);
-    setFullTextTotal(0);
+  // The folder picker in advanced search may have chosen a different subfolder.
+  if (draft.base && !scopes.some((scope) => scope.base === draft.base)) {
+    const picked = searchScopes(draft.base, accountId)[0];
+    if (picked) scopes.unshift(picked);
+  }
+  const close = () => dispatch(setSearchPopup(false));
+  const hasFilters = searchConditions(draft.params).length > 0;
+  const valid = validRanges(draft.params);
+  const allowed = allowedSearchBase(path, draft.base, accountId);
+  const submit = (next: SearchDraft) => {
+    if (composing || !searchConditions(next.params).length || !validRanges(next.params)) return;
+    if (!allowedSearchBase(path, next.base, accountId)) return;
+    if (SessionManager.currentLoginOrNull()?.user.id !== accountId) return close();
+    dispatch(navigateToPath(FileManagerIndex.main, searchPath(next)));
+    close();
+  };
+  const reset = () => {
+    setText("");
+    setDraft({ base: initialBase, params: {} });
+    inputRef.current?.focus();
+  };
+  const updateText = (value: string) => {
+    setText(value);
+    setDraft((current) => ({ ...current, params: editKeywords(current.params, value) }));
   };
 
-  const open = useAppSelector((state) => state.globalState.searchPopupOpen);
-  const tree = useAppSelector((state) => state.fileManager[FileManagerIndex.main]?.tree);
-  const path = useAppSelector((state) => state.fileManager[FileManagerIndex.main]?.path);
-  const single_file_view = useAppSelector((state) => state.fileManager[FileManagerIndex.main]?.list?.single_file_view);
-  const fullTextSearchEnabled = useAppSelector((state) => state.siteConfig.explorer?.config?.full_text_search);
-  const isLoggedIn = !!SessionManager.currentLoginOrNull();
-
-  const searchTree = useMemo(
-    () =>
-      debounce((request: { input: string }, callback: (results?: FileResponse[]) => void) => {
-        const options = {
-          includeScore: true,
-          // Search in `author` and in `tags` array
-          keys: ["file.name"],
-        };
-        const fuse = new Fuse(Object.values(tree), options);
-        const result = fuse.search(
-          request.input
-            .split(" ")
-            .filter((k) => k != "")
-            .join(" "),
-          { limit: 50 },
-        );
-        const res: FileResponse[] = [];
-        result
-          .filter((r) => r.item.file != undefined)
-          .forEach((r) => {
-            if (r.item.file) {
-              res.push(r.item.file);
-            }
-          });
-        callback(res);
-      }, 400),
-    [tree],
-  );
-
-  useEffect(() => {
-    let active = true;
-
-    if (keywords === "" || keywords.length < 2) {
-      setTreeSearchResults([]);
-      setSearchedKeyword("");
-      return undefined;
-    }
-
-    searchTree({ input: keywords }, (results?: FileResponse[]) => {
-      if (active) {
-        setTreeSearchResults(results ?? []);
-        setSearchedKeyword(keywords);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [keywords, setSearchedKeyword, searchTree]);
-
-  const fullTextSearchDebounced = useMemo(
-    () =>
-      debounce((query: string) => {
-        if (!fullTextSearchEnabled || !isLoggedIn) return;
-        setFullTextLoading(true);
-        setFullTextResults([]);
-        setFullTextTotal(0);
-        dispatch(sendFullTextSearch(query))
-          .then((res: FullTextSearchResults) => {
-            setFullTextResults(res.hits ?? []);
-            setFullTextTotal(res.total);
-          })
-          .catch(() => {
-            setFullTextResults([]);
-            setFullTextTotal(0);
-          })
-          .finally(() => {
-            setFullTextLoading(false);
-          });
-      }, 500),
-    [fullTextSearchEnabled, isLoggedIn, path, dispatch],
-  );
-
-  useEffect(() => {
-    if (keywords === "" || keywords.length < 2 || !fullTextSearchEnabled || !isLoggedIn) {
-      setFullTextResults([]);
-      setFullTextTotal(0);
-      return;
-    }
-
-    fullTextSearchDebounced(keywords);
-    return () => {
-      fullTextSearchDebounced.clear();
-    };
-  }, [keywords, fullTextSearchDebounced, fullTextSearchEnabled, isLoggedIn]);
-
-  const loadMoreFullText = useCallback(() => {
-    if (fullTextLoading) return;
-    setFullTextLoading(true);
-    dispatch(sendFullTextSearch(keywords, fullTextResults.length))
-      .then((res: FullTextSearchResults) => {
-        setFullTextResults((prev) => [...prev, ...(res.hits ?? [])]);
-        setFullTextTotal(res.total);
-      })
-      .catch(() => {})
-      .finally(() => {
-        setFullTextLoading(false);
-      });
-  }, [keywords, fullTextResults.length, fullTextLoading, dispatch]);
-
-  const fullSearchOptions = useMemo(() => {
-    if (!open || !keywords) {
-      return [];
-    }
-
-    const res: string[] = [];
-    const current = new CrUri(path ?? defaultPath);
-    // current folder - not currently in root
-    if (!current.is_root()) {
-      res.push(current.toString());
-    }
-    // current root - not in single file view
-    if (!single_file_view) {
-      res.push(current.base());
-    }
-    // my files - user login and not my fs
-    if (SessionManager.currentLoginOrNull() && !(current.fs() == Filesystem.my)) {
-      res.push(defaultPath);
-    }
-    return res;
-  }, [open, path, single_file_view, keywords]);
-
-  const onEnter = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-        e.stopPropagation();
-        e.preventDefault();
-        if (fullSearchOptions.length > 0) {
-          dispatch(quickSearch(FileManagerIndex.main, fullSearchOptions[0], keywords));
-        }
-      }
-    },
-    [fullSearchOptions, keywords],
-  );
+  if (advanced) {
+    return (
+      <Suspense fallback={<LinearProgress />}>
+        <AdvanceSearch
+          initial={draft}
+          allowedBase={(base) => allowedSearchBase(path, base, accountId)}
+          onBack={(next) => {
+            setDraft(next);
+            setText(next.params.name?.join(" ") ?? "");
+            setAdvanced(false);
+          }}
+          onSearch={submit}
+        />
+      </Suspense>
+    );
+  }
 
   return (
-    <StyledDialog
-      TransitionComponent={GrowDialogTransition}
+    <Dialog
+      open
       fullWidth
-      expanded={!!keywords}
-      maxWidth={"md"}
-      open={!!open}
-      onClose={onClose}
+      maxWidth="md"
+      aria-label={t("navbar.searchFilesTitle")}
+      onClose={(_, reason) => {
+        if (!composing || reason !== "escapeKeyDown") close();
+      }}
+      sx={{
+        zIndex: (theme) => theme.zIndex.modal - 1,
+        "& .MuiDialog-container": { alignItems: "flex-start" },
+        "& .MuiDialog-paper": { m: { xs: 1, sm: 4 }, width: { xs: "calc(100% - 16px)", sm: "calc(100% - 64px)" } },
+      }}
     >
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <StyledOutlinedIconTextFiled
-          icon={<SearchOutlined />}
-          variant="outlined"
-          autoFocus
-          onKeyDown={onEnter}
-          value={keywords}
-          onChange={(e) => setKeywords(e.target.value)}
-          placeholder={t("navbar.searchFiles")}
-          fullWidth
-        />
-        <Tooltip title={t("application:navbar.advancedSearch")}>
-          <IconButton
-            sx={{
-              width: 40,
-              height: 40,
-              mr: 1.5,
-            }}
-            onClick={() => dispatch(openAdvancedSearch(FileManagerIndex.main, keywords))}
+      <DialogContent sx={{ p: 0 }}>
+        <Stack sx={{ px: { xs: 1.5, sm: 2.5 }, pt: 1, pb: 1.5 }} gap={1.5}>
+          <Stack direction="row" alignItems="center">
+            <TextField
+              autoFocus
+              fullWidth
+              inputRef={inputRef}
+              placeholder={t("navbar.searchFiles")}
+              value={text}
+              onChange={(event) => updateText(event.target.value)}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter") return;
+                event.stopPropagation();
+                if (composing || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                event.preventDefault();
+                submit(draft);
+              }}
+              sx={{ "& fieldset": { border: "none" }, "& .MuiInputBase-root": { pl: 0, pr: 0 } }}
+              slotProps={{
+                htmlInput: { "aria-label": t("navbar.searchFilesTitle"), autoComplete: "off", enterKeyHint: "search" },
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchOutlined />
+                    </InputAdornment>
+                  ),
+                  endAdornment: text && (
+                    <IconButton
+                      aria-label={t("searchFilters.clearText")}
+                      size="small"
+                      onClick={() => {
+                        updateText("");
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <ClearRounded fontSize="small" />
+                    </IconButton>
+                  ),
+                },
+              }}
+            />
+            <Tooltip title={t("common:close")}>
+              <IconButton aria-label={t("common:close")} onClick={close}>
+                <CloseRounded />
+              </IconButton>
+            </Tooltip>
+          </Stack>
+          {scopes.length > 0 && <SearchFilters scopes={scopes} draft={draft} onChange={setDraft} />}
+          <AppliedFilters advancedOnly params={draft.params} onChange={(params) => setDraft({ ...draft, params })} />
+          {draft.params.name?.length && (draft.params.name_op_or || !draft.params.case_folding) ? (
+            <Typography variant="caption" color="text.secondary">
+              {[
+                draft.params.name_op_or && t("searchFilters.matchAny"),
+                !draft.params.case_folding && t("searchFilters.matchCase"),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Typography>
+          ) : null}
+          {!valid && <Alert severity="warning">{t("searchFilters.invalidRange")}</Alert>}
+          {!allowed && <Alert severity="warning">{t("searchFilters.invalidScope")}</Alert>}
+          <Stack
+            direction="row"
+            columnGap={1}
+            alignItems="center"
+            flexWrap="wrap"
+            rowGap={0.75}
+            sx={{ "& button": { textTransform: "none" } }}
           >
-            <Options />
-          </IconButton>
-        </Tooltip>
-      </Box>
-
-      {keywords && <Divider />}
-      <Box
-        sx={{
-          flexGrow: 1,
-          overflowY: "auto",
-        }}
-      >
-        <AutoHeight>
-          {fullSearchOptions.length > 0 && (
-            <>
-              <Typography
-                variant={"body2"}
-                color={"textSecondary"}
-                sx={{
-                  px: 3,
-                  pt: 1.5,
-                  fontWeight: 600,
-                }}
-              >
-                {t("navbar.searchFilesTitle")}
-              </Typography>
-              <FullSearchOption keyword={keywords} options={fullSearchOptions} />
-              {(fullTextResults.length > 0 || fullTextLoading || treeSearchResults.length > 0) && <Divider />}
-            </>
-          )}
-          {fullTextSearchEnabled && isLoggedIn && (fullTextResults.length > 0 || fullTextLoading) && (
-            <>
-              <Typography
-                variant={"body2"}
-                color={"textSecondary"}
-                sx={{
-                  px: 3,
-                  pt: 1.5,
-                  fontWeight: 600,
-                }}
-              >
-                {t("navbar.fullTextSearch")}
-              </Typography>
-              <FullTextSearchResultList
-                results={fullTextResults}
-                loading={fullTextLoading}
-                hasMore={fullTextResults.length < fullTextTotal}
-                onLoadMore={loadMoreFullText}
-              />
-              {treeSearchResults.length > 0 && <Divider />}
-            </>
-          )}
-          {treeSearchResults.length > 0 && (
-            <>
-              <Typography
-                variant={"body2"}
-                color={"textSecondary"}
-                sx={{
-                  px: 3,
-                  pt: 1.5,
-                  fontWeight: 600,
-                }}
-              >
-                {t("navbar.recentlyViewed")}
-              </Typography>
-              <FuzzySearchResult keyword={searchedKeyword} files={treeSearchResults} />
-            </>
-          )}
-        </AutoHeight>
-      </Box>
-    </StyledDialog>
+            <Button startIcon={<TuneRounded />} disabled={!draft.base || composing} onClick={() => setAdvanced(true)}>
+              {t("navbar.advancedSearch")}
+            </Button>
+            <Box flexGrow={1} />
+            <Button color="inherit" disabled={!hasFilters && !text && draft.base === initialBase} onClick={reset}>
+              {t("searchFilters.reset")}
+            </Button>
+            <Button
+              variant="contained"
+              disabled={composing || !hasFilters || !allowed || !valid}
+              onClick={() => submit(draft)}
+            >
+              {t("searchFilters.search")}
+            </Button>
+          </Stack>
+        </Stack>
+        {!composing && allowed && <SearchSuggestions draft={draft} accountId={accountId} />}
+      </DialogContent>
+    </Dialog>
   );
-};
+}
 
-export default SearchPopup;
+export default function SearchPopup() {
+  const open = useAppSelector((state) => state.globalState.searchPopupOpen);
+  const path = useAppSelector((state) => state.fileManager[FileManagerIndex.main].path);
+  const singleFile = useAppSelector((state) => state.fileManager[FileManagerIndex.main].list?.single_file_view);
+  if (!open) return null;
+  return (
+    <SearchForm
+      path={path ?? defaultPath}
+      accountId={SessionManager.currentLoginOrNull()?.user.id}
+      singleFile={!!singleFile}
+    />
+  );
+}

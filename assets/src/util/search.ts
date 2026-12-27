@@ -118,7 +118,7 @@ export function searchScopes(path: string, accountId?: string, singleFile = fals
   if (!singleFile && !current.is_root()) {
     add(current.toString(), "searchFilters.currentFolder", current.elements().slice(-1)[0]);
   }
-  if (!singleFile) {
+  if (!singleFile || current.fs() === Filesystem.share) {
     switch (current.fs()) {
       case Filesystem.share:
         add(current.base(), "searchFilters.currentShare");
@@ -145,6 +145,17 @@ export function searchScopes(path: string, accountId?: string, singleFile = fals
     add("cloudreve://shared_with_me", "navbar.sharedWithMe");
   }
   return options;
+}
+
+export function allowedSearchBase(path: string, base: string, accountId?: string) {
+  if (!base) return false;
+  const source = new CrUri(path);
+  const target = new CrUri(base);
+  if (target.fs() === Filesystem.share) return source.base() === target.base();
+  if (!accountId) return false;
+  if (source.base() === target.base()) return true;
+  if (target.id() && target.id() !== accountId) return false;
+  return [Filesystem.my, Filesystem.trash, Filesystem.shared_with_me].includes(target.fs());
 }
 
 // Neither the full-text index nor the local tree implements all of the filters.
@@ -246,6 +257,7 @@ export function searchParams(conditions: Condition[]): SearchParam {
 }
 
 export function validRanges(params: SearchParam) {
+  if ((params.size_gte ?? 0) < 0 || (params.size_lte ?? 0) < 0) return false;
   return [
     [params.created_at_gte, params.created_at_lte],
     [params.updated_at_gte, params.updated_at_lte],

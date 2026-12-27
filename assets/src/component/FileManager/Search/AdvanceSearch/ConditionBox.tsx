@@ -1,8 +1,10 @@
 import { Icon } from "@iconify/react/dist/iconify.js";
-import { Box, Grow, IconButton, Typography } from "@mui/material";
-import { forwardRef, useCallback, useMemo, useState } from "react";
+import { Box, IconButton, Typography } from "@mui/material";
+import { forwardRef, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../../redux/hooks.ts";
+import { Condition, ConditionType } from "../../../../util/search";
+import { CategoryFilter } from "../SearchFilters";
 import CalendarClock from "../../../Icons/CalendarClock.tsx";
 import Dismiss from "../../../Icons/Dismiss.tsx";
 import FolderOutlined from "../../../Icons/FolderOutlined.tsx";
@@ -21,38 +23,8 @@ import { SearchBaseCondition } from "./SearchBaseCondition.tsx";
 import { SizeCondition } from "./SizeCondition.tsx";
 import { TagCondition } from "./TagCondition.tsx";
 
-export interface Condition {
-  type: ConditionType;
-  case_folding?: boolean;
-  names?: string[];
-  name_op_or?: boolean;
-  file_type?: number;
-  size_gte?: number;
-  size_lte?: number;
-  time?: number;
-  metadata_key?: string;
-  metadata_value?: string;
-  metadata_strong_match?: boolean;
-  base_uri?: string;
-  tags?: string[];
-  id?: string;
-  metadata_key_readonly?: boolean;
-  created_gte?: number;
-  created_lte?: number;
-  updated_gte?: number;
-  updated_lte?: number;
-}
-
-export enum ConditionType {
-  name,
-  size,
-  created,
-  modified,
-  type,
-  metadata,
-  base,
-  tag,
-}
+export { ConditionType };
+export type { Condition };
 
 export interface ConditionProps {
   condition: Condition;
@@ -65,7 +37,6 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
   const { condition, index, onRemove, onChange } = props;
   const customPropsOptions = useAppSelector((state) => state.siteConfig.explorer?.config?.custom_props);
   const { t } = useTranslation();
-  const [hovered, setHovered] = useState(false);
 
   const onNameConditionAdded = useCallback(
     (_e: any, newValue: string[]) => {
@@ -74,7 +45,7 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
         names: newValue,
       });
     },
-    [onChange],
+    [condition, onChange],
   );
 
   const customPropsOption = useMemo(() => {
@@ -96,6 +67,8 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
         return t("application:navbar.searchBase");
       case ConditionType.name:
         return t("application:modals.fileName");
+      case ConditionType.category:
+        return t("searchFilters.category");
       case ConditionType.type:
         return t("application:navbar.fileType");
       case ConditionType.tag:
@@ -120,6 +93,7 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
     switch (condition.type) {
       case ConditionType.base:
         return Search;
+      case ConditionType.category:
       case ConditionType.type:
         return FolderOutlined;
       case ConditionType.tag:
@@ -146,10 +120,9 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
       sx={{
         mt: index > 0 ? 1 : 0,
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
     >
       <Typography
+        component="div"
         sx={{
           gap: 1,
           mb: 1,
@@ -165,15 +138,25 @@ const ConditionBox = forwardRef((props: ConditionProps, ref) => {
           <Icon icon={ConditionIcon} width={20} height={20} />
         )}
         <Box sx={{ flexGrow: 1 }}>{title}</Box>
-        <Grow in={hovered && !!onRemove}>
-          <IconButton onClick={onRemove ? () => onRemove(condition) : undefined}>
+        {onRemove && (
+          <IconButton
+            size="small"
+            aria-label={t("searchFilters.remove") + " · " + title}
+            onClick={() => onRemove(condition)}
+          >
             <Dismiss fontSize={"small"} />
           </IconButton>
-        </Grow>
+        )}
       </Typography>
       <Box>
         {condition.type == ConditionType.name && (
           <FileNameCondition condition={condition} onChange={onChange} onNameConditionAdded={onNameConditionAdded} />
+        )}
+        {condition.type === ConditionType.category && (
+          <CategoryFilter
+            value={condition.category ?? ""}
+            onChange={(value) => onChange({ ...condition, category: value || undefined })}
+          />
         )}
         {condition.type == ConditionType.type && <FileTypeCondition condition={condition} onChange={onChange} />}
         {condition.type == ConditionType.base && <SearchBaseCondition condition={condition} onChange={onChange} />}

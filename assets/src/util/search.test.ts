@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import { describe, expect, it, vi } from "vitest";
 import { FileType } from "../api/explorer";
 import {
+  allowedSearchBase,
   ConditionType,
   currentPeriod,
   editKeywords,
@@ -85,6 +86,7 @@ describe("file search URI", () => {
     expect(validRanges(params)).toBe(true);
     expect(validRanges({ ...params, updated_at_gte: 24 })).toBe(false);
     expect(validRanges({ ...params, size_gte: 80 })).toBe(false);
+    expect(validRanges({ size_lte: -1 })).toBe(false);
     expect(validRanges({ created_at_gte: NaN })).toBe(false);
     expect(searchPath({ base: "cloudreve://my", params: { size_lte: 0, size_gte: 3 } })).toBe(
       "cloudreve://my/?size_gte=3",
@@ -108,7 +110,14 @@ describe("file search URI", () => {
       { base: "cloudreve://abc:secret@share/budget/2026", label: "searchFilters.currentFolder", folder: "2026" },
       { base: "cloudreve://abc:secret@share", label: "searchFilters.currentShare" },
     ]);
-    expect(searchScopes(path, undefined, true)).toEqual([]);
+    expect(searchScopes(path, undefined, true)).toEqual([
+      { base: "cloudreve://abc:secret@share", label: "searchFilters.currentShare" },
+    ]);
+    expect(allowedSearchBase(path, "cloudreve://abc:secret@share/2025")).toBe(true);
+    expect(allowedSearchBase(path, "cloudreve://abc@share")).toBe(false);
+    expect(allowedSearchBase(path, "cloudreve://other:secret@share")).toBe(false);
+    expect(allowedSearchBase(path, "cloudreve://my")).toBe(false);
+    expect(allowedSearchBase(path, "cloudreve://my", "alice")).toBe(true);
     const loggedIn = searchScopes(path, "alice");
     expect(loggedIn.map((scope) => scope.base)).toContain("cloudreve://my");
     expect(loggedIn.map((scope) => scope.base)).toContain("cloudreve://trash");
