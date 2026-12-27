@@ -1,5 +1,6 @@
-import { Box, Divider, PopoverProps, Stack, styled, Typography } from "@mui/material";
+import { Box, Divider, Stack, styled, Typography } from "@mui/material";
 import HoverPopover from "material-ui-popup-state/HoverPopover";
+import type { ComponentProps } from "react";
 import { useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Share } from "../../../api/explorer.ts";
@@ -8,7 +9,7 @@ import UserBadge from "../../Common/User/UserBadge.tsx";
 import Eye from "../../Icons/Eye.tsx";
 import Timer from "../../Icons/Timer.tsx";
 
-interface ShareInfoPopoverProps extends PopoverProps {
+interface ShareInfoPopoverProps extends ComponentProps<typeof HoverPopover> {
   displayName: string;
   shareInfo: Share;
 }

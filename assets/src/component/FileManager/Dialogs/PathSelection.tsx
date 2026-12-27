@@ -1,10 +1,13 @@
 import { DialogContent, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useCallback, useMemo, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { FileResponse, FileType } from "../../../api/explorer.ts";
+import { FileResponse, FileType, NavigatorCapability } from "../../../api/explorer.ts";
 import { closePathSelectionDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { pathSelectionDialogPromisePool } from "../../../redux/thunks/dialog.ts";
+import Boolset from "../../../util/boolset.ts";
+import { validShareDestination } from "../../../util/permission.ts";
+import { FileManagerIndex } from "../FileManager.tsx";
 import CrUri, { Filesystem } from "../../../util/uri.ts";
 import DraggableDialog from "../../Dialogs/DraggableDialog.tsx";
 import FileBadge from "../FileBadge.tsx";
@@ -130,11 +133,13 @@ const PathSelection = () => {
   );
 
   const [selectedFile, selectedPath] = useFolderSelector();
+  const currentPath = useAppSelector((state) => state.fileManager[FileManagerIndex.main].pure_path);
+  const parent = useAppSelector((state) => state.fileManager[FileManagerIndex.selector].list?.parent);
 
   const onClose = useCallback(() => {
     dispatch(closePathSelectionDialog());
     if (promiseId) {
-      pathSelectionDialogPromisePool[promiseId]?.reject("cancel");
+      pathSelectionDialogPromisePool[promiseId]?.resolve();
     }
   }, [dispatch, promiseId]);
 
@@ -151,6 +156,20 @@ const PathSelection = () => {
     const dst = selectedPath;
     if (dst) {
       const crUri = new CrUri(dst);
+      if (
+        currentPath &&
+        (variant === PathSelectionVariantOptions.copy || variant === PathSelectionVariantOptions.move)
+      ) {
+        const src = new CrUri(currentPath);
+        if (src.fs() === Filesystem.share || crUri.fs() === Filesystem.share) {
+          const folder = selectedFile ?? parent;
+          return (
+            !validShareDestination(src, crUri, variant === PathSelectionVariantOptions.copy) ||
+            src.toString() === crUri.toString() ||
+            !new Boolset(folder?.capability).enabled(NavigatorCapability.create_file)
+          );
+        }
+      }
       if (variantProps.disableSharedWithMe && crUri.fs() == Filesystem.shared_with_me) {
         return true;
       }
@@ -160,7 +179,7 @@ const PathSelection = () => {
     }
 
     return !selectedPath;
-  }, [selectedPath, variantProps]);
+  }, [selectedPath, variantProps, currentPath, variant, parent, selectedFile]);
 
   return (
     <DraggableDialog

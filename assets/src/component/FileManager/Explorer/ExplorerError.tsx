@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { AppError, Code, Response } from "../../../api/request.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { navigateToPath, retrySharePassword } from "../../../redux/thunks/filemanager.ts";
-import { Filesystem } from "../../../util/uri.ts";
+import CrUri, { Filesystem } from "../../../util/uri.ts";
 import { FilledTextField, SecondaryButton } from "../../Common/StyledComponents.tsx";
 import ArrowLeft from "../../Icons/ArrowLeft.tsx";
 import LinkDismiss from "../../Icons/LinkDismiss.tsx";
@@ -23,21 +23,36 @@ const RetryPassword = () => {
   const dispatch = useAppDispatch();
   const fmIndex = useContext(FmIndexContext);
   const [password, setPassword] = useState("");
+  const path = useAppSelector((state) => state.fileManager[fmIndex].path);
+  const previous = path && new CrUri(path).password();
+  const incorrect = !!previous && (!password || password === previous);
 
   return (
     <Box sx={{ textAlign: "center" }} onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
       <LockClosed sx={{ fontSize: 80 }} color={"action"} />
-      <Box sx={{ mt: 1 }}>
+      <Box
+        component="form"
+        sx={{ mt: 1, display: "flex", alignItems: "flex-start", maxWidth: "100%" }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (password.trim()) dispatch(retrySharePassword(fmIndex, password.trim()));
+        }}
+      >
         <FilledTextField
           variant={"filled"}
           autoFocus
+          autoComplete="off"
+          inputProps={{ maxLength: 32 }}
+          error={incorrect}
+          helperText={incorrect && t("common:errors.40069")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           label={t("application:share.enterPassword")}
         />
         <Button
-          disabled={password == ""}
-          onClick={() => dispatch(retrySharePassword(fmIndex, password))}
+          disabled={!password.trim()}
+          type="submit"
+          aria-label={t("application:share.continue")}
           variant={"contained"}
           sx={{ ml: 1, height: "56px" }}
         >

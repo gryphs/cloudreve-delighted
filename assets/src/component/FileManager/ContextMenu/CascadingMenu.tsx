@@ -1,7 +1,17 @@
-import { Box, ListItemIcon, ListItemText, Menu, MenuItemProps, styled, useMediaQuery, useTheme } from "@mui/material";
+import {
+  Box,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  menuClasses,
+  MenuItemProps,
+  styled,
+  useMediaQuery,
+  useTheme,
+} from "@mui/material";
 import { bindFocus, bindHover } from "material-ui-popup-state";
 import { bindMenu, bindTrigger, PopupState, usePopupState } from "material-ui-popup-state/hooks";
-import { createContext, useCallback, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import CaretRight from "../../Icons/CaretRight.tsx";
 import { SquareMenuItem } from "./ContextMenu.tsx";
 import HoverMenu from "./HoverMenu.tsx";
@@ -84,6 +94,21 @@ export function CascadingSubmenu({ title, popupId, menuItemProps, icon, ...props
     variant: "popover",
     parentPopupState,
   });
+  const { anchorEl, close, isOpen } = popupState;
+  useEffect(() => {
+    if (isMobile || !isOpen) return;
+    // Hover keeps keyboard focus in the parent, but MUI only handles Escape in the topmost menu.
+    const parent = anchorEl?.closest<HTMLElement>(`.${menuClasses.paper}`);
+    if (!parent) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return;
+      event.stopPropagation();
+      close();
+    };
+    parent.addEventListener("keydown", onKeyDown);
+    return () => parent.removeEventListener("keydown", onKeyDown);
+  }, [anchorEl, close, isMobile, isOpen]);
+
   return (
     <>
       <SquareMenuItem

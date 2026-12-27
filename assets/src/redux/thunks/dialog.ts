@@ -39,8 +39,7 @@ export const renameDialogPromisePool: {
 
 export const pathSelectionDialogPromisePool: {
   [key: string]: {
-    resolve: (value: string | PromiseLike<string>) => void;
-    reject: (reason?: any) => void;
+    resolve: (value?: string) => void;
   };
 } = {};
 
@@ -108,6 +107,8 @@ export function renameForm(index: number, file: FileResponse): AppThunk<Promise<
           },
         }),
       );
+    }).finally(() => {
+      delete renameDialogPromisePool[id];
     });
   };
 }
@@ -182,11 +183,11 @@ export function confirmOperation(message: string): AppThunk<Promise<void>> {
   };
 }
 
-export function selectPath(variant: string, initialPath?: string): AppThunk<Promise<string>> {
+export function selectPath(variant: string, initialPath?: string): AppThunk<Promise<string | undefined>> {
   return (dispatch) => {
     const id = promiseId();
-    return new Promise<string>((resolve, reject) => {
-      pathSelectionDialogPromisePool[id] = { resolve, reject };
+    return new Promise<string | undefined>((resolve) => {
+      pathSelectionDialogPromisePool[id] = { resolve };
       dispatch(
         setPathSelectionDialog({
           open: true,
@@ -195,6 +196,8 @@ export function selectPath(variant: string, initialPath?: string): AppThunk<Prom
           initialPath: initialPath,
         }),
       );
+    }).finally(() => {
+      delete pathSelectionDialogPromisePool[id];
     });
   };
 }
@@ -245,6 +248,8 @@ export function requestCreateNew(fmIndex: number, type: string, defaultName?: st
           fmIndex,
         }),
       );
+    }).finally(() => {
+      delete createNewDialogPromisePool[id];
     });
   };
 }

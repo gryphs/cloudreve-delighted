@@ -1,8 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { DialogContent, Stack } from "@mui/material";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
-import { ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
-import { setRenameFileModalError } from "../../../redux/fileManagerSlice.ts";
+import { useRef, useState } from "react";
 import DraggableDialog from "../../Dialogs/DraggableDialog.tsx";
 import { createNewDialogPromisePool } from "../../../redux/thunks/dialog.ts";
 import { FilledTextField } from "../../Common/StyledComponents.tsx";
@@ -14,8 +13,6 @@ const CreateNew = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -26,67 +23,28 @@ const CreateNew = () => {
   const defaultName = useAppSelector((state) => state.globalState.createNewDialogDefault);
   const fmIndex = useAppSelector((state) => state.globalState.createNewDialogFmIndex) ?? 0;
 
-  useEffect(() => {
-    if (open) {
-      setName(defaultName ?? "");
-    }
-  }, [open]);
-
-  const onClose = useCallback(() => {
+  const onClose = () => {
     dispatch(closeCreateNewDialog());
-    if (promiseId) {
-      createNewDialogPromisePool[promiseId]?.reject("cancel");
+    if (promiseId) createNewDialogPromisePool[promiseId]?.reject("cancel");
+  };
+
+  const onAccept = async (event?: React.FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    if (loading || !inputRef.current || !formRef.current?.reportValidity()) return;
+
+    setLoading(true);
+    try {
+      const fileType = type === CreateNewDialogType.folder ? FileType.folder : FileType.file;
+      const file = await dispatch(submitCreateNew(fmIndex, inputRef.current.value, fileType));
+      if (promiseId) createNewDialogPromisePool[promiseId]?.resolve(file);
+      dispatch(closeCreateNewDialog());
+    } catch {
+      // The request handler displays the error. Keep the entered name for the next attempt.
+      inputRef.current?.focus();
+    } finally {
+      setLoading(false);
     }
-  }, [dispatch, promiseId]);
-
-  const onAccept = useCallback(
-    (e?: React.FormEvent<HTMLFormElement>) => {
-      if (e) {
-        e.preventDefault();
-      }
-
-      setLoading(true);
-      dispatch(submitCreateNew(fmIndex, name, type == CreateNewDialogType.folder ? FileType.folder : FileType.file))
-        .then((f) => {
-          if (promiseId) {
-            createNewDialogPromisePool[promiseId]?.resolve(f);
-          }
-          dispatch(closeCreateNewDialog());
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    },
-    [promiseId, name],
-  );
-
-  const onOkClicked = useCallback(() => {
-    if (formRef.current) {
-      if (formRef.current.reportValidity()) {
-        onAccept();
-      }
-    }
-  }, [formRef, onAccept]);
-
-  useEffect(() => {
-    if (open) {
-      const lastDot = name.lastIndexOf(".");
-      setTimeout(
-        () => inputRef.current && inputRef.current.setSelectionRange(0, lastDot > 0 ? lastDot : name.length),
-        200,
-      );
-    }
-  }, [open, inputRef.current]);
-
-  const onNameChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setName(e.target.value);
-      if (error) {
-        dispatch(setRenameFileModalError({ index: 0, value: undefined }));
-      }
-    },
-    [dispatch, setName, error],
-  );
+  };
 
   return (
     <DraggableDialog
@@ -96,7 +54,7 @@ const CreateNew = () => {
       showActions
       loading={loading}
       showCancel
-      onAccept={onOkClicked}
+      onAccept={() => onAccept()}
       dialogProps={{
         open: open ?? false,
         onClose: onClose,
@@ -109,18 +67,21 @@ const CreateNew = () => {
         <Stack spacing={2}>
           <form ref={formRef} onSubmit={onAccept}>
             <FilledTextField
+              key={promiseId}
               inputRef={inputRef}
               variant="filled"
               autoFocus
-              error={!!error}
-              helperText={error}
               margin="dense"
               label={t(
                 type == CreateNewDialogType.folder ? "application:modals.folderName" : "application:modals.fileName",
               )}
               type="text"
-              value={name}
-              onChange={onNameChange}
+              defaultValue={defaultName}
+              onFocus={({ target }) => {
+                if (target.value !== defaultName) return;
+                const dot = type === CreateNewDialogType.folder ? -1 : target.value.lastIndexOf(".");
+                target.setSelectionRange(0, dot > 0 ? dot : target.value.length);
+              }}
               fullWidth
               required
             />

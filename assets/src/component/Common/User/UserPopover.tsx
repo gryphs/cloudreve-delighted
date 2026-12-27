@@ -1,5 +1,6 @@
-import { Box, Button, PopoverProps, styled, Tooltip, Typography } from "@mui/material";
+import { Box, Button, styled, Tooltip, Typography } from "@mui/material";
 import HoverPopover from "material-ui-popup-state/HoverPopover";
+import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { User } from "../../../api/user.ts";
@@ -11,7 +12,7 @@ import HomeOutlined from "../../Icons/HomeOutlined.tsx";
 import { useNavigate } from "react-router-dom";
 import TimeBadge from "../TimeBadge.tsx";
 
-interface UserPopoverProps extends PopoverProps {
+interface UserPopoverProps extends ComponentProps<typeof HoverPopover> {
   user: User;
 }
 

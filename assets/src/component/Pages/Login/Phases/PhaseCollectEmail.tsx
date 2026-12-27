@@ -70,12 +70,10 @@ const PhaseCollectEmail = ({ email, setEmail, control, onOAuthPasskeyLogin }: Ph
         <OutlineIconTextField
           label={t("login.email")}
           variant={"outlined"}
-          inputProps={{
-            id: "email",
-            type: "email",
-            name: "email",
-            required: "true",
-          }}
+          id="email"
+          name="email"
+          type="email"
+          inputProps={{ required: true }}
           onChange={(e) => setEmail(e.target.value)}
           icon={<MailOutlined />}
           autoComplete={"username webauthn"}

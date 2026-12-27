@@ -45,7 +45,7 @@ export const SwitchPopover = ({ open, anchorEl, onClose }: SwitchPopoverProps) =
       exclusive
       onChange={handleChange}
       size={onClose ? undefined : "small"}
-      aria-label="Platform"
+      aria-label={t("navbar.darkModeSwitch")}
     >
       <ToggleButton value="light">
         <Sunny fontSize="small" sx={{ mr: 1 }} />

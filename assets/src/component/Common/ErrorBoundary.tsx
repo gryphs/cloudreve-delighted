@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useRouteError } from "react-router-dom";
 
 function ErrorBoundary() {
-  let error = useRouteError();
+  const error = useRouteError();
   const { t } = useTranslation();
   const loader = document.getElementById("app-loader");
   if (loader) loader.style.display = "none";
@@ -17,7 +17,7 @@ function ErrorBoundary() {
           <pre>
             <code>{error.toString()}</code>
           </pre>
-          {error.stack && (
+          {error instanceof Error && error.stack && (
             <pre>
               <code>{error.stack}</code>
             </pre>

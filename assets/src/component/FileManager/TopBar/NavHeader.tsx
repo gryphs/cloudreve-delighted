@@ -1,5 +1,8 @@
 import { Stack, useMediaQuery, useTheme } from "@mui/material";
 import Breadcrumb from "./Breadcrumb.tsx";
+import Controls from "../Controls";
+import { useContext } from "react";
+import { FmIndexContext } from "../FmIndexContext";
 import TopActions from "./TopActions.tsx";
 import { RadiusFrame } from "../../Frame/RadiusFrame.tsx";
 import TopActionsSecondary from "./TopActionsSecondary.tsx";
@@ -7,13 +10,14 @@ import { SearchIndicator } from "../Search/SearchIndicator.tsx";
 
 const NavHeader = () => {
   const theme = useTheme();
+  const fmIndex = useContext(FmIndexContext);
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   return (
     <Stack
       direction={"row"}
-      spacing={1}
+      spacing={isMobile ? 0.75 : 1}
       sx={{
-        px: isMobile ? 2 : "initial",
+        px: isMobile ? 1.5 : "initial",
       }}
     >
       <RadiusFrame
@@ -33,6 +37,7 @@ const NavHeader = () => {
           <TopActionsSecondary />
         </RadiusFrame>
       )}
+      {fmIndex === 0 && <Controls />}
       <RadiusFrame>
         <TopActions />
       </RadiusFrame>

@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Add, DeleteOutline } from "@mui/icons-material";
+import Add from "../../Icons/Add";
+import Delete from "../../Icons/Delete";
 import { List, ListItem, ListItemButton, ListItemAvatar, ListItemText, IconButton, Chip, Avatar } from "@mui/material";
 import { useState } from "react";
 import dayjs from "dayjs";
@@ -8,7 +9,8 @@ import UserAvatar from "../../Common/User/UserAvatar";
 
 export default function Accounts({ login }: { login?: (email: string) => void }) {
   const { t } = useTranslation();
-  const [accounts, setAccounts] = useState(SessionManager.savedAccounts());
+  const [accounts, setAccounts] = useState(() => SessionManager.savedAccounts());
+  const size = login ? 40 : 30;
   const choose = (email = "") => {
     if (login) {
       login(email);
@@ -18,7 +20,7 @@ export default function Accounts({ login }: { login?: (email: string) => void })
     location.assign("/session?add=1&email=" + encodeURIComponent(email));
   };
   return (
-    <List dense disablePadding>
+    <List dense={!login}>
       {accounts.map(({ user, signedOut, token }) => {
         const expired = signedOut || !dayjs(token.refresh_expires).isAfter(dayjs());
         return (
@@ -33,7 +35,7 @@ export default function Accounts({ login }: { login?: (email: string) => void })
                   setAccounts(SessionManager.savedAccounts());
                 }}
               >
-                <DeleteOutline fontSize="small" />
+                <Delete fontSize={login ? "medium" : "small"} />
               </IconButton>
             }
           >
@@ -49,13 +51,14 @@ export default function Accounts({ login }: { login?: (email: string) => void })
                 );
               }}
             >
-              <ListItemAvatar sx={{ minWidth: 44 }}>
-                <UserAvatar sx={{ width: 32, height: 32 }} user={user} />
+              <ListItemAvatar sx={{ minWidth: size + 16 }}>
+                <UserAvatar sx={{ width: size, height: size }} user={user} />
               </ListItemAvatar>
               <ListItemText
                 primary={
                   <>
-                    {user.nickname} {expired && <Chip size="small" label={t("delighted.signedOut")} />}
+                    {user.nickname}{" "}
+                    {expired && <Chip size="small" sx={{ height: 20 }} label={t("delighted.signedOut")} />}
                   </>
                 }
                 secondary={user.email}
@@ -66,9 +69,9 @@ export default function Accounts({ login }: { login?: (email: string) => void })
         );
       })}
       <ListItemButton onClick={() => choose()}>
-        <ListItemAvatar sx={{ minWidth: 44 }}>
-          <Avatar sx={{ width: 32, height: 32 }}>
-            <Add />
+        <ListItemAvatar sx={{ minWidth: size + 16 }}>
+          <Avatar sx={{ width: size, height: size, bgcolor: "grey.600" }}>
+            <Add fontSize={login ? "medium" : "small"} />
           </Avatar>
         </ListItemAvatar>
         <ListItemText primary={t("login.useOtherAccount")} />

@@ -25,7 +25,7 @@ window.recaptchaOptions = {
 const ReCaptchaV2 = ({ onStateChange, generation, ...rest }: ReCaptchaV2Props) => {
   const theme = useTheme();
 
-  const captchaRef = useRef();
+  const captchaRef = useRef<ReCAPTCHA>(null);
   const reCaptchaKey = useAppSelector((state) => state.siteConfig.basic.config.captcha_ReCaptchaKey);
 
   const refreshCaptcha = async () => {
@@ -42,6 +42,8 @@ const ReCaptchaV2 = ({ onStateChange, generation, ...rest }: ReCaptchaV2Props) =
       onStateChange({ captcha: recaptchaValue });
     }
   };
+
+  if (!reCaptchaKey) return null;
 
   return (
     <Box sx={{ textAlign: "center" }}>

@@ -90,7 +90,7 @@ const BasicInfoSection = () => {
                 }
                 onChange={onPolicyChange}
               />
-              <NoMarginHelperText>第一项为默认策略，用户可在各目录中切换策略。</NoMarginHelperText>
+              <NoMarginHelperText>{t("group.defaultPolicyHelp")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm title={t("group.initialStorageQuota")} lgWidth={5}>
               <FormControl fullWidth>

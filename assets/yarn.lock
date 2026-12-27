@@ -3987,6 +3987,20 @@
   dependencies:
     "@types/react" "*"
 
+"@types/react-google-recaptcha@^2.1.9":
+  version "2.1.9"
+  resolved "https://registry.npmjs.org/@types/react-google-recaptcha/-/react-google-recaptcha-2.1.9.tgz#cd1ffe571fe738473b66690a86dad6c9d3648427"
+  integrity sha512-nT31LrBDuoSZJN4QuwtQSF3O89FVHC4jLhM+NtKEmVF5R1e8OY0Jo4//x2Yapn2aNHguwgX5doAq8Zo+Ehd0ug==
+  dependencies:
+    "@types/react" "*"
+
+"@types/react-highlight-words@^0.20.1":
+  version "0.20.1"
+  resolved "https://registry.npmjs.org/@types/react-highlight-words/-/react-highlight-words-0.20.1.tgz#f84a47b36d5e571afc7da47f273aaabf366b71a0"
+  integrity sha512-EgF6RaoibBurIhxk3X3d5xL0uMqjD7KtShvZ8S+d7/o6xZ+mQ4rct1a2E49vWA9r63OzrHCIyghqvQHASb/ERw==
+  dependencies:
+    "@types/react" "*"
+
 "@types/react-reconciler@^0.28.0", "@types/react-reconciler@^0.28.2":
   version "0.28.8"
   resolved "https://registry.yarnpkg.com/@types/react-reconciler/-/react-reconciler-0.28.8.tgz#e51710572bcccf214306833c2438575d310b3e98"
@@ -4103,6 +4117,11 @@
   version "2023.10.5"
   resolved "https://registry.yarnpkg.com/@types/wicg-file-system-access/-/wicg-file-system-access-2023.10.5.tgz#14b3c25eb4d914b5734795bdea71da229f918b9d"
   integrity sha512-e9kZO9kCdLqT2h9Tw38oGv9UNzBBWaR1MzuAavxPcsV/7FJ3tWbU6RI3uB+yKIDPGLkGVbplS52ub0AcRLvrhA==
+
+"@types/wicg-ua-client-hints@^2026.2.0":
+  version "2026.2.0"
+  resolved "https://registry.npmjs.org/@types/wicg-ua-client-hints/-/wicg-ua-client-hints-2026.2.0.tgz#7d197ce447079c534a0b45594dc5702da883be87"
+  integrity sha512-dPY4G69/OTebxHLzfdu75DJTEkBptbrWtJcArJ/7JptyAJIH2UUau7HAFCKib18+ggboBoQ1/ZI/ERcgSElh4Q==
 
 "@typescript-eslint/eslint-plugin@8.34.1":
   version "8.34.1"

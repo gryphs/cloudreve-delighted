@@ -48,7 +48,6 @@ const SignUp = () => {
   const query = useQuery();
 
   const [phase, setPhase] = useState<SignUpPhase>(SignUpPhase.Main);
-  const formRef = useRef<HTMLFormElement>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
@@ -64,17 +63,13 @@ const SignUp = () => {
     }
   }, []);
 
-  const submit = () => {
-    if (!formRef.current) {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading || phase !== SignUpPhase.Main) {
       return;
     }
 
-    if (!formRef.current.checkValidity()) {
-      formRef.current.reportValidity();
-      return;
-    }
-
-    if (passwordRepeat != password) {
+    if (passwordRepeat !== password) {
       enqueueSnackbar({
         message: t("login.passwordNotMatch"),
         variant: "warning",
@@ -117,7 +112,7 @@ const SignUp = () => {
       <PageTitle title={t("login.signUp")} />
       <Box sx={{ overflow: "hidden" }}>
         <Typography variant={"h6"}>{t(signUpPhaseSettings[phase].title)}</Typography>
-        <Box component={"form"} sx={{ mt: 1 }} ref={formRef}>
+        <Box component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
           <SwitchTransition>
             <CSSTransition
               addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
@@ -158,12 +153,11 @@ const SignUp = () => {
                       <OutlineIconTextField
                         label={t("login.email")}
                         variant={"outlined"}
-                        inputProps={{
-                          id: "email",
-                          type: "email",
-                          name: "email",
-                          required: "true",
-                        }}
+                        id="email"
+                        name="email"
+                        type="email"
+                        autoComplete="username"
+                        inputProps={{ required: true }}
                         onChange={(e) => setEmail(e.target.value)}
                         icon={<MailOutlined />}
                         value={email}
@@ -174,36 +168,28 @@ const SignUp = () => {
                       <OutlineIconTextField
                         variant={"outlined"}
                         label={t("login.password")}
-                        inputProps={{
-                          name: "password",
-                          type: "password",
-                          id: "password",
-                          required: "true",
-                          minLength: 6,
-                          maxLength: 128,
-                        }}
+                        id="password"
+                        name="password"
+                        type="password"
+                        inputProps={{ required: true, minLength: 6, maxLength: 128 }}
                         onChange={(e) => setPassword(e.target.value)}
                         icon={<Password />}
                         value={password}
-                        autoComplete={"false"}
+                        autoComplete="new-password"
                       />
                     </FormControl>
                     <FormControl variant="standard" margin="normal" required fullWidth>
                       <OutlineIconTextField
                         variant={"outlined"}
                         label={t("login.repeatPassword")}
-                        inputProps={{
-                          name: "repeatPassword",
-                          type: "password",
-                          id: "repeatPassword",
-                          required: "true",
-                          minLength: 6,
-                          maxLength: 128,
-                        }}
+                        id="repeatPassword"
+                        name="repeatPassword"
+                        type="password"
+                        inputProps={{ required: true, minLength: 6, maxLength: 128 }}
                         onChange={(e) => setPasswordRepeat(e.target.value)}
                         icon={<Password />}
                         value={passwordRepeat}
-                        autoComplete={"false"}
+                        autoComplete="new-password"
                       />
                     </FormControl>
                     {reg_captcha && (
@@ -218,7 +204,7 @@ const SignUp = () => {
                     )}
                     <LoadingButton
                       sx={{ mt: 2 }}
-                      onClick={submit}
+                      type="submit"
                       fullWidth
                       variant="contained"
                       color="primary"

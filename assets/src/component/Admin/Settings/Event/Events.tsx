@@ -1,23 +1,34 @@
+import { FormControl, FormControlLabel, Switch, Typography } from "@mui/material";
 import { useContext } from "react";
-import { FormControlLabel, Switch, Typography } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import SettingForm from "../../../Pages/Setting/SettingForm";
+import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../Settings";
 import { SettingContext } from "../SettingWrapper";
+
 export default function Events() {
+  const { t } = useTranslation("dashboard");
   const { values, setSettings } = useContext(SettingContext);
   return (
-    <>
-      <Typography variant="h6">操作日志</Typography>
-      <FormControlLabel
-        control={
-          <Switch
-            checked={values.audit_enabled === "1"}
-            onChange={(e) => setSettings({ audit_enabled: e.target.checked ? "1" : "0" })}
-          />
-        }
-        label="记录账号、文件和管理操作"
-      />
-      <Typography variant="body2" color="text.secondary">
-        管理员可以查看请求来源和操作结果。文件所有者仅可查看对应文件的活动。
+    <SettingSection>
+      <Typography variant="h6" gutterBottom>
+        {t("audit.log")}
       </Typography>
-    </>
+      <SettingSectionContent>
+        <SettingForm lgWidth={5}>
+          <FormControl fullWidth>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={values.audit_enabled === "1"}
+                  onChange={(_, checked) => setSettings({ audit_enabled: checked ? "1" : "0" })}
+                />
+              }
+              label={t("audit.enable")}
+            />
+            <NoMarginHelperText>{t("audit.description")}</NoMarginHelperText>
+          </FormControl>
+        </SettingForm>
+      </SettingSectionContent>
+    </SettingSection>
   );
 }

@@ -1,3 +1,4 @@
+import type { NavIconTransitionProps } from "../../Frame/NavBar/NavIconTransition";
 import { Report } from "../Report";
 import { Button, Skeleton, styled, SvgIconProps, Tooltip } from "@mui/material";
 import { bindHover, bindPopover } from "material-ui-popup-state";
@@ -34,7 +35,9 @@ import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 import ShareInfoPopover from "./ShareInfoPopover.tsx";
 
-export const BreadcrumbButtonBase = styled(Button)<{ isDropOver?: boolean }>(({ theme, isDropOver }) => ({
+export const BreadcrumbButtonBase = styled(Button, { shouldForwardProp: (prop) => prop !== "isDropOver" })<{
+  isDropOver?: boolean;
+}>(({ theme, isDropOver }) => ({
   color: theme.palette.text.secondary,
   transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms !important",
   transitionProperty: "background-color,opacity,box-shadow",
@@ -54,7 +57,7 @@ export interface BreadcrumbButtonProps {
 
 export interface StartIcon {
   Element?: (props: { [key: string]: any }) => JSX.Element;
-  Icons?: ((props: SvgIconProps) => JSX.Element)[];
+  Icons?: NavIconTransitionProps["fileIcon"];
 }
 
 export const useBreadcrumbButtons = ({
@@ -285,9 +288,7 @@ const BreadcrumbButton = ({ name, is_root, is_latest, path, displayOnly, ...rest
         )}
       </BreadcrumbButtonBase>
       {shareInfo && is_root && !displayOnly && (
-        <>
-          <Report kind="share" name={shareInfo.name ?? displayName ?? shareInfo.id} id={shareInfo.id} />
-        </>
+        <Report kind="share" name={shareInfo.name ?? displayName ?? shareInfo.id} id={shareInfo.id} />
       )}
       {shareInfo && displayName && (
         <ShareInfoPopover displayName={displayName} shareInfo={shareInfo} {...bindPopover(popupState)} />

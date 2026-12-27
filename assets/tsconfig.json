@@ -2,6 +2,8 @@
   "compilerOptions": {
     "types": [
       "@types/webappsec-credential-management",
+      "@types/wicg-file-system-access",
+      "@types/wicg-ua-client-hints",
       "vite-plugin-pwa/react"
     ],
 

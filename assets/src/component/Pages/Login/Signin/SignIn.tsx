@@ -518,7 +518,8 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
                   />
                   {!isOAuthFlow && (
                     <SSO
-                      onChallenge={(id) => {
+                      onChallenge={(id, redirect) => {
+                        if (redirect) navigate("/session?redirect=" + encodeURIComponent(redirect), { replace: true });
                         twoFaSession.current = id;
                         setPhase(EmailLoginPhase.Collect2FA);
                       }}

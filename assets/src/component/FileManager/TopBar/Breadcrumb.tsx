@@ -78,16 +78,20 @@ const Breadcrumb = (props: BreadcrumbProps) => {
 
   const [path, elements, base] = useBreadcrumb(props.targetPath);
 
-  const onEdit = useCallback(() => {
-    if (props.displayOnly) {
-      return;
-    }
-    if (path) {
-      const uri = new CrUri(path);
-      setEditedPath(uri.path());
-    }
-    setEditing(true);
-  }, [path, props.displayOnly]);
+  const onEdit = useCallback(
+    (event: React.MouseEvent<HTMLElement>) => {
+      // Buttons and their portaled dialogs must not switch the breadcrumb to edit mode.
+      if (props.displayOnly || event.target !== event.currentTarget) {
+        return;
+      }
+      if (path) {
+        const uri = new CrUri(path);
+        setEditedPath(uri.path());
+      }
+      setEditing(true);
+    },
+    [path, props.displayOnly],
+  );
 
   const buttons = useMemo(() => {
     if (!base || !elements) {
@@ -217,12 +221,12 @@ const Breadcrumb = (props: BreadcrumbProps) => {
                 <MoreHorizontal />
               </BreadcrumbButtonBase>
             )}
-            {...displayedButtons.map((b, i) => (
-              <>
+            {displayedButtons.map((b, i) => (
+              <React.Fragment key={b.path}>
                 {i == 0 && hidedButtons.length > 0 && <RightIcon />}
                 <BreadcrumbButton {...b} />
                 {i != displayedButtons.length - 1 && <RightIcon />}
-              </>
+              </React.Fragment>
             ))}
           </>
         )}

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import UserAvatar from "../Common/User/UserAvatar";
 import Globe from "../Icons/Globe";
 import SessionManager from "../../session";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Autocomplete,
   Avatar,
@@ -33,7 +33,7 @@ export default function Access({
   single?: boolean;
 }) {
   const { t } = useTranslation();
-  const common: RulesNames = { guest: t("delighted.guest"), everyone: t("delighted.everyone") };
+  const common = useMemo<RulesNames>(() => ({ guest: t("delighted.guest"), everyone: t("delighted.everyone") }), [t]);
   const labels = permissions.map((p) => t("delighted." + p));
   const hints = permissions.map((p) => t("delighted." + p + "Hint"));
   const rules = value && Object.keys(value).length ? value : { guest: 1, everyone: 1 };
@@ -41,38 +41,44 @@ export default function Access({
   const [key, setKey] = useState("");
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [query, setQuery] = useState("");
-  const [names, setNames] = useState<Record<string, string>>(common);
+  const [names, setNames] = useState<RulesNames>({});
   const [options, setOptions] = useState<string[]>([]);
   const [groups, setGroups] = useState<RulesNames>({});
   useEffect(() => {
     dispatch(send<RulesNames>("/file/groups"))
-      .then((g) => {
-        setGroups(g);
-        setNames((n) => ({ ...n, ...g }));
-      })
+      .then((g) => setGroups(g))
       .catch(() => {});
-  }, []);
+  }, [dispatch]);
   useEffect(() => {
     let active = true;
+    const keyword = query.trim();
+    const local = Object.entries({ ...common, ...groups })
+      .filter(([, label]) => label.toLocaleLowerCase().includes(keyword.toLocaleLowerCase()))
+      .map(([id]) => id);
+    setOptions(local);
+    if (keyword.length < 2) return;
     const timer = setTimeout(async () => {
-      const users = query.trim().length >= 2 ? await dispatch(getSearchUser(query.trim())).catch(() => []) : [];
+      const users = await dispatch(getSearchUser(keyword)).catch(() => []);
       if (!active) return;
       const matches = Object.fromEntries(users.map((u) => [u.id, u.nickname]));
       setNames((n) => ({ ...n, ...matches }));
-      setOptions([...Object.keys({ ...common, ...groups }), ...Object.keys(matches)]);
+      setOptions([...local, ...Object.keys(matches)]);
     }, 300);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [query, groups]);
+  }, [query, groups, common, dispatch]);
+  const labelFor = (id: string) => common[id] ?? groups[id] ?? names[id] ?? id;
   return (
     <Box sx={{ pb: 1 }}>
       <Autocomplete
         size="medium"
         value={null}
         options={options.filter((k) => !(k in rules))}
-        getOptionLabel={(k) => names[k] ?? k}
+        getOptionLabel={labelFor}
+        getOptionKey={(k) => k}
+        filterOptions={(matches) => matches}
         onInputChange={(_, v) => setQuery(v)}
         onChange={(_, v) => {
           if (v) change({ ...rules, [v]: 1 });
@@ -109,13 +115,15 @@ export default function Access({
                 )}
                 <ListItemButton
                   dense
+                  sx={{ minWidth: 0, px: 1.5 }}
                   onClick={(e) => {
                     setKey(k);
                     setAnchor(e.currentTarget);
                   }}
                 >
                   <ListItemText
-                    primary={names[k] ?? k}
+                    primary={labelFor(k)}
+                    slotProps={{ primary: { noWrap: true }, secondary: { sx: { overflowWrap: "anywhere" } } }}
                     secondary={
                       <>
                         {labels.filter((_, i) => rules[k] & (1 << i)).join(" · ") || t("delighted.noAccess")}
@@ -151,13 +159,19 @@ export default function Access({
             <MenuItem
               key={label}
               divider={i < labels.length - 1}
-              sx={{ width: 340, maxWidth: "100%", whiteSpace: "normal", alignItems: "flex-start", gap: 1 }}
+              sx={{
+                width: 340,
+                maxWidth: "calc(100vw - 32px)",
+                whiteSpace: "normal",
+                alignItems: "flex-start",
+                gap: 1,
+              }}
               onClick={() => {
                 const next = rules[key] ^ (1 << i);
                 change({ ...rules, [key]: i === 0 ? next & 1 : next | 1 });
               }}
             >
-              <Checkbox checked={!!(rules[key] & (1 << i))} />
+              <Checkbox slotProps={{ input: { "aria-label": label } }} checked={!!(rules[key] & (1 << i))} />
               <ListItemText primary={label} secondary={hints[i]} />
             </MenuItem>
           ),

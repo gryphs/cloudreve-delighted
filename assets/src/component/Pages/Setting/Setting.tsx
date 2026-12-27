@@ -1,4 +1,4 @@
-import { PersonOutline } from "@mui/icons-material";
+import { PersonOutline, StorageOutlined } from "@mui/icons-material";
 import { Box, Container } from "@mui/material";
 import { useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
@@ -17,17 +17,19 @@ import PageHeader, { PageTabQuery } from "../PageHeader.tsx";
 import PreferenceSetting from "./PreferenceSetting.tsx";
 import ProfileSetting from "./ProfileSetting.tsx";
 import SecuritySetting from "./Security/SecuritySetting.tsx";
+import StorageSetting from "./StorageSetting.tsx";
 
 export enum SettingPageTab {
   Profile = "profile",
   Preference = "preference",
   Security = "security",
+  Storage = "storage",
 }
 
 const Setting = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const [tab, setTab] = useQueryState(PageTabQuery);
+  const [requestedTab, setTab] = useQueryState(PageTabQuery);
   const [loading, setLoading] = useState(true);
   const [setting, setSetting] = useState<UserSettings | undefined>(undefined);
 
@@ -62,20 +64,22 @@ const Setting = () => {
           value: SettingPageTab.Security,
           icon: <LockClosedOutlined />,
         },
+        {
+          label: t("application:navbar.storage"),
+          value: SettingPageTab.Storage,
+          icon: <StorageOutlined />,
+        },
       ],
     );
     return res;
   }, [t]);
+  const tab = tabs.find(({ value }) => value === requestedTab)?.value ?? SettingPageTab.Profile;
 
   return (
     <PageContainer>
       <Container maxWidth="lg">
         <PageHeader title={t("application:navbar.setting")} />
-        <ResponsiveTabs
-          value={tab ?? SettingPageTab.Profile}
-          onChange={(_e, newValue) => setTab(newValue)}
-          tabs={tabs}
-        />
+        <ResponsiveTabs value={tab} onChange={(_e, newValue) => setTab(newValue)} tabs={tabs} />
         <SwitchTransition>
           <CSSTransition
             addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
@@ -102,11 +106,10 @@ const Setting = () => {
                     mt: 3,
                   }}
                 >
-                  {(!tab || tab == SettingPageTab.Profile) && (
-                    <ProfileSetting setting={setting} setSetting={setSetting} />
-                  )}
+                  {tab === SettingPageTab.Profile && <ProfileSetting setting={setting} setSetting={setSetting} />}
                   {tab == SettingPageTab.Preference && <PreferenceSetting setting={setting} setSetting={setSetting} />}
                   {tab == SettingPageTab.Security && <SecuritySetting setting={setting} setSetting={setSetting} />}
+                  {tab === SettingPageTab.Storage && <StorageSetting setting={setting} />}
                 </Box>
               )}
             </Box>

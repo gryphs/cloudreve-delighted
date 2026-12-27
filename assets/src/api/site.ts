@@ -16,6 +16,8 @@ export interface SiteConfig {
   login_captcha?: boolean;
   reg_captcha?: boolean;
   forget_captcha?: boolean;
+  abuse_captcha?: boolean;
+  share_seller_percent?: number;
   themes?: string;
   default_theme?: string;
   authn?: boolean;

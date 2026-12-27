@@ -35,7 +35,7 @@ export default function PasskeyLoginButton({ autoComplete, onLoginSuccess, ...re
       PublicKeyCredential.isConditionalMediationAvailable
     ) {
       PublicKeyCredential.isConditionalMediationAvailable().then((v) => {
-        if (!abortRef.current.signal.aborted) startLogin(true)();
+        if (v && !abortRef.current.signal.aborted) startLogin(true)();
       });
     }
     return () => {

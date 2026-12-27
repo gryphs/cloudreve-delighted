@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import i18next from "../../../i18n.ts";
 import { closeExcalidrawViewer } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
+import { confirmOperation } from "../../../redux/thunks/dialog.ts";
 import { getEntityContent } from "../../../redux/thunks/file.ts";
 import { saveExcalidraw } from "../../../redux/thunks/viewer.ts";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
@@ -37,8 +38,10 @@ const ExcalidrawViewer = () => {
   const [changedValue, setChangedValue] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(true);
+  const savedContent = useRef("");
+  const latestContent = useRef("");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const saveFunction = useRef(() => {});
+  const initializing = useRef(true);
 
   const loadContent = useCallback(() => {
     if (!viewerState || !viewerState.open) {
@@ -49,6 +52,7 @@ const ExcalidrawViewer = () => {
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
         const content = new TextDecoder().decode(res);
+        initializing.current = true;
         setValue(content);
         setChangedValue(content);
         setLoaded(true);
@@ -80,25 +84,33 @@ const ExcalidrawViewer = () => {
 
   const onSave = useCallback(
     (saveAs?: boolean) => {
-      if (!viewerState?.file) {
+      if (!viewerState?.file || loading) {
         return;
       }
 
+      setAnchorEl(null);
       setLoading(true);
       dispatch(saveExcalidraw(changedValue, viewerState.file, viewerState.version, saveAs))
-        .then(() => {
-          setSaved(true);
+        .then((success) => {
+          if (!success) return;
+          savedContent.current = changedValue;
+          setSaved(latestContent.current === changedValue);
         })
         .finally(() => {
           setLoading(false);
         });
     },
-    [changedValue, viewerState],
+    [changedValue, viewerState, loading, dispatch],
   );
 
   const onChange = useCallback((v: string) => {
     setChangedValue(v);
-    setSaved(false);
+    if (initializing.current) {
+      savedContent.current = v;
+      initializing.current = false;
+    }
+    latestContent.current = v;
+    setSaved(v === savedContent.current);
   }, []);
 
   const onSaveShortcut = useCallback(() => {
@@ -107,13 +119,15 @@ const ExcalidrawViewer = () => {
     }
   }, [saved, supportUpdate, onSave]);
 
-  useEffect(() => {
-    saveFunction.current = () => {
-      if (!saved && supportUpdate) {
-        onSave(false);
-      }
-    };
-  }, [saved, supportUpdate, onSave]);
+  const handleDialogClose = useCallback(() => {
+    if (!saved && supportUpdate) {
+      dispatch(confirmOperation(t("application:modals.discardUnsavedConfirm")))
+        .then(onClose)
+        .catch(() => {});
+      return;
+    }
+    onClose();
+  }, [dispatch, onClose, saved, supportUpdate, t]);
 
   return (
     <ViewerDialog
@@ -127,7 +141,7 @@ const ExcalidrawViewer = () => {
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
                 <span>{t("fileManager.save")}</span>
               </LoadingButton>
-              <Button size="small" onClick={openMore}>
+              <Button size="small" aria-label={t("modals.saveAs")} aria-haspopup="menu" onClick={openMore}>
                 <CaretDown sx={{ fontSize: "12px!important" }} />
               </Button>
             </ButtonGroup>
@@ -137,7 +151,7 @@ const ExcalidrawViewer = () => {
       fullScreenToggle
       dialogProps={{
         open: !!(viewerState && viewerState.open),
-        onClose: onClose,
+        onClose: handleDialogClose,
         fullWidth: true,
         maxWidth: "lg",
         TransitionComponent: Transition,

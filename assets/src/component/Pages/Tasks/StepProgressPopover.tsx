@@ -1,5 +1,6 @@
-import { Box, Divider, PopoverProps, Typography } from "@mui/material";
+import { Box, Divider, Typography } from "@mui/material";
 import HoverPopover from "material-ui-popup-state/HoverPopover";
+import type { ComponentProps } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTasksPhaseProgress } from "../../../api/api.ts";
@@ -8,7 +9,7 @@ import { useAppDispatch } from "../../../redux/hooks.ts";
 import { sizeToString } from "../../../util";
 import StepProgressBar from "./StepProgressBar.tsx";
 
-export interface StepProgressPopoverProps extends PopoverProps {
+export interface StepProgressPopoverProps extends ComponentProps<typeof HoverPopover> {
   taskId: string;
 }
 

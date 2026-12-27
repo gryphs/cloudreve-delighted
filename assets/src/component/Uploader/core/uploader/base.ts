@@ -96,7 +96,7 @@ export default abstract class Base {
     protected manager: UploadManager,
   ) {
     this.logger = new Logger(this.manager.logger.level, "UPLOADER", this.id);
-    this.logger.info("Initialize new uploader for task: ", task);
+    this.logger.info("Initialize new uploader for task.");
     this.subscriber = {
       /* eslint-disable @typescript-eslint/no-empty-function */
       onTransition: (_newStatus: Status) => {},
@@ -152,12 +152,12 @@ export default abstract class Base {
         },
         this.cancelToken.token,
       );
-      this.logger.info("Upload session created:", this.task.session);
+      this.logger.info("Upload session created.");
     } else {
       this.task.session = cachedInfo.session;
       this.task.resumed = true;
       this.task.chunkProgress = cachedInfo.chunkProgress;
-      this.logger.info("Resume upload from cached ctx:", cachedInfo);
+      this.logger.info("Resume upload from cache.");
     }
 
     if (this.task.session?.encrypt_metadata && !this.task.policy?.relay) {

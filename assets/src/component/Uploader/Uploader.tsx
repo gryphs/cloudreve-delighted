@@ -85,7 +85,7 @@ const Uploader = () => {
 
   const uploadManager = useMemo(() => {
     return new UploadManager({
-      logLevel: "INFO",
+      logLevel: import.meta.env.DEV ? "INFO" : "OFF",
       concurrentLimit: parseInt(SessionManager.getWithFallback(UserSettings.ConcurrentLimit)),
       overwrite: SessionManager.getWithFallback(UserSettings.UploadOverwrite),
       dropZone: document.querySelector("body"),

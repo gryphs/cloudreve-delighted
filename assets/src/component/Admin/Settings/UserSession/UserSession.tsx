@@ -1,3 +1,4 @@
+import PaidShares from "./PaidShares";
 import { Box, FormControl, FormControlLabel, Link, ListItemText, Stack, Switch, Typography } from "@mui/material";
 import { useContext, useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -142,9 +143,11 @@ const UserSession = () => {
                 </NoMarginHelperText>
               </FormControl>
             </SettingForm>
+            <PaidShares />
             <SettingForm title={t("vas.filterEmailProvider")} lgWidth={5}>
-              <FormControl>
+              <FormControl fullWidth>
                 <DenseSelect
+                  inputProps={{ "aria-label": t("vas.filterEmailProvider") }}
                   value={values.filter_mode ?? "0"}
                   onChange={(e) => setSettings({ filter_mode: String(e.target.value) })}
                 >
@@ -163,12 +166,13 @@ const UserSession = () => {
                   )}
                 </DenseSelect>
                 <NoMarginHelperText>{t("vas.filterEmailProviderDes")}</NoMarginHelperText>
-                {values.filter_mode !== "0" && (
+                {(values.filter_mode ?? "0") !== "0" && (
                   <DenseFilledTextField
                     multiline
                     minRows={3}
-                    label="邮箱过滤规则"
-                    helperText="多个域名请使用英文逗号分隔"
+                    sx={{ mt: 2 }}
+                    label={t("vas.filterEmailProviderRule")}
+                    helperText={t("vas.filterEmailProviderRuleDes")}
                     value={values.filter_domains ?? ""}
                     onChange={(e) => setSettings({ filter_domains: e.target.value })}
                   />

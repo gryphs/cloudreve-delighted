@@ -1,4 +1,3 @@
-import Controls from "../Controls";
 import { Button, ButtonGroup, styled, useMediaQuery, useTheme } from "@mui/material";
 import { bindPopover } from "material-ui-popup-state";
 import { bindMenu, bindTrigger, usePopupState } from "material-ui-popup-state/hooks";
@@ -22,10 +21,13 @@ export const ActionButton = styled(Button)(({ theme }) => ({
 export const ActionButtonGroup = styled(ButtonGroup)(({ theme }) => ({
   "& .MuiButtonGroup-firstButton, .MuiButtonGroup-middleButton, .MuiButtonGroup-lastButton": {
     "&:hover": {
-      "border-color": theme.palette.primary.main,
+      borderColor: theme.palette.primary.main,
     },
   },
   height: "100%",
+  [theme.breakpoints.down("sm")]: {
+    "& .MuiButton-root": { minWidth: 42, width: 42, padding: theme.spacing(0.75, 1.25) },
+  },
 }));
 
 const TopActions = () => {
@@ -49,9 +51,9 @@ const TopActions = () => {
   });
   return (
     <>
-      {fmIndex === 0 && <Controls />}
       <ActionButtonGroup variant="outlined">
         <ActionButton
+          aria-label={t("application:fileManager.view")}
           disabled={isSingleFileView}
           {...bindTrigger(viewPopupState)}
           startIcon={!isMobile && <TableSettingsOutlined />}
@@ -60,6 +62,7 @@ const TopActions = () => {
         </ActionButton>
         {(!(!sortOptions || isSingleFileView) || !isMobile) && (
           <ActionButton
+            aria-label={t("application:fileManager.sortMethod")}
             disabled={!sortOptions || isSingleFileView}
             startIcon={!isMobile && <ArrowSort />}
             {...bindTrigger(sortPopupState)}
@@ -68,7 +71,7 @@ const TopActions = () => {
           </ActionButton>
         )}
         {isMobile && (
-          <ActionButton {...bindTrigger(morePopupState)}>
+          <ActionButton aria-label={t("application:fileManager.moreActions")} {...bindTrigger(morePopupState)}>
             <MoreHorizontal fontSize={"small"} />
           </ActionButton>
         )}

@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import * as monacoEditor from "monaco-editor/esm/vs/editor/editor.api";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import "./useWorker.ts";
 
 /**
@@ -186,15 +186,13 @@ function processSize(size: number | string) {
   return !/^\d+$/.test(size as string) ? size : `${size}px`;
 }
 
-function noop() {}
-
 function MonacoEditor({
-  width,
-  height,
+  width = "100%",
+  height = "100%",
   minHeight,
   value,
-  defaultValue,
-  language,
+  defaultValue = "",
+  language = "javascript",
   theme,
   options,
   overrideServices,
@@ -207,190 +205,97 @@ function MonacoEditor({
   uri,
   onSave,
 }: MonacoEditorProps) {
-  const containerElement = useRef<HTMLDivElement | null>(null);
-
+  const container = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const updating = useRef(false);
+  const handlers = useRef({ onChange, onBlur, onSave, editorWillUnmount });
+  handlers.current = { onChange, onBlur, onSave, editorWillUnmount };
 
-  const _subscription = useRef<monaco.IDisposable | null>(null);
-  const _subscriptionBlur = useRef<monaco.IDisposable | null>(null);
-
-  const __prevent_trigger_change_event = useRef<boolean | null>(null);
-
-  const fixedWidth = processSize(width);
-
-  const fixedHeight = processSize(height);
-
-  const style = useMemo(
-    () => ({
-      width: fixedWidth,
-      height: fixedHeight,
-    }),
-    [fixedWidth, fixedHeight],
-  );
-
-  const handleEditorWillMount = () => {
-    const finalOptions = editorWillMount(monaco);
-    return finalOptions || {};
-  };
-
-  const handleEditorDidMount = () => {
-    editorDidMount(editor.current, monaco);
-
-    _subscription.current = editor.current.onDidChangeModelContent((event) => {
-      if (!__prevent_trigger_change_event.current) {
-        onChange?.(editor.current.getValue(), event);
-      }
-    });
-
-    _subscriptionBlur.current = editor.current.onDidBlurEditorText((event) => {
-      onBlur?.(editor.current.getValue());
-    });
-
-    // Add key binding for Ctrl+S or Meta+S (Cmd+S on Mac)
-    editor.current.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      onSave?.current();
-    });
-  };
-
-  const handleEditorWillUnmount = () => {
-    editorWillUnmount(editor.current, monaco);
-  };
-
-  const initMonaco = () => {
-    const finalValue = value !== null ? value : defaultValue;
-
-    if (containerElement.current) {
-      // Before initializing monaco editor
-      const finalOptions = { ...options, ...handleEditorWillMount() };
-      const modelUri = uri?.(monaco);
-      let model = modelUri && monaco.editor.getModel(modelUri);
-      if (model) {
-        // Cannot create two models with the same URI,
-        // if model with the given URI is already created, just update it.
-        model.setValue(finalValue);
-        monaco.editor.setModelLanguage(model, language);
-      } else {
-        model = monaco.editor.createModel(finalValue, language, modelUri);
-      }
-      editor.current = monaco.editor.create(
-        containerElement.current,
-        {
-          model,
-          ...(className ? { extraEditorClassName: className } : {}),
-          ...finalOptions,
-          ...(theme ? { theme } : {}),
-        },
-        overrideServices,
-      );
-      // After initializing monaco editor
-      handleEditorDidMount();
+  // Create exactly one editor per mount. Keep the latest callbacks without
+  // recreating models or losing cursor position on every parent render.
+  useEffect(() => {
+    if (!container.current) return;
+    const finalOptions = { ...options, ...editorWillMount?.(monaco) };
+    const initial = value ?? defaultValue;
+    const modelUri = uri?.(monaco);
+    const existing = finalOptions.model ?? (modelUri && monaco.editor.getModel(modelUri));
+    const model = existing ?? monaco.editor.createModel(initial, language, modelUri);
+    if (existing && !finalOptions.model) {
+      if (model.getValue() !== initial) model.setValue(initial);
+      monaco.editor.setModelLanguage(model, language);
     }
-  };
+    const instance = monaco.editor.create(
+      container.current,
+      {
+        ...(className ? { extraEditorClassName: className } : {}),
+        ...finalOptions,
+        model,
+        ...(theme ? { theme } : {}),
+      },
+      overrideServices,
+    );
+    editor.current = instance;
+    editorDidMount?.(instance, monaco);
+    const change = instance.onDidChangeModelContent((event) => {
+      if (!updating.current) handlers.current.onChange?.(instance.getValue(), event);
+    });
+    const blur = instance.onDidBlurEditorText(() => handlers.current.onBlur?.(instance.getValue()));
+    instance.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => handlers.current.onSave?.current());
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(initMonaco, []);
+    return () => {
+      handlers.current.editorWillUnmount?.(instance, monaco);
+      change.dispose();
+      blur.dispose();
+      instance.dispose();
+      editor.current = null;
+      if (!existing && !model.isAttachedToEditor()) model.dispose();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    if (editor.current) {
-      if (value === editor.current.getValue()) {
-        return;
-      }
-
-      const model = editor.current.getModel();
-      __prevent_trigger_change_event.current = true;
-      editor.current.pushUndoStop();
-      // pushEditOperations says it expects a cursorComputer, but doesn't seem to need one.
-      model.pushEditOperations(
-        [],
-        [
-          {
-            range: model.getFullModelRange(),
-            text: value,
-          },
-        ],
-        undefined,
-      );
-      editor.current.pushUndoStop();
-      __prevent_trigger_change_event.current = false;
+    const instance = editor.current;
+    const model = instance?.getModel();
+    if (!instance || !model || value == null || value === instance.getValue()) return;
+    updating.current = true;
+    try {
+      instance.pushUndoStop();
+      model.pushEditOperations([], [{ range: model.getFullModelRange(), text: value }], () => null);
+      instance.pushUndoStop();
+    } finally {
+      updating.current = false;
     }
   }, [value]);
 
   useEffect(() => {
-    if (editor.current) {
-      const model = editor.current.getModel();
-      monaco.editor.setModelLanguage(model, language);
-    }
+    const model = editor.current?.getModel();
+    if (model) monaco.editor.setModelLanguage(model, language);
   }, [language]);
 
   useEffect(() => {
-    if (editor.current) {
-      // Don't pass in the model on update because monaco crashes if we pass the model
-      // a second time. See https://github.com/microsoft/monaco-editor/issues/2027
-      const { model: _model, ...optionsWithoutModel } = options;
-      editor.current.updateOptions({
-        ...(className ? { extraEditorClassName: className } : {}),
-        ...optionsWithoutModel,
-      });
-    }
+    const { model: _model, ...changes } = options ?? {};
+    editor.current?.updateOptions({
+      ...(className ? { extraEditorClassName: className } : {}),
+      ...changes,
+    });
   }, [className, options]);
 
   useEffect(() => {
-    if (editor.current) {
-      editor.current.layout();
-    }
+    editor.current?.layout();
   }, [width, height]);
 
   useEffect(() => {
-    monaco.editor.setTheme(theme);
+    if (theme) monaco.editor.setTheme(theme);
   }, [theme]);
-
-  useEffect(
-    () => () => {
-      if (editor.current) {
-        handleEditorWillUnmount();
-        editor.current.dispose();
-      }
-      if (_subscription.current) {
-        _subscription.current.dispose();
-      }
-      if (_subscriptionBlur.current) {
-        _subscriptionBlur.current.dispose();
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
 
   return (
     <Box
-      ref={containerElement}
-      style={style}
-      sx={{
-        width: "100%",
-        height: height ? height : "100%",
-        minHeight: minHeight ? minHeight : "calc(100vh - 200px)",
-      }}
+      ref={container}
+      style={{ width: processSize(width), height: processSize(height) }}
+      sx={{ minHeight: minHeight ?? "calc(100vh - 200px)" }}
       className="react-monaco-editor-container"
     />
   );
 }
-
-MonacoEditor.defaultProps = {
-  width: "100%",
-  height: "100%",
-  value: null,
-  defaultValue: "",
-  language: "javascript",
-  theme: null,
-  options: {},
-  overrideServices: {},
-  editorWillMount: noop,
-  editorDidMount: noop,
-  editorWillUnmount: noop,
-  onChange: noop,
-  className: null,
-};
-
-MonacoEditor.displayName = "MonacoEditor";
 
 export default MonacoEditor;

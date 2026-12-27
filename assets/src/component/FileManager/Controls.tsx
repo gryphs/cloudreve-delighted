@@ -10,6 +10,7 @@ import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import Access, { Rules } from "./Access";
 import Activity from "./Activity";
 import CrUri, { Filesystem } from "../../util/uri";
+import { RadiusFrame } from "../Frame/RadiusFrame";
 import DraggableDialog from "../Dialogs/DraggableDialog";
 
 type Control = { policy?: string; policies: Record<string, string>; access?: Rules };
@@ -73,6 +74,8 @@ export default function Controls() {
         if (parent?.path === uri) change(await read(uri));
       }
       close();
+    } catch {
+      // send displays the failure, leaving the form open for another attempt.
     } finally {
       loading(false);
     }
@@ -82,19 +85,22 @@ export default function Controls() {
     <>
       {directory && parent && Object.keys(directory.policies).length > 1 && (
         <>
-          <Tooltip title={t("delighted.directoryPolicy")}>
-            <IconButton
-              sx={{ width: 42, height: 42, borderRadius: 2, color: "text.primary", border: 1, borderColor: "divider" }}
-              disabled={busy}
-              aria-label={t("delighted.directoryPolicy")}
-              onClick={(e) => anchor(e.currentTarget)}
-            >
-              <StorageOutlined fontSize="small" />
-            </IconButton>
-          </Tooltip>
+          <RadiusFrame withBorder sx={{ display: "flex", flexShrink: 0 }}>
+            <Tooltip title={t("delighted.directoryPolicy")}>
+              <IconButton
+                sx={{ width: 42, borderRadius: "inherit", color: "text.primary" }}
+                disabled={busy}
+                aria-label={t("delighted.directoryPolicy")}
+                onClick={(e) => anchor(e.currentTarget)}
+              >
+                <StorageOutlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          </RadiusFrame>
           <Menu open={!!menu} anchorEl={menu} onClose={() => anchor(null)}>
             {Object.entries({ "": t("delighted.inherit"), ...directory.policies }).map(([id, name]) => (
               <MenuItem
+                selected={id === (directory.policy ?? "")}
                 key={id}
                 onClick={() => {
                   anchor(null);
@@ -114,7 +120,12 @@ export default function Controls() {
       {action && file && (action.type === "activity" || info) && (
         <DraggableDialog
           title={t(action.type === "transfer" ? "delighted.transfer" : "fileManager." + action.type)}
-          dialogProps={{ open: true, fullWidth: true, maxWidth: "xs", onClose: close }}
+          dialogProps={{
+            open: true,
+            fullWidth: true,
+            maxWidth: action.type === "activity" ? "sm" : "xs",
+            onClose: close,
+          }}
           loading={busy}
           showActions={action.type !== "activity"}
           showCancel
@@ -132,7 +143,7 @@ export default function Controls() {
         >
           <DialogContent sx={{ pb: action.type === "activity" ? 2 : 0 }}>
             {action.type === "activity" ? (
-              <Activity file={file.id} />
+              <Activity file={file.id} uri={file.owned ? undefined : file.path} />
             ) : permissions ? (
               <Access
                 value={info!.access}

@@ -1,4 +1,4 @@
-import { Box, Fade, Grow, InputBase, PopoverProps, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Fade, Grow, InputBase, Tooltip, Typography, useMediaQuery, useTheme } from "@mui/material";
 import React, { memo, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { sizeToString } from "../../../../util";
 import CrUri, { SearchParam } from "../../../../util/uri.ts";
@@ -11,6 +11,7 @@ import dayjs, { Dayjs } from "dayjs";
 import { bindPopover } from "material-ui-popup-state";
 import { usePopupState } from "material-ui-popup-state/hooks";
 import HoverPopover from "material-ui-popup-state/HoverPopover";
+import type { ComponentProps } from "react";
 import Highlighter from "react-highlight-words";
 import { useTranslation } from "react-i18next";
 import { TransitionGroup } from "react-transition-group";
@@ -77,7 +78,7 @@ export interface CellProps {
 
 export interface ThumbPopoverProps {
   file: FmFile;
-  popupState: PopoverProps;
+  popupState: ComponentProps<typeof HoverPopover>;
   thumbWidth?: number;
   thumbHeight?: number;
 }

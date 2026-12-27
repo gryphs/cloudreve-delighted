@@ -91,6 +91,14 @@ const UserDialog = ({ open, onClose, userID, onUpdated }: UserDialogProps) => {
       user: { ...modifiedValues },
     };
 
+    if (args.user.id) {
+      if ((values.credits ?? 0) !== (modifiedValues.credits ?? 0)) {
+        args.expected_credits = values.credits ?? 0;
+      } else {
+        delete args.user.credits;
+      }
+    }
+
     if (!args.user.two_fa_enabled) {
       args.two_fa = "clear";
     }

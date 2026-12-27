@@ -109,9 +109,11 @@ const MarkdownViewer = () => {
 
       const content = editor.current?.getMarkdown() ?? changedValue;
       setChangedValue(content);
+      setAnchorEl(null);
       setLoading(true);
       dispatch(saveMarkdown(content, viewerState.file, viewerState.version, saveAs))
-        .then(() => {
+        .then((success) => {
+          if (!success) return;
           savedContent.current = content;
           setSaved((editor.current?.getMarkdown() ?? content) === content);
         })
@@ -159,7 +161,7 @@ const MarkdownViewer = () => {
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
                 <span>{t("fileManager.save")}</span>
               </LoadingButton>
-              <Button size="small" onClick={openMore}>
+              <Button size="small" aria-label={t("modals.saveAs")} aria-haspopup="menu" onClick={openMore}>
                 <CaretDown sx={{ fontSize: "12px!important" }} />
               </Button>
             </ButtonGroup>

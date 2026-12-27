@@ -249,7 +249,7 @@ export function fileClicked(index: number, file: FileResponse, e?: React.MouseEv
   };
 }
 
-export function fileDoubleClicked(index: number, file: FileResponse, e?: React.MouseEvent<HTMLElement>): AppThunk {
+export function fileDoubleClicked(index: number, file: FileResponse, _e?: React.MouseEvent<HTMLElement>): AppThunk {
   return async (dispatch, _getState) => {
     const actionOpt = getActionOpt([file], Viewers);
     if (actionOpt.showOpen || actionOpt.showEnter) {
@@ -938,7 +938,7 @@ export function dialogBasedMoveCopy(index: number, files: FileResponse[], isCopy
     const dst = await dispatch(
       selectPath(isCopy ? PathSelectionVariantOptions.copy : PathSelectionVariantOptions.move),
     );
-    dispatch(moveFiles(index, files, dst, !!isCopy));
+    if (dst) dispatch(moveFiles(index, files, dst, !!isCopy));
   };
 }
 
@@ -958,6 +958,7 @@ export function createShareShortcut(index: number): AppThunk {
     }
 
     const dst = await dispatch(selectPath(PathSelectionVariantOptions.shortcut, defaultPath));
+    if (!dst) return;
     const dstCrUri = new CrUri(dst);
     const shareCrUri = new CrUri(shortcutPath);
     const shareInfo = await dispatch(queueLoadShareInfo(shareCrUri));
@@ -1112,14 +1113,16 @@ export function submitCreateNew(index: number, name: string, type: number): AppT
       return newFile;
     }
 
-    const newList = fm.list?.files ? [...fm.list.files, newFile] : [newFile];
-    if (newList) {
-      dispatch(setFileList({ index: FileManagerIndex.main, value: newList }));
-      dispatch(setFileList({ index: FileManagerIndex.selector, value: newList }));
+    // The destination picker and the main view can be showing different directories.
+    for (const pane of [FileManagerIndex.main, FileManagerIndex.selector]) {
+      const current = getState().fileManager[pane];
+      const files = current.list?.files;
+      if (current.pure_path === uri && files && !files.some((file) => file.path === newFile.path)) {
+        dispatch(setFileList({ index: pane, value: [...files, newFile] }));
+      }
+      dispatch(appendTreeCache({ index: pane, value: [[newFile], uri] }));
     }
-    dispatch(appendTreeCache({ index: FileManagerIndex.main, value: [[newFile], uri] }));
-    dispatch(appendTreeCache({ index: FileManagerIndex.selector, value: [[newFile], uri] }));
-    dispatch(setSelected({ index, value: [newFile] }));
+    if (getState().fileManager[index].pure_path === uri) dispatch(setSelected({ index, value: [newFile] }));
     return newFile;
   };
 }
@@ -1333,7 +1336,7 @@ function startBatchGetDirectLinks(files: FileResponse[]): AppThunk<Promise<Direc
     const currentUser = SessionManager.currentUserGroup();
     const batchLimit = currentUser?.direct_link_batch_size ?? 0;
     await dispatch(
-      walk(files, async (children, relativePath) => {
+      walk(files, async (children) => {
         const childFiles = children.filter((f) => f.type == FileType.file);
         allFiles.push(...childFiles);
         if (allFiles.length > batchLimit) {

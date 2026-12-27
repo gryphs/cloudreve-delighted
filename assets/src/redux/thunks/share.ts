@@ -29,7 +29,7 @@ export function createOrUpdateShareLink(
     const req: ShareCreateService = {
       uri: file.path,
       is_private: setting.is_private,
-      password: setting.password,
+      password: setting.is_private && setting.use_custom_password ? setting.password : undefined,
       share_view: setting.share_view,
       access: setting.access,
       price: setting.price,

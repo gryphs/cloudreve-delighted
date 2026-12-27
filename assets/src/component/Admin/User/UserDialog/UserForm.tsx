@@ -170,9 +170,11 @@ const UserForm = ({ reload, setLoading }: { reload: () => void; setLoading: (loa
             <SettingForm title={t("user.group")} noContainer lgWidth={6}>
               <GroupSelectionInput value={values.group_users?.toString() ?? ""} onChange={onGroupChange} fullWidth />
             </SettingForm>
-            <SettingForm title="分享积分" noContainer lgWidth={6}>
+            <SettingForm title={t("user.shareCredits")} noContainer lgWidth={6}>
               <DenseFilledTextField
                 type="number"
+                fullWidth
+                slotProps={{ htmlInput: { min: 0, max: Number.MAX_SAFE_INTEGER, step: 1 } }}
                 value={values.credits ?? 0}
                 onChange={(e) => setUser((p) => ({ ...p, credits: Math.max(0, Number(e.target.value)) }))}
               />

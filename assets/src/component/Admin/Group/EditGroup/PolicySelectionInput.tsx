@@ -41,15 +41,17 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
           ),
         );
       })
+      .catch(() => setPolicies([]))
       .finally(() => {
         setLoading(false);
       });
-  }, []);
+  }, [dispatch]);
 
   return (
     <FormControl fullWidth>
       <DenseSelect
         multiple
+        inputProps={{ "aria-label": t("group.availablePolicies") }}
         value={value}
         required
         onChange={handleChange}
@@ -70,7 +72,9 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
         renderValue={(selected: unknown) => (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
             {!loading ? (
-              (selected as number[]).map((id) => <SquareChip size="small" key={id} label={policyMap[id]?.name} />)
+              (selected as number[]).map((id) => (
+                <SquareChip size="small" key={id} label={policyMap[id]?.name ?? "#" + id} />
+              ))
             ) : (
               <FacebookCircularProgress size={20} sx={{ mt: "1px" }} />
             )}
@@ -82,6 +86,7 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
             <SquareMenuItem key={policy.id} value={policy.id}>
               <Box
                 sx={{
+                  overflowWrap: "anywhere",
                   display: "flex",
                   flexDirection: "column",
                 }}

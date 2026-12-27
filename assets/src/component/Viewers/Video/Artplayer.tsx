@@ -4,7 +4,7 @@ import Artplayer from "artplayer";
 import artplayerPluginChapter from "artplayer-plugin-chapter";
 import artplayerPluginHlsControl from "artplayer-plugin-hls-control";
 import { CrMaskedPrefix } from "./VideoViewer";
-import Hls, { HlsConfig } from "hls.js";
+import Hls, { FragmentLoaderContext, HlsConfig, Loader, LoaderContext, PlaylistLoaderContext } from "hls.js";
 import mpegts from "mpegts.js";
 import i18next from "i18next";
 import { useEffect, useRef } from "react";
@@ -18,6 +18,48 @@ export interface PlayerProps extends BoxProps {
   getEntityUrl?: (url: string) => Promise<string>;
 }
 
+// HLS supplies either a playlist or fragment context to the same loader.
+// Retain the original context (including the Fragment prototype) when
+// rewriting relative URLs and do not resume a request after cancellation.
+function mediaLoader<T extends LoaderContext>(transform: PlayerProps["m3u8UrlTransform"], playlist: boolean) {
+  const Base = Hls.DefaultConfig.loader as new (config: HlsConfig) => Loader<T>;
+  return class extends Base {
+    private cancelled = false;
+
+    constructor(config: HlsConfig) {
+      super(config);
+      if (!transform) return;
+      const load = this.load.bind(this);
+      this.load = (context, config, callbacks) => {
+        transform(context.url, playlist).then(
+          (url) => {
+            if (this.cancelled) return;
+            load({ ...context, url }, config, {
+              ...callbacks,
+              onSuccess: (response, stats, context, details) => {
+                callbacks.onSuccess({ ...response, url }, stats, context, details);
+              },
+            });
+          },
+          (error: unknown) => {
+            if (!this.cancelled) callbacks.onError({ code: 0, text: String(error) }, context, null, this.stats);
+          },
+        );
+      };
+    }
+
+    abort() {
+      this.cancelled = true;
+      super.abort();
+    }
+
+    destroy() {
+      this.cancelled = true;
+      super.destroy();
+    }
+  };
+}
+
 const playM3u8 =
   (
     urlTransform?: (url: string, isPlaylist?: boolean) => Promise<string>,
@@ -27,48 +69,8 @@ const playM3u8 =
     if (Hls.isSupported()) {
       if (art.hls) art.hls.destroy();
       const hls = new Hls({
-        fLoader: class extends Hls.DefaultConfig.loader {
-          constructor(config: HlsConfig) {
-            super(config);
-            var load = this.load.bind(this);
-            this.load = function (context, config, callbacks) {
-              if (urlTransform) {
-                urlTransform(context.url).then((url) => {
-                  const complete = callbacks.onSuccess;
-                  callbacks.onSuccess = (loaderResponse, stats, successContext, networkDetails) => {
-                    // Do something with loaderResponse.data
-                    loaderResponse.url = url;
-                    complete(loaderResponse, stats, successContext, networkDetails);
-                  };
-                  load({ ...context, frag: { ...context.frag, relurl: url, _url: url }, url }, config, callbacks);
-                });
-              } else {
-                load(context, config, callbacks);
-              }
-            };
-          }
-        },
-        pLoader: class extends Hls.DefaultConfig.loader {
-          constructor(config: HlsConfig) {
-            super(config);
-            var load = this.load.bind(this);
-            this.load = function (context, config, callbacks) {
-              if (urlTransform) {
-                urlTransform(context.url, true).then((url) => {
-                  const complete = callbacks.onSuccess;
-                  callbacks.onSuccess = (loaderResponse, stats, successContext, networkDetails) => {
-                    // Do something with loaderResponse.data
-                    loaderResponse.url = url;
-                    complete(loaderResponse, stats, successContext, networkDetails);
-                  };
-                  load({ ...context, url }, config, callbacks);
-                });
-              } else {
-                load(context, config, callbacks);
-              }
-            };
-          }
-        },
+        fLoader: mediaLoader<FragmentLoaderContext>(urlTransform, false),
+        pLoader: mediaLoader<PlaylistLoaderContext>(urlTransform, true),
         xhrSetup: async (xhr, url) => {
           // Always send cookies, even for cross-origin calls.
           if (url.startsWith(CrMaskedPrefix)) {
@@ -149,7 +151,7 @@ export default function Player({
             // Show qualitys in setting
             setting: true,
             // Get the quality name from level
-            getName: (level) => (level.height ? level.height + "P" : i18next.t("application:fileManager.default")),
+            getName: (level) => ("height" in level && level.height ? String(level.height) + "P" : i18next.t("application:fileManager.default")),
             // I18n
             title: i18next.t("application:fileManager.quality"),
             auto: i18next.t("application:fileManager.auto"),
@@ -160,7 +162,7 @@ export default function Player({
             // Show audios in setting
             setting: true,
             // Get the audio name from track
-            getName: (track) => track.name,
+            getName: (track) => "name" in track && typeof track.name === "string" ? track.name : i18next.t("application:fileManager.default"),
             // I18n
             title: i18next.t("application:fileManager.audioTrack"),
             auto: i18next.t("application:fileManager.auto"),

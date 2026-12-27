@@ -1,9 +1,11 @@
 import { Autocomplete, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getShareList } from "../../../api/api";
 import { useAppDispatch } from "../../../redux/hooks";
 
 export default function SharesInput({ ids, change }: { ids: number[]; change: (ids: number[]) => void }) {
+  const { t } = useTranslation("dashboard");
   const dispatch = useAppDispatch();
   const [options, set] = useState<Record<number, string>>({});
   const [keyword, search] = useState("");
@@ -43,10 +45,10 @@ export default function SharesInput({ ids, change }: { ids: number[]; change: (i
       filterSelectedOptions
       options={Object.keys(options).map(Number)}
       value={ids}
-      getOptionLabel={(id) => (options[id] ?? "分享") + " #" + id}
+      getOptionLabel={(id) => (options[id] ?? t("application:fileManager.share")) + " #" + id}
       onInputChange={(_, q) => search(q)}
       onChange={(_, v) => change(v)}
-      renderInput={(params) => <TextField {...params} placeholder="搜索分享 ID…" />}
+      renderInput={(params) => <TextField {...params} placeholder={t("settings.searchShare")} />}
     />
   );
 }

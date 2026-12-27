@@ -104,6 +104,8 @@ const CodeViewer = () => {
   const [value, setValue] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(true);
+  const savedContent = useRef("");
+  const latestContent = useRef("");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [optionAnchorEl, setOptionAnchorEl] = useState<null | HTMLElement>(null);
   const [language, setLng] = useState<string | null>(null);
@@ -141,7 +143,10 @@ const CodeViewer = () => {
       setOptionAnchorEl(null);
       dispatch(getEntityContent(viewerState.file, viewerState.version))
         .then((res) => {
-          setValue(new TextDecoder(charset).decode(res));
+          const content = new TextDecoder(charset).decode(res);
+          savedContent.current = latestContent.current = content;
+          setValue(content);
+          setSaved(true);
           setLoaded(true);
         })
         .catch(() => {
@@ -183,25 +188,29 @@ const CodeViewer = () => {
 
   const onSave = useCallback(
     (saveAs?: boolean) => {
-      if (!viewerState?.file) {
+      if (!viewerState?.file || loading) {
         return;
       }
 
+      setAnchorEl(null);
       setLoading(true);
       dispatch(saveCode(value, viewerState.file, viewerState.version, saveAs))
-        .then(() => {
-          setSaved(true);
+        .then((success) => {
+          if (!success) return;
+          savedContent.current = value;
+          setSaved(latestContent.current === value);
         })
         .finally(() => {
           setLoading(false);
         });
     },
-    [value, viewerState],
+    [value, viewerState, loading, dispatch],
   );
 
   const onChange = useCallback((v: string) => {
     setValue(v);
-    setSaved(false);
+    latestContent.current = v;
+    setSaved(v === savedContent.current);
   }, []);
 
   useEffect(() => {
@@ -226,18 +235,18 @@ const CodeViewer = () => {
       loading={loading}
       readOnly={!supportUpdate}
       actions={
-        <Box sx={{ display: "flex", gap: 1 }}>
+        <Box sx={{ display: "flex", gap: { xs: 0, sm: 1 }, flexShrink: 0 }}>
           {supportUpdate && (
             <ButtonGroup disabled={loading || !loaded || saved} disableElevation variant="contained">
               <LoadingButton loading={loading} variant={"contained"} onClick={() => onSave(false)}>
                 <span>{t("fileManager.save")}</span>
               </LoadingButton>
-              <Button size="small" onClick={openMore}>
+              <Button size="small" aria-label={t("modals.saveAs")} aria-haspopup="menu" onClick={openMore}>
                 <CaretDown sx={{ fontSize: "12px!important" }} />
               </Button>
             </ButtonGroup>
           )}
-          <IconButton onClick={openOption}>
+          <IconButton aria-label={t("navbar.setting")} aria-haspopup="menu" onClick={openOption}>
             <Setting fontSize={"small"} />
           </IconButton>
         </Box>
@@ -278,9 +287,9 @@ const CodeViewer = () => {
           },
         }}
       >
-        <CascadingSubmenu popupId={"lng"} title={t("application:fileManager.charset")}>
+        <CascadingSubmenu popupId={"charset"} title={t("application:fileManager.charset")}>
           {allCharsets.map((charset) => (
-            <SquareMenuItem key={charset} onClick={() => loadContent(charset)}>
+            <SquareMenuItem key={charset} disabled={loading || !saved} onClick={() => loadContent(charset)}>
               <ListItemText>{charset}</ListItemText>
             </SquareMenuItem>
           ))}

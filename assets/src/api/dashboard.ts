@@ -364,6 +364,7 @@ export interface ListUserResponse {
 }
 
 export interface UpsertUserService {
+  expected_credits?: number;
   user: User;
   password?: string;
   two_fa?: string;

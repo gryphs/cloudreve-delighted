@@ -36,6 +36,12 @@ export const applyThemeWithOverrides = (themeConfig: ThemeOptions): ThemeOptions
           enterDelay: 500,
         },
       },
+      MuiSwitch: {
+        styleOverrides: {
+          // Focusing the oversized checkbox input must not scroll the track out of its frame.
+          root: { overflow: "clip" },
+        },
+      },
       MuiToggleButton: {
         styleOverrides: {
           root: {

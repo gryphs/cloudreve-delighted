@@ -34,7 +34,18 @@ const SavingFloatContainer = styled(Box)(({ theme }) => ({
   position: "fixed",
   backgroundColor: theme.palette.background.paper,
   bottom: 23,
-  zIndex: theme.zIndex.modal,
+  zIndex: theme.zIndex.modal - 1,
+  [theme.breakpoints.down("sm")]: {
+    bottom: 0,
+    left: 0,
+    right: 0,
+    borderRadius: 0,
+    display: "flex",
+    justifyContent: "flex-end",
+    padding: theme.spacing(1.5, 2),
+    paddingBottom: "max(env(safe-area-inset-bottom), 12px)",
+    boxShadow: theme.shadows[2],
+  },
 }));
 
 export interface SavingFloatProps {
@@ -49,7 +60,7 @@ export const SavingFloat = ({ in: inProp, submitting, revert, submit, disabled }
   const { t } = useTranslation("dashboard");
   return (
     <>
-      <Box sx={{ height: 70 }} />
+      <Box sx={{ height: { xs: "calc(70px + env(safe-area-inset-bottom))", sm: 90 } }} />
       <Grow in={inProp}>
         <SavingFloatContainer>
           <LoadingButton

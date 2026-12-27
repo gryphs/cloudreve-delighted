@@ -22,6 +22,7 @@ import MuiAccordionSummary from "@mui/material/AccordionSummary";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { FileResponse, FileType } from "../../../../api/explorer.ts";
+import { useAppSelector } from "../../../../redux/hooks";
 import { Code } from "../../../Common/Code.tsx";
 import { FilledTextField, SmallFormControlLabel } from "../../../Common/StyledComponents.tsx";
 import BookInformation from "../../../Icons/BookInformation.tsx";
@@ -68,16 +69,29 @@ const AccordionSummary = styled(MuiAccordionSummary)(({ theme }) => ({
 
 const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
   padding: 24,
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(1.5) },
   backgroundColor: theme.palette.mode == "light" ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.09)",
   borderRadius: "0 0 12px 12px",
   fontSize: theme.typography.body2.fontSize,
   color: theme.palette.text.secondary,
 }));
 
-const StyledListItemButton = styled(ListItemButton)(() => ({}));
+const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
+  "& .MuiListItemSecondaryAction-root": {
+    position: "static",
+    transform: "none",
+    marginLeft: theme.spacing(1),
+  },
+  "& .MuiListItemText-primary": { overflowWrap: "anywhere" },
+  [theme.breakpoints.down("sm")]: {
+    padding: theme.spacing(0.5, 0),
+    "& .MuiListItemIcon-root": { minWidth: 36 },
+  },
+}));
 
 export interface ShareSetting {
   access?: Record<string, number>;
+  price_enabled?: boolean;
   price?: number;
   is_private?: boolean;
   use_custom_password?: boolean;
@@ -91,6 +105,17 @@ export interface ShareSetting {
 
   downloads_val: valueOption;
   expires_val: valueOption;
+}
+
+const maxSharePrice = 1_000_000_000;
+
+export function validSharePrice({ price_enabled, price }: ShareSetting) {
+  return !price_enabled || (price !== undefined && Number.isInteger(price) && price >= 1 && price <= maxSharePrice);
+}
+
+export function validShareSettings(setting: ShareSetting) {
+  const custom = setting.is_private && setting.use_custom_password;
+  return validSharePrice(setting) && (!custom || /^[a-zA-Z0-9]{1,32}$/.test(setting.password ?? ""));
 }
 
 export interface ShareSettingProps {
@@ -132,6 +157,9 @@ const filter = createFilterOptions<valueOption>();
 
 const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareSettingProps) => {
   const { t } = useTranslation();
+  const sellerPercent = useAppSelector((state) => state.siteConfig.basic.config.share_seller_percent ?? 100);
+  const revenue = Math.floor(((setting.price || 0) * sellerPercent) / 100);
+  const validPrice = validSharePrice(setting);
 
   const [expanded, setExpanded] = useState<string | undefined>(undefined);
 
@@ -162,7 +190,12 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
             </ListItemIcon>
             <ListItemText primary={t("application:modals.privateShare")} />
             <ListItemSecondaryAction>
-              <Checkbox disabled={editing} checked={!!setting.is_private} onChange={handleCheck("is_private")} />
+              <Checkbox
+                slotProps={{ input: { "aria-label": t("application:modals.privateShare") } }}
+                disabled={editing}
+                checked={!!setting.is_private}
+                onChange={handleCheck("is_private")}
+              />
             </ListItemSecondaryAction>
           </StyledListItemButton>
         </AccordionSummary>
@@ -175,7 +208,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
                   control={
                     <Checkbox
                       size="small"
-                      checked={setting.use_custom_password}
+                      checked={!!setting.use_custom_password}
                       onChange={() => {
                         onSettingChange({ ...setting, use_custom_password: !setting.use_custom_password });
                       }}
@@ -189,6 +222,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
                   <FilledTextField
                     label={t("application:modals.sharePassword")}
                     disabled={editing}
+                    helperText={!editing && t("delighted.sharePasswordHint")}
                     slotProps={{
                       htmlInput: {
                         maxLength: 32,
@@ -392,9 +426,10 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
             <ListItemText primary={t("delighted.paidShare")} />
             <ListItemSecondaryAction>
               <Checkbox
-                checked={!!setting.price}
+                slotProps={{ input: { "aria-label": t("delighted.paidShare") } }}
+                checked={!!setting.price_enabled}
                 onChange={(_, checked) => {
-                  onSettingChange({ ...setting, price: checked ? 1 : 0 });
+                  onSettingChange({ ...setting, price_enabled: checked, price: checked ? 1 : 0 });
                   setExpanded(checked ? "price" : undefined);
                 }}
               />
@@ -407,14 +442,15 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
             variant="filled"
             type="number"
             label={t("delighted.sharePrice")}
-            slotProps={{ htmlInput: { min: 1, max: 1000000000, step: 1 } }}
-            value={setting.price || ""}
-            disabled={!setting.price}
-            helperText={t("delighted.ownerRevenue", { count: setting.price || 0 })}
+            slotProps={{ htmlInput: { min: 1, max: maxSharePrice, step: 1, inputMode: "numeric" } }}
+            value={setting.price_enabled ? setting.price ?? "" : ""}
+            disabled={!setting.price_enabled}
+            error={!validPrice}
+            helperText={validPrice ? t("delighted.ownerRevenue", { count: revenue }) : t("delighted.invalidSharePrice")}
             onChange={(e) =>
               onSettingChange({
                 ...setting,
-                price: Math.min(1000000000, Math.max(1, Math.floor(Number(e.target.value)))),
+                price: e.target.value === "" ? undefined : Number(e.target.value),
               })
             }
           />

@@ -139,7 +139,6 @@ export default class UploadManager {
   public setPolicy(p?: StoragePolicy, path?: string) {
     this.policy = p;
     this.currentPath = path;
-    this.logger.info(`Switching path to:`, path);
     if (p == undefined) {
       this.logger.info(`Currently no policy selected`);
       return;
@@ -180,7 +179,7 @@ export default class UploadManager {
   public resumeTasks = (): Base[] => {
     const tasks = listResumeCtx(this.logger);
     if (tasks.length > 0) {
-      this.logger.info(`Resumed ${tasks.length} unfinished task(s) from local storage:`, tasks);
+      this.logger.info(`Resumed ${tasks.length} unfinished task(s) from local storage.`);
     }
     return tasks
       .filter((t) => t.chunkProgress.length > 0 && t.chunkProgress[0].loaded > 0)
@@ -256,7 +255,8 @@ export default class UploadManager {
             type: TaskType.file,
             policy: this.policy as StoragePolicy,
             dst: getDirectoryUploadDst(dst, file),
-            file: file,
+            file,
+            blob: file,
             size: file.size,
             overwrite: this.overwrite,
             name: getName ? getName(file) : file.name,

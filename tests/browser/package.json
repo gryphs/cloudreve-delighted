@@ -1,0 +1,18 @@
+{
+  "name": "cloudreve-delighted-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node ui.mjs",
+    "test:pages": "node ui.mjs pages",
+    "test:flows": "node ui.mjs flows",
+    "test:files": "node files.mjs",
+    "test:oidc": "node oidc.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

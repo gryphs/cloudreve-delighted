@@ -17,7 +17,9 @@ const StorageHeaderContainer = styled("div")(() => ({
   alignItems: "center",
 }));
 
-const BorderLinearProgress = styled(LinearProgress)<{ warning: boolean }>(({ theme, warning }) => ({
+const BorderLinearProgress = styled(LinearProgress, { shouldForwardProp: (key) => key !== "warning" })<{
+  warning: boolean;
+}>(({ theme, warning }) => ({
   height: 8,
   borderRadius: 5,
   [`&.${linearProgressClasses.colorPrimary}`]: {
@@ -48,8 +50,9 @@ const StorageSummary = memo(() => {
       {capacity && (
         <BorderLinearProgress
           warning={capacity.used > capacity.total}
+          aria-label={t("application:navbar.storage")}
           variant="determinate"
-          value={Math.min(100, (capacity.used / capacity.total) * 100)}
+          value={capacity.total > 0 ? Math.max(0, Math.min(100, (capacity.used / capacity.total) * 100)) : 0}
         />
       )}
       {!capacity && <Skeleton sx={{ mt: 1, height: 8 }} variant="rounded" />}

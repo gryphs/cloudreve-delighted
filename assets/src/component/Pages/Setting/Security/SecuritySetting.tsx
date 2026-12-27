@@ -1,4 +1,5 @@
 import Identity from "./Identity";
+import RecentLogins from "./RecentLogins";
 import { Icon } from "@iconify/react";
 import { LoadingButton } from "@mui/lab";
 import {
@@ -348,6 +349,7 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
           <PasskeyList setting={setting} onPasskeyAdded={onPasskeyAdded} onPasskeyDeleted={onPasskeyDeleted} />
         </SettingForm>
       )}
+      <RecentLogins />
       {setting.oauth_grants && setting.oauth_grants.length > 0 && (
         <SettingForm title={t("setting.externalApps")}>
           <List disablePadding>

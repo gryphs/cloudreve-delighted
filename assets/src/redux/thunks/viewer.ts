@@ -529,8 +529,8 @@ export function saveFile(
             return await dispatch(saveFile(opt.saveAs, data, version));
           }
         } catch (e) {
-          // Cancel save action
-          throw e;
+          // Cancelling leaves the document dirty, just like cancelling Save As.
+          return;
         }
       }
     }
@@ -592,7 +592,7 @@ export function saveCode(
   file: FileResponse,
   version?: string,
   saveAsNew?: boolean,
-): AppThunk<Promise<void>> {
+): AppThunk<Promise<boolean>> {
   return async (dispatch, getState) => {
     const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
     if (!version && !isLinkedFile) {
@@ -604,7 +604,7 @@ export function saveCode(
       const {
         globalState: { codeViewer },
       } = getState();
-      if (codeViewer) {
+      if (codeViewer?.open && codeViewer.file.id === file.id) {
         dispatch(
           setCodeViewer({
             ...codeViewer,
@@ -614,6 +614,7 @@ export function saveCode(
         );
       }
     }
+    return !!savedFile;
   };
 }
 
@@ -648,7 +649,7 @@ export function saveExcalidraw(
   file: FileResponse,
   version?: string,
   saveAsNew?: boolean,
-): AppThunk<Promise<void>> {
+): AppThunk<Promise<boolean>> {
   return async (dispatch, getState) => {
     const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
     if (!version && !isLinkedFile) {
@@ -660,7 +661,7 @@ export function saveExcalidraw(
       const {
         globalState: { excalidrawViewer },
       } = getState();
-      if (excalidrawViewer) {
+      if (excalidrawViewer?.open && excalidrawViewer.file.id === file.id) {
         dispatch(
           setExcalidrawViewer({
             ...excalidrawViewer,
@@ -670,6 +671,7 @@ export function saveExcalidraw(
         );
       }
     }
+    return !!savedFile;
   };
 }
 
@@ -678,7 +680,7 @@ export function saveMarkdown(
   file: FileResponse,
   version?: string,
   saveAsNew?: boolean,
-): AppThunk<Promise<void>> {
+): AppThunk<Promise<boolean>> {
   return async (dispatch, getState) => {
     const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
     if (!version && !isLinkedFile) {
@@ -690,7 +692,7 @@ export function saveMarkdown(
       const {
         globalState: { markdownViewer },
       } = getState();
-      if (markdownViewer) {
+      if (markdownViewer?.open && markdownViewer.file.id === file.id) {
         dispatch(
           setMarkdownViewer({
             ...markdownViewer,
@@ -700,6 +702,7 @@ export function saveMarkdown(
         );
       }
     }
+    return !!savedFile;
   };
 }
 
@@ -739,7 +742,7 @@ const BROKEN_IMG_URI =
 `);
 
 export function markdownImagePreviewHandler(imageSource: string, mdFileUri: string): AppThunk<Promise<string>> {
-  return async (dispatch, getState) => {
+  return async (dispatch) => {
     // For URl, return the image source
     if (imageSource.startsWith("http://") || imageSource.startsWith("https://")) {
       return imageSource;
@@ -781,7 +784,7 @@ export function markdownImageAutocompleteSuggestions(): AppThunk<string[] | null
 }
 
 export function uploadMarkdownImage(file: File): AppThunk<Promise<string>> {
-  return async (dispatch, getState) => {
+  return async (dispatch) => {
     const task = await dispatch(uploadRawFile(file));
     return task.name;
   };

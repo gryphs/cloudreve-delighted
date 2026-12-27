@@ -1,4 +1,4 @@
-import { Excalidraw as ExcalidrawComponent } from "@excalidraw/excalidraw";
+import { Excalidraw as ExcalidrawComponent, serializeAsJSON } from "@excalidraw/excalidraw";
 import { OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import "@excalidraw/excalidraw/index.css";
 import { AppState, BinaryFiles } from "@excalidraw/excalidraw/types";
@@ -24,20 +24,6 @@ interface ExcalidrawState {
   version: number;
   source: string;
 }
-
-const serializeExcalidrawState = (elements: readonly OrderedExcalidrawElement[], appState: any, file: BinaryFiles) => {
-  if (!Array.isArray(appState.collaborators)) {
-    appState.collaborators = [];
-  }
-  return JSON.stringify({
-    type: "excalidraw",
-    version: 2,
-    source: window.location.origin,
-    elements,
-    appState,
-    files: file,
-  });
-};
 
 const Excalidraw = (props: ExcalidrawProps) => {
   const initialValue = useMemo(() => {
@@ -65,7 +51,7 @@ const Excalidraw = (props: ExcalidrawProps) => {
         isCollaborating={false}
         viewModeEnabled={props.readOnly}
         onChange={(elements, state, file) => {
-          props.onChange(serializeExcalidrawState(elements, state, file));
+          props.onChange(serializeAsJSON(elements, state, file, "local"));
         }}
         initialData={initialValue}
         langCode={props.language}

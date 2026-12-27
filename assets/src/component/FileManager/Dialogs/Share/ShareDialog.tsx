@@ -30,7 +30,12 @@ import CopyOutlined from "../../../Icons/CopyOutlined.tsx";
 import Share from "../../../Icons/Share.tsx";
 import Tag from "../../../Icons/Tag.tsx";
 import { FileManagerIndex } from "../../FileManager.tsx";
-import ShareSettingContent, { downloadOptions, expireOptions, ShareSetting } from "./ShareSetting.tsx";
+import ShareSettingContent, {
+  downloadOptions,
+  expireOptions,
+  ShareSetting,
+  validShareSettings,
+} from "./ShareSetting.tsx";
 
 const initialSetting: ShareSetting = {
   expires_val: expireOptions[2],
@@ -51,6 +56,7 @@ const shareToSetting = (share: ShareModel, t: TFunction): ShareSetting => {
     use_custom_password: true,
     share_view: share.share_view,
     access: share.access,
+    price_enabled: !!share.price,
     price: share.price,
     show_readme: share.show_readme,
     downloads: share.remain_downloads != undefined && share.remain_downloads > 0,
@@ -135,7 +141,7 @@ const ShareDialog = () => {
         e.preventDefault();
       }
 
-      if (!target) return;
+      if (!target || !validShareSettings(setting)) return;
 
       if (shareLink) {
         copyToClipboard(shareLink);
@@ -176,6 +182,7 @@ const ShareDialog = () => {
         title={t(`application:modals.${editTarget ? "edit" : "create"}ShareLink`)}
         showActions
         loading={loading}
+        disabled={!validShareSettings(setting)}
         showCancel
         hideOk={!!shareLink}
         onAccept={onAccept}
@@ -184,6 +191,9 @@ const ShareDialog = () => {
           onClose: onClose,
           fullWidth: true,
           maxWidth: "xs",
+          sx: {
+            "& .MuiDialog-paper": { mx: { xs: 2, sm: 4 }, width: { xs: "calc(100% - 32px)", sm: "calc(100% - 64px)" } },
+          },
         }}
         cancelText={shareLink ? t("common:close") : undefined}
         secondaryAction={
@@ -201,7 +211,7 @@ const ShareDialog = () => {
               <IconButton
                 aria-label={t(options ? "delighted.backToPermissions" : "delighted.shareOptions")}
                 onClick={() => setOptions((v) => !v)}
-                disabled={loading}
+                disabled={loading || !validShareSettings(setting)}
               >
                 {options ? <ArrowLeft /> : <SettingsOutlined />}
               </IconButton>

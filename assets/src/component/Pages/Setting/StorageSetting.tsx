@@ -1,11 +1,9 @@
 import { Box, Stack, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
 import { Capacity, UserSettings } from "../../../api/user.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
-import { loadSiteConfig } from "../../../redux/thunks/site.ts";
 import { sizeToString } from "../../../util";
 import SettingForm from "./SettingForm.tsx";
 
@@ -39,47 +37,41 @@ export interface StorageSettingProps {
 
 export const CapacityBar = ({ capacity, forceRow }: { capacity?: Capacity; forceRow?: boolean }) => {
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md")) || forceRow;
+  const isMobile = useMediaQuery(theme.breakpoints.down("md")) && !forceRow;
   const { t } = useTranslation();
-  const [storageBreakdown, setStorageBreakdown] = useState({
-    used: 0,
-    base: 0,
-  });
-  useEffect(() => {
-    let summary = {
-      used: 0,
-      base: 0,
-    };
-
-    if (!capacity) {
-      return;
-    }
-
-    summary.used = capacity.used / capacity.total;
-    summary.base = 1;
-    setStorageBreakdown(summary);
-  }, [capacity]);
-
+  const used = Math.max(0, capacity?.used ?? 0);
+  const total = Math.max(0, capacity?.total ?? 0);
+  const percent = total ? Math.min((used / total) * 100, 100) : 0;
+  const usedLabel = t("vas.used", { size: sizeToString(used) });
+  const totalLabel = t("vas.total", { size: sizeToString(total) });
   return (
     <>
-      <StorageBar>
+      <StorageBar
+        role="progressbar"
+        aria-label={t("vas.quota")}
+        aria-valuenow={Math.round(percent)}
+        aria-valuetext={usedLabel + " / " + totalLabel}
+      >
         <StoragePart
           sx={{
             backgroundColor: (theme) => theme.palette.warning.light,
-            width: `${storageBreakdown.used * 100}%`,
+            width: `${percent}%`,
           }}
         />
       </StorageBar>
-      <Stack spacing={isMobile ? 1 : 2} direction={isMobile ? "column" : "row"} sx={{ mt: 1 }}>
+      <Stack
+        spacing={isMobile ? 1 : 2}
+        direction={isMobile ? "column" : "row"}
+        sx={{ mt: 1, flexWrap: "wrap" }}
+        useFlexGap
+      >
         <Typography variant={"caption"}>
           <StorageBlock
             sx={{
               backgroundColor: (theme) => theme.palette.warning.light,
             }}
           />
-          {t("vas.used", {
-            size: sizeToString(capacity?.used ?? 0),
-          })}
+          {usedLabel}
         </Typography>
         <Typography variant={"caption"}>
           <StorageBlock
@@ -87,32 +79,21 @@ export const CapacityBar = ({ capacity, forceRow }: { capacity?: Capacity; force
               backgroundColor: (theme) => theme.palette.grey[theme.palette.mode === "light" ? 200 : 800],
             }}
           />
-          {t("vas.total", {
-            size: sizeToString(capacity?.total ?? 0),
-          })}
+          {totalLabel}
         </Typography>
       </Stack>
     </>
   );
 };
 
-const StorageSetting = ({ setting }: StorageSettingProps) => {
+const StorageSetting = (_props: StorageSettingProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const theme = useTheme();
-  const navigate = useNavigate();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const capacity = useAppSelector((state) => state.fileManager[0].capacity);
-
-  const [storageBreakdown, setStorageBreakdown] = useState({
-    used: 0,
-    base: 0,
-  });
 
   useEffect(() => {
     dispatch(updateUserCapacity(0));
-    dispatch(loadSiteConfig("vas"));
-  }, []);
+  }, [dispatch]);
 
   return (
     <Stack spacing={3}>

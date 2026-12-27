@@ -1,7 +1,7 @@
 import { LoadingButton } from "@mui/lab";
 import { Box, FormControl, Link, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { sendReset } from "../../../api/api.ts";
@@ -19,22 +19,17 @@ const Reset = () => {
   const dispatch = useAppDispatch();
   const query = useQuery();
 
-  const formRef = useRef<HTMLFormElement>(null);
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = () => {
-    if (!formRef.current) {
+  const submit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) {
       return;
     }
 
-    if (!formRef.current.checkValidity()) {
-      formRef.current.reportValidity();
-      return;
-    }
-
-    if (passwordRepeat != password) {
+    if (passwordRepeat !== password) {
       enqueueSnackbar({
         message: t("login.passwordNotMatch"),
         variant: "warning",
@@ -58,6 +53,7 @@ const Reset = () => {
           action: DefaultCloseAction,
         });
       })
+      .catch(() => {})
       .finally(() => {
         setLoading(false);
       });
@@ -65,55 +61,41 @@ const Reset = () => {
 
   return (
     <Box>
-      <PageTitle title={t("login.repeatPassword")} />
+      <PageTitle title={t("login.resetPassword")} />
       <Box sx={{ overflow: "hidden" }}>
-        <Typography variant={"h6"}>{t("login.repeatPassword")}</Typography>
-        <Box component={"form"} sx={{ mt: 1 }} ref={formRef}>
+        <Typography variant={"h6"}>{t("login.resetPassword")}</Typography>
+        <Box component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
           <Box>
             <FormControl variant="standard" margin="normal" required fullWidth>
               <OutlineIconTextField
                 autoFocus={true}
                 variant={"outlined"}
-                label={t("login.password")}
-                inputProps={{
-                  name: "password",
-                  type: "password",
-                  id: "password",
-                  required: "true",
-                  minLength: 6,
-                }}
+                label={t("login.newPassword")}
+                id="password"
+                name="password"
+                type="password"
+                inputProps={{ required: true, minLength: 6, maxLength: 128 }}
                 onChange={(e) => setPassword(e.target.value)}
                 icon={<Password />}
                 value={password}
-                autoComplete={"false"}
+                autoComplete="new-password"
               />
             </FormControl>
             <FormControl variant="standard" margin="normal" required fullWidth>
               <OutlineIconTextField
-                autoFocus={true}
                 variant={"outlined"}
-                label={t("login.repeatPassword")}
-                inputProps={{
-                  name: "password",
-                  type: "password",
-                  id: "password",
-                  required: "true",
-                  minLength: 6,
-                }}
+                label={t("login.repeatNewPassword")}
+                id="repeatPassword"
+                name="repeatPassword"
+                type="password"
+                inputProps={{ required: true, minLength: 6, maxLength: 128 }}
                 onChange={(e) => setPasswordRepeat(e.target.value)}
                 icon={<Password />}
                 value={passwordRepeat}
-                autoComplete={"false"}
+                autoComplete="new-password"
               />
             </FormControl>
-            <LoadingButton
-              sx={{ mt: 2 }}
-              onClick={submit}
-              fullWidth
-              variant="contained"
-              color="primary"
-              loading={loading}
-            >
+            <LoadingButton sx={{ mt: 2 }} type="submit" fullWidth variant="contained" color="primary" loading={loading}>
               <span>{t("login.resetPassword")}</span>
             </LoadingButton>
             <Box sx={{ mt: 2, typography: "body2", textAlign: "center" }}>

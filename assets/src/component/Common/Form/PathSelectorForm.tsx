@@ -28,10 +28,10 @@ export const StyledTextField = styled(TextField)({
 export const PathSelectorForm = ({ path, onChange, label, variant, textFieldProps }: PathSelectorFormProps) => {
   const dispatch = useAppDispatch();
   const onClick = useCallback(() => {
-    dispatch(selectPath(variant ?? "saveTo", path)).then((path) => {
-      onChange(path);
+    dispatch(selectPath(variant ?? "saveTo", path)).then((selected) => {
+      if (selected) onChange(selected);
     });
-  }, [dispatch]);
+  }, [dispatch, onChange, path, variant]);
   return (
     <StyledTextField
       onClick={onClick}

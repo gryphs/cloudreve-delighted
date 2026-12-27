@@ -15,13 +15,12 @@ import {
 } from "@mui/material";
 import { bindPopover } from "material-ui-popup-state";
 import { bindTrigger, usePopupState } from "material-ui-popup-state/hooks";
-import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { GroupPermission } from "../../../api/user.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { signout } from "../../../redux/thunks/session.ts";
-import SessionManager, { Session } from "../../../session";
+import SessionManager from "../../../session";
 import { GroupBS } from "../../../session/utils.ts";
 import UserAvatar from "../../Common/User/UserAvatar.tsx";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
@@ -33,6 +32,7 @@ import WrenchSettings from "../../Icons/WrenchSettings.tsx";
 
 const StyledTypography = styled(Typography)(() => ({
   lineHeight: 1,
+  overflowWrap: "anywhere",
 }));
 
 const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
@@ -47,33 +47,15 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
     return null;
   }
 
-  const isAdmin = useMemo(() => {
-    return GroupBS(user).enabled(GroupPermission.is_admin);
-  }, [user.group?.permission]);
-
-  const signWithHint = (email: string) => {
-    navigate("/session?phase=email&email=" + encodeURIComponent(email));
-  };
-
-  const signOut = useCallback(() => {
+  const isAdmin = GroupBS(user).enabled(GroupPermission.is_admin);
+  const signOut = () => {
     dispatch(signout());
-    onClose && onClose({}, "backdropClick");
-  }, []);
-
-  const openMyProfile = useCallback(() => {
-    navigate(`/profile/${user?.id}`);
-    onClose && onClose({}, "backdropClick");
-  }, [user?.id]);
-
-  const openSetting = useCallback(() => {
-    navigate(`/settings`);
-    onClose && onClose({}, "backdropClick");
-  }, [user?.id]);
-
-  const openDashboard = useCallback(() => {
-    navigate(`/admin/home`);
-    onClose && onClose({}, "backdropClick");
-  }, [user?.id]);
+    onClose?.({}, "backdropClick");
+  };
+  const goTo = (path: string) => {
+    navigate(path);
+    onClose?.({}, "backdropClick");
+  };
 
   return (
     <Popover
@@ -93,7 +75,7 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
         sx={{
           px: "12px",
           py: "10px",
-          minWidth: "230px",
+          minWidth: "min(250px, calc(100vw - 32px))",
           display: "flex",
           maxWidth: "300px",
           width: "100%",
@@ -118,7 +100,7 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
       <Divider />
       <MenuList dense sx={{ mx: 0.5 }}>
         {isAdmin && (
-          <SquareMenuItem onClick={openDashboard}>
+          <SquareMenuItem onClick={() => goTo("/admin/home")}>
             <ListItemIcon>
               <WrenchSettings fontSize={"small"} />
             </ListItemIcon>
@@ -126,14 +108,14 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
           </SquareMenuItem>
         )}
         {isMobile && (
-          <SquareMenuItem onClick={openSetting}>
+          <SquareMenuItem onClick={() => goTo("/settings")}>
             <ListItemIcon>
               <SettingsOutlined fontSize={"small"} />
             </ListItemIcon>
             <ListItemText>{t("navbar.setting")}</ListItemText>
           </SquareMenuItem>
         )}
-        <SquareMenuItem onClick={openMyProfile}>
+        <SquareMenuItem onClick={() => goTo(`/profile/${user.id}`)}>
           <ListItemIcon>
             <HomeOutlined fontSize={"small"} />
           </ListItemIcon>
@@ -151,21 +133,18 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
 };
 
 const UserAction = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const [current, setCurrent] = useState<Session>();
+  const current = SessionManager.currentLoginOrNull();
   const popupState = usePopupState({ variant: "popover", popupId: "user" });
-  useEffect(() => {
-    try {
-      const session = SessionManager.currentLogin();
-      if (session) {
-        setCurrent(session);
-      }
-    } catch (e) {}
-  }, []);
   return (
     <>
-      <IconButton size={current ? "large" : undefined} {...(current ? bindTrigger(popupState) : {})}>
-        {!current && <Person onClick={() => navigate("/session")} />}
+      <IconButton
+        size={current ? "large" : undefined}
+        aria-label={t(current ? "delighted.accountMenu" : "login.signIn")}
+        {...(current ? bindTrigger(popupState) : { onClick: () => navigate("/session") })}
+      >
+        {!current && <Person />}
         {current && <UserAvatar sx={{ width: 30, height: 30 }} user={current.user} />}
       </IconButton>
       <UserPopover {...bindPopover(popupState)} />

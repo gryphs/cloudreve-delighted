@@ -1,0 +1,87 @@
+import { HistoryOutlined } from "@mui/icons-material";
+import { DialogContent, List, ListItem, Stack, Typography } from "@mui/material";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { send } from "../../../../api/request";
+import { useAppDispatch } from "../../../../redux/hooks";
+import { SecondaryButton } from "../../../Common/StyledComponents";
+import DraggableDialog from "../../../Dialogs/DraggableDialog";
+import SettingForm from "../SettingForm";
+
+interface Login {
+  id: number;
+  created_at: string;
+  action: string;
+  ip: string;
+  agent: string;
+}
+
+export default function RecentLogins() {
+  const { t, i18n } = useTranslation();
+  const dispatch = useAppDispatch();
+  const [rows, setRows] = useState<Login[]>();
+  const [busy, setBusy] = useState(false);
+  const show = async () => {
+    setBusy(true);
+    try {
+      setRows(await dispatch(send<Login[]>("/session/logins")));
+    } catch {
+      // The request handler displays a notification. Allow a retry.
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SettingForm title={t("delighted.recentLogins")}>
+      <Typography variant="body2" color="text.secondary">
+        {t("delighted.loginDetails")}
+      </Typography>
+      <SecondaryButton
+        sx={{ mt: 1 }}
+        variant="contained"
+        startIcon={<HistoryOutlined />}
+        onClick={show}
+        disabled={busy}
+      >
+        {t("delighted.recentLogins")}
+      </SecondaryButton>
+      <DraggableDialog
+        title={t("delighted.recentLogins")}
+        dialogProps={{ open: !!rows, maxWidth: "sm", fullWidth: true, onClose: () => setRows(undefined) }}
+      >
+        <DialogContent dividers>
+          {rows?.length === 0 && <Typography variant="body2">{t("delighted.noLogins")}</Typography>}
+          <List disablePadding>
+            {rows?.map((row, i) => (
+              <ListItem key={row.id} disableGutters divider={i < rows.length - 1}>
+                <Stack spacing={0.5} sx={{ minWidth: 0, overflowWrap: "anywhere", width: "100%" }}>
+                  <Stack
+                    direction="row"
+                    flexWrap="wrap"
+                    alignItems="baseline"
+                    justifyContent="space-between"
+                    columnGap={1}
+                  >
+                    <Typography variant="subtitle2">{t("dashboard:settings.event." + row.action)}</Typography>
+                    <Typography color="text.secondary" variant="caption">
+                      {new Date(row.created_at).toLocaleString(i18n.language)}
+                    </Typography>
+                  </Stack>
+                  <Typography variant="body2">
+                    {t("delighted.loginAddress")} · {row.ip}
+                  </Typography>
+                  {row.agent && (
+                    <Typography variant="caption" color="text.secondary">
+                      {t("delighted.loginDevice")} · {row.agent}
+                    </Typography>
+                  )}
+                </Stack>
+              </ListItem>
+            ))}
+          </List>
+        </DialogContent>
+      </DraggableDialog>
+    </SettingForm>
+  );
+}

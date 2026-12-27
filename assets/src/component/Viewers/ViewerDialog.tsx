@@ -41,6 +41,7 @@ export const ViewerLoading = ({ minHeight = "calc(100vh - 200px)" }: { minHeight
 const ViewerDialog = (props: ViewerDialogProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
+  const fileLabel = React.useId();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [fullScreen, setFullScreen] = useState(props.fullScreen || isMobile);
   const onClose = useCallback(() => {
@@ -48,21 +49,33 @@ const ViewerDialog = (props: ViewerDialogProps) => {
   }, [props.dialogProps.onClose]);
   return (
     <Dialog
+      aria-labelledby={fileLabel}
       fullScreen={fullScreen}
       {...props.dialogProps}
       onClose={props.loading ? undefined : props.dialogProps.onClose}
     >
       <Box>
-        <StyledDialogTitle sx={{ py: "8px", px: "14px" }} id="draggable-dialog-title">
+        <StyledDialogTitle
+          sx={{
+            py: 1,
+            px: { xs: 1, sm: "14px" },
+            columnGap: { xs: 0.5, sm: 1 },
+            "& .MuiButtonGroup-root": { flexShrink: 0, whiteSpace: "nowrap" },
+          }}
+          id="draggable-dialog-title"
+        >
           {props.actions && props.actions}
           <Box sx={{ display: "flex", alignItems: "center", minWidth: 0 }}>
             <FileIcon variant={"default"} file={props.file} sx={{ px: 0, py: 0, pt: 0.5, mr: 1 }} fontSize={"small"} />
-            <NoWrapTypography variant={"subtitle2"}>{props.file?.name}</NoWrapTypography>
+            <NoWrapTypography id={fileLabel} variant={"subtitle2"} title={props.file?.name}>
+              {props.file?.name}
+            </NoWrapTypography>
             {props.readOnly && <Chip size="small" sx={{ ml: 1 }} label={t("fileManager.readOnly")} />}
           </Box>
           <Box sx={{ display: "flex" }}>
             {props.fullScreenToggle && (
               <IconButton
+                aria-label={t(fullScreen ? "fileManager.exitFullscreen" : "fileManager.enterFullscreen")}
                 onClick={() => {
                   props.toggleFullScreen ? props.toggleFullScreen() : setFullScreen((s) => !s);
                 }}
@@ -70,7 +83,7 @@ const ViewerDialog = (props: ViewerDialogProps) => {
                 {fullScreen ? <FullScreenMinimize fontSize={"small"} /> : <FullScreenMaximize fontSize={"small"} />}
               </IconButton>
             )}
-            <IconButton disabled={props.loading} onClick={onClose}>
+            <IconButton aria-label={t("common:close")} disabled={props.loading} onClick={onClose}>
               <Dismiss fontSize={"small"} />
             </IconButton>
           </Box>

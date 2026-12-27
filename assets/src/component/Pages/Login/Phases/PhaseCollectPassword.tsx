@@ -45,18 +45,14 @@ const PhaseCollectPassword = ({
               autoFocus={true}
               variant={"outlined"}
               label={t("login.password")}
-              inputProps={{
-                name: "password",
-                type: "password",
-                id: "password",
-                required: "true",
-                maxLength: 128,
-                minLength: 4,
-              }}
+              id="password"
+              name="password"
+              type="password"
+              inputProps={{ required: true, minLength: 4, maxLength: 128 }}
               onChange={(e) => setPwd(e.target.value)}
               icon={<Password />}
               value={pwd}
-              autoComplete={"true"}
+              autoComplete="current-password"
             />
             <Link sx={{ mt: 1 }} underline="hover" variant="body2" href={"#"} onClick={onForget}>
               {t("login.forgetPassword")}
