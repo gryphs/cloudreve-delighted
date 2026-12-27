@@ -84,7 +84,7 @@ async function layout(page) {
       wide,
       clipped,
       unresolved: [
-        ...(body.match(/\b(?:delighted|application|dashboard|audit|fileManager|settings|vas|workspace)[.:][a-zA-Z]+/g) || []),
+        ...(body.match(/\b(?:delighted|application|dashboard|audit|fileManager|settings|vas|workspace|discussion)[.:][a-zA-Z]+/g) || []),
         ...prompts,
       ],
       empty: body.length === 0,

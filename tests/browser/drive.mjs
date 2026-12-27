@@ -68,11 +68,7 @@ export async function personalWorkspace(ctx, page) {
   assert.deepEqual((await ctx.asAdmin(workspace + "?view=starred")).files, []);
 }
 
-export async function receivedShares(ctx, page) {
-  const name = "定向审阅";
-  const uri = "cloudreve://my/" + name;
-  await ctx.asAdmin("/file/create", { uri, type: "folder" });
-  await ctx.asAdmin("/file/create", { uri: uri + "/核对材料", type: "folder" });
+async function shareWithMember(ctx, page, name, { commenter = false } = {}) {
   await navigate(ctx, page, "/home");
   await fileEntry(page, name).click({ button: "right" });
   await exact(page, "分享").click();
@@ -81,16 +77,34 @@ export async function receivedShares(ctx, page) {
   await page.getByRole("option", { name: ctx.member.session.user.nickname, exact: true }).click();
   await button(modal, "仅限指定用户和组").click();
   await exact(modal, "只有获准的用户和组可以查看，并可在工作台找到此分享。").waitFor();
-  await capture(page, "restrict-link");
+  if (commenter) {
+    await exact(modal, ctx.member.session.user.nickname).click();
+    const role = page.getByRole("menuitemradio", { name: "评论者" });
+    await role.click();
+    assert.equal(await role.getAttribute("aria-checked"), "true");
+    await capture(page, "comment-role");
+    await page.keyboard.press("Escape");
+  } else {
+    await capture(page, "restrict-link");
+  }
   const [url] = await Promise.all([ok(page, "/share", "PUT"), button(modal, "确定").click()]);
   const [, , id] = new URL(url).pathname.split("/");
   const info = await ctx.asAdmin("/share/info/" + id);
-  assert.equal(info.access[ctx.member.session.user.id], 1);
+  assert.equal(info.access[ctx.member.session.user.id], commenter ? 17 : 1);
   assert(!info.access.everyone && !info.access.guest);
+  return info;
+}
+
+export async function receivedShares(ctx, page) {
+  const name = "定向审阅";
+  const uri = "cloudreve://my/" + name;
+  await ctx.asAdmin("/file/create", { uri, type: "folder" });
+  await ctx.asAdmin("/file/create", { uri: uri + "/核对材料", type: "folder" });
+  const { id, access, visited } = await shareWithMember(ctx, page, name);
   const protectedName = "仅限口令项目";
   const hidden = { uri: "cloudreve://my/" + protectedName };
   await ctx.asAdmin("/file/create", { ...hidden, type: "folder" });
-  await ctx.asAdmin("/share", { ...hidden, is_private: true, access: info.access }, "PUT");
+  await ctx.asAdmin("/share", { ...hidden, is_private: true, access }, "PUT");
 
   const recipient = await ctx.open(375, 812, [ctx.member]);
   const issues = [];
@@ -102,7 +116,7 @@ export async function receivedShares(ctx, page) {
     await exact(panel, name).waitFor();
     await exact(panel, "受密码保护的分享").waitFor();
     assert(!(await panel.innerText()).includes(protectedName));
-    assert.equal((await ctx.asAdmin("/share/info/" + id)).visited, info.visited);
+    assert.equal((await ctx.asAdmin("/share/info/" + id)).visited, visited);
     await capture(recipient, "received-shares");
     await panel.getByRole("link").filter({ hasText: name }).press("Enter");
     await fileEntry(recipient, "核对材料").waitFor();
@@ -117,5 +131,91 @@ export async function receivedShares(ctx, page) {
     assert.deepEqual(issues, []);
   } finally {
     await recipient.context().close();
+  }
+}
+
+const comments = "/file/comments";
+const discussionPanel = (page) => page.getByRole("tabpanel", { name: "讨论" });
+
+async function openDiscussion(page, file) {
+  await fileEntry(page, file).click({ button: "right" });
+  await exact(page, "详细信息").first().click();
+  await Promise.all([ok(page, comments + "/list", "POST"), page.getByRole("tab", { name: "讨论" }).click()]);
+  return discussionPanel(page);
+}
+
+export async function discuss(ctx, page) {
+  const name = "跨设备评审";
+  const uri = "cloudreve://my/" + name;
+  const file = "审核稿.txt";
+  await ctx.asAdmin("/file/create", { uri, type: "folder" });
+  await ctx.asAdmin("/file/create", { uri: uri + "/" + file, type: "file" });
+  const { id } = await shareWithMember(ctx, page, name, { commenter: true });
+
+  const phone = await ctx.open(375, 812, [ctx.member]);
+  const issues = [];
+  phone.on("pageerror", (e) => issues.push(e.message));
+  try {
+    await navigate(ctx, phone, "/s/" + id);
+    const shared = await openDiscussion(phone, file);
+    await button(shared, "发起讨论").click();
+    const input = dialog(phone).getByRole("textbox", { name: "评论内容" });
+    const body = "请确认 <em>含税价</em> 与预算是否一致。";
+    await input.fill(body);
+    await capture(phone, "discussion-editor");
+    const [note] = await Promise.all([ok(phone, comments, "PUT"), input.press("Control+Enter")]);
+    assert.equal(note.scope, "shared");
+    await exact(shared, body).waitFor();
+    assert.equal(await shared.locator("em").count(), 0);
+    await capture(phone, "discussion-reviewer");
+    await button(shared, "编辑").click();
+    const draft = "已核对附件，还需要确认税率。";
+    await input.fill(draft);
+
+    await navigate(ctx, page, "/home");
+    await fileEntry(page, name).dblclick();
+    const owner = await openDiscussion(page, file);
+    await exact(owner, body).waitFor();
+    assert.equal(await button(owner, "编辑").count(), 0);
+    await button(owner, "回复").click();
+    const reply = "已核对，含税价与预算相符。";
+    await dialog(page).getByRole("textbox", { name: "评论内容" }).fill(reply);
+    await Promise.all([ok(page, comments, "PUT"), button(dialog(page), "发布").click()]);
+    await exact(owner, reply).waitFor();
+    await capture(page, "discussion-owner");
+
+    // Replying changed the topic revision while the author was editing.
+    const [conflict] = await Promise.all([
+      phone.waitForResponse((response) =>
+        response.request().method() === "PATCH" && new URL(response.url()).pathname === "/api/v4" + comments),
+      button(dialog(phone), "保存").click(),
+    ]);
+    assert.equal((await conflict.json()).code, 409);
+    await button(dialog(phone), "刷新").waitFor();
+    assert.equal(await input.inputValue(), draft);
+    await capture(phone, "discussion-conflict");
+    assert(await button(dialog(phone), "保存").isDisabled());
+    await Promise.all([ok(phone, comments + "/list", "POST"), button(dialog(phone), "刷新").click()]);
+    await exact(dialog(phone), body).waitFor();
+    assert.equal(await input.inputValue(), draft);
+    await Promise.all([ok(phone, comments, "PATCH"), button(dialog(phone), "保存").click()]);
+    await exact(shared, draft).waitFor();
+    await button(owner, "刷新").click();
+    await exact(owner, draft).waitFor();
+    await exact(owner, reply).waitFor();
+    await Promise.all([ok(page, comments, "PATCH"), button(owner, "解决").click()]);
+    await exact(owner, "还没有未解决的话题").waitFor();
+    await button(owner, "已解决").click();
+    await exact(owner, draft).waitFor();
+    await Promise.all([ok(page, comments, "PATCH"), button(owner, "重新打开").click()]);
+    await button(owner, "未解决").click();
+    await exact(owner, draft).waitFor();
+    await ctx.asAdmin("/share/" + id, { uri, access: { [ctx.member.session.user.id]: 1 } });
+    await button(shared, "刷新").click();
+    await shared.getByText(/失去评论权限/).waitFor();
+    assert.equal(await exact(shared, draft).count(), 0);
+    assert.deepEqual(issues, []);
+  } finally {
+    await phone.context().close();
   }
 }
