@@ -267,7 +267,11 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 			continue
 		}
 
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.Owner().ID != f.user.ID && !permitted(navigator, target, inventory.Remove) {
+		if target == nil || target.Owner() == nil || target.Owner().ID != target.OwnerID() {
+			ae.Add(p.String(), fs.ErrPathNotExist)
+			continue
+		}
+		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID && !permitted(navigator, target, inventory.Remove) {
 			ae.Add(p.String(), fs.ErrOwnerOnly.WithError(fmt.Errorf("only file owner can delete file without trash bin")))
 			continue
 		}
@@ -519,11 +523,11 @@ func (f *DBFS) moveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 		return nil, fs.ErrPathNotExist
 	}
 	if selected != nil {
-		if destination.OwnerID() != f.user.ID {
-			return nil, fs.ErrOwnerOnly
-		}
 		for ancestor := destination; ancestor != nil; ancestor = ancestor.Parent {
-			if ancestor.ID() == selected.ID() {
+			if ancestor.OwnerID() != f.user.ID {
+				return nil, fs.ErrOwnerOnly
+			}
+			if !ancestor.CanHaveChildren() || ancestor.ID() == selected.ID() {
 				return nil, fs.ErrNotSupportedAction
 			}
 		}

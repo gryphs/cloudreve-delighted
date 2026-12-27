@@ -27,9 +27,12 @@ func reportTrash(ctx context.Context, id int, uri string) {
 }
 
 func (f *DBFS) personalLocation(p *fs.URI, kind constants.FileSystemType) bool {
+	if p == nil || p.FileSystem() != kind || p.U.ForceQuery || p.U.RawQuery != "" || p.U.Fragment != "" {
+		return false
+	}
 	owner := hashid.EncodeUserID(f.hasher, f.user.ID)
-	return p != nil && p.FileSystem() == kind && p.ID(owner) == owner && p.Password() == "" &&
-		p.U.RawQuery == "" && p.U.Fragment == "" && strings.TrimPrefix(p.U.Path, fs.Separator) == p.PathTrimmed()
+	_, password := p.U.User.Password()
+	return !password && p.ID(owner) == owner && strings.TrimPrefix(p.U.Path, fs.Separator) == p.PathTrimmed()
 }
 
 func (f *DBFS) originalLocation(item *File) (*fs.URI, error) {
@@ -47,9 +50,6 @@ func (f *DBFS) Restore(ctx context.Context, path ...*fs.URI) error {
 // RestoreTo keeps one transaction per trash entry. A missing original folder
 // or name conflict on one item must not undo the others.
 func (f *DBFS) RestoreTo(ctx context.Context, dst *fs.URI, paths ...*fs.URI) error {
-	if inventory.IsAnonymousUser(f.user) {
-		return ErrLoginRequired
-	}
 	if dst != nil && !f.personalLocation(dst, constants.FileSystemMy) {
 		return fs.ErrNotSupportedAction.WithError(fmt.Errorf("destination must be a personal folder"))
 	}

@@ -10,12 +10,11 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
-	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/eventhub"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
-	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/stretchr/testify/require"
@@ -37,13 +36,18 @@ type recoveryFixture struct {
 func newRecoveryFixture(t *testing.T) *recoveryFixture {
 	t.Helper()
 	ctx := t.Context()
-	db, files, owner, other, h := newNavigatorSearchDatabase(t)
-	group := db.Group.UpdateOne(owner.Edges.Group).SetSettings(&types.GroupSetting{TrashRetention: 3600}).SaveX(ctx)
+	// Use the same one-connection SQLite pool as inventory.NewRawEntClient. Both
+	// concurrent sessions still compete through the production lock system.
+	events := newFileEventFixture(t)
+	db, owner, h := events.client, events.owner, events.fs.hasher
+	files := inventory.NewFileClient(db, conf.SQLiteDB, h)
+	permissions := &boolset.BooleanSet{}
+	boolset.Set(types.GroupPermissionShareDownload, true, permissions)
+	group := db.Group.UpdateOne(owner.Edges.Group).SetPermissions(permissions).SetSettings(&types.GroupSetting{TrashRetention: 3600}).SaveX(ctx)
 	owner.Edges.Group = group
-	l := logging.NewConsoleLogger(logging.LevelError)
-	users := inventory.NewUserClient(db)
-	hub := eventhub.NewEventHub(users, inventory.NewFsEventClient(db, conf.SQLiteDB), recoverySettings{})
-	t.Cleanup(hub.Close)
+	other := db.User.Create().SetGroup(group).SetEmail("other@example.org").SetNick("other").SaveX(ctx)
+	other.Edges.Group = group
+	l, users, hub := events.fs.l, events.users, events.hub
 	root := db.File.Create().SetOwner(owner).SetName("").SetType(int(types.FileTypeFolder)).SaveX(ctx)
 	f := &DBFS{user: owner, navigators: map[string]Navigator{}, fileClient: files, userClient: users,
 		shareClient: inventory.NewShareClient(db, conf.SQLiteDB, h), hasher: h, l: l,
@@ -148,12 +152,140 @@ func TestRecoveryRejectsForeignAndInvalidLocations(t *testing.T) {
 	trashed := newTrashUri(f.db.File.GetX(ctx, dir.ID).Name)
 	require.Error(t, other.Restore(ctx, trashed))
 	foreign := newMyIDUri(hashid.EncodeUserID(f.hasher, f.other.ID))
+	badParent := f.db.File.Create().SetName("foreign").SetParent(f.root).SetOwner(f.other).SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	f.create(ctx, badParent, "child", types.FileTypeFolder)
+	require.Error(t, f.SoftDelete(ctx, newMyUri().Join(badParent.Name)))
 	for _, dst := range []*fs.URI{foreign, newTrashUri("dst"), newMyUri().Join("file"), newMyUri().Join("link"),
-		newMyUri().Join("folder", "nested"), newMyUri().SetQuery("name=test")} {
+		newMyUri().Join("folder", "nested"), newMyUri().SetQuery("name=test"), newMyUri().Join(badParent.Name, "child")} {
 		require.Error(t, f.RestoreTo(ctx, dst, trashed), dst.String())
 	}
 	require.Error(t, f.Restore(ctx, trashed.Root(), newMyUri()))
 	require.Len(t, receipts, 1)
 	require.NoError(t, f.Restore(ctx, trashed))
 	require.Equal(t, []string{trashed.String(), trashed.String()}, receipts)
+}
+
+func TestRecoveryOnlyReportsOutermostCommit(t *testing.T) {
+	f := newRecoveryFixture(t)
+	var receipts []string
+	ctx := WithTrashReceipt(t.Context(), func(_ int, uri string) { receipts = append(receipts, uri) })
+	doc := f.create(ctx, f.root, "draft", types.FileTypeFile)
+	src := newMyUri().Join(doc.Name)
+	begin := func() (*DBFS, *inventory.Tx, context.Context) {
+		s := f.session(t, f.user)
+		files, tx, nested, err := inventory.WithTx(ctx, f.fileClient)
+		require.NoError(t, err)
+		s.fileClient = files
+		s.userClient, _ = inventory.InheritTx(nested, f.userClient)
+		return s, tx, nested
+	}
+	for _, commit := range []bool{false, true} {
+		s, tx, nested := begin()
+		require.NoError(t, s.SoftDelete(nested, src))
+		require.Empty(t, receipts)
+		if !commit {
+			require.NoError(t, inventory.Rollback(tx))
+			require.Empty(t, receipts)
+			require.Equal(t, doc.Name, f.db.File.GetX(ctx, doc.ID).Name)
+		} else {
+			require.NoError(t, inventory.Commit(tx))
+			require.Len(t, receipts, 1)
+		}
+	}
+	trash := newTrashUri(f.db.File.GetX(ctx, doc.ID).Name)
+	require.Equal(t, trash.String(), receipts[0])
+	s, tx, nested := begin()
+	require.NoError(t, s.Restore(nested, trash))
+	require.Len(t, receipts, 1)
+	require.NoError(t, inventory.Rollback(tx))
+	require.Len(t, receipts, 1)
+	require.Equal(t, trash.Name(), f.db.File.GetX(ctx, doc.ID).Name)
+	require.NoError(t, f.Restore(ctx, trash))
+	require.Equal(t, []string{trash.String(), trash.String()}, receipts)
+}
+
+func TestRecoveryMetadataFailureRollsBackWholeBatch(t *testing.T) {
+	f := newRecoveryFixture(t)
+	var receipts []string
+	ctx := WithTrashReceipt(t.Context(), func(_ int, uri string) { receipts = append(receipts, uri) })
+	first := f.create(ctx, f.root, "first", types.FileTypeFile)
+	second := f.create(ctx, f.root, "second", types.FileTypeFile)
+	_, err := f.db.File.ExecContext(ctx, fmt.Sprintf("CREATE TRIGGER fail_metadata BEFORE INSERT ON metadata WHEN NEW.file_id = %d BEGIN SELECT RAISE(ABORT, 'metadata fault'); END", second.ID))
+	require.NoError(t, err)
+	err = f.SoftDelete(ctx, newMyUri().Join(first.Name), newMyUri().Join(second.Name))
+	require.Error(t, err)
+	require.Empty(t, receipts)
+	for _, item := range []*ent.File{first, second} {
+		row := f.db.File.GetX(ctx, item.ID)
+		require.Equal(t, item.Name, row.Name)
+		require.Equal(t, item.FileChildren, row.FileChildren)
+		require.Zero(t, row.QueryMetadata().CountX(ctx))
+	}
+}
+
+func TestRecoveryNoReceiptFromSharedPaths(t *testing.T) {
+	f := newRecoveryFixture(t)
+	var receipts []string
+	ctx := WithTrashReceipt(t.Context(), func(_ int, uri string) { receipts = append(receipts, uri) })
+	dir := f.create(ctx, f.root, "shared", types.FileTypeFolder)
+	link, err := f.shareClient.Upsert(ctx, &inventory.CreateShareParams{FileID: dir.ID, OwnerID: f.user.ID,
+		Props: &types.ShareProps{Access: types.AccessRules{"everyone": inventory.View | inventory.Remove, "guest": inventory.View | inventory.Remove}}})
+	require.NoError(t, err)
+	share, err := fs.NewUriFromString(fs.NewShareUri(hashid.EncodeShareID(f.hasher, link.ID), ""))
+	require.NoError(t, err)
+	guest := &ent.User{}
+	guest.SetGroup(f.user.Edges.Group)
+	for i, s := range []*DBFS{f.session(t, f.other), f.DBFS, f.session(t, guest)} {
+		doc := f.create(ctx, dir, fmt.Sprintf("plan-%d", i), types.FileTypeFile)
+		require.NoError(t, s.SoftDelete(ctx, share.Join(doc.Name)))
+		require.Empty(t, receipts)
+		row := f.db.File.GetX(ctx, doc.ID)
+		require.Zero(t, row.FileChildren)
+		require.Equal(t, f.user.ID, row.OwnerID)
+		require.NoError(t, f.Restore(t.Context(), newTrashUri(row.Name)))
+		require.Equal(t, doc.Name, f.db.File.GetX(ctx, doc.ID).Name)
+	}
+}
+
+func TestRecoveryConcurrentAttemptsCommitOnce(t *testing.T) {
+	f := newRecoveryFixture(t)
+	ctx := t.Context()
+	doc := f.create(ctx, f.root, "draft", types.FileTypeFile)
+	src := newMyUri().Join(doc.Name)
+	type result struct {
+		err   error
+		paths []string
+	}
+	run := func(op func(context.Context, *DBFS) error) string {
+		t.Helper()
+		start := make(chan struct{})
+		out := make(chan result, 2)
+		for _, session := range []*DBFS{f.session(t, f.user), f.session(t, f.user)} {
+			go func() {
+				var res result
+				c := WithTrashReceipt(ctx, func(_ int, uri string) { res.paths = append(res.paths, uri) })
+				<-start
+				res.err = op(c, session)
+				out <- res
+			}()
+		}
+		close(start)
+		var paths []string
+		for range 2 {
+			res := <-out
+			if res.err == nil {
+				require.Len(t, res.paths, 1)
+				paths = append(paths, res.paths...)
+			} else {
+				require.Empty(t, res.paths)
+			}
+		}
+		require.Len(t, paths, 1)
+		return paths[0]
+	}
+	trash := run(func(c context.Context, session *DBFS) error { return session.SoftDelete(c, src) })
+	uri, err := fs.NewUriFromString(trash)
+	require.NoError(t, err)
+	require.Equal(t, trash, run(func(c context.Context, session *DBFS) error { return session.Restore(c, uri) }))
+	require.Equal(t, doc.Name, f.db.File.GetX(ctx, doc.ID).Name)
 }
