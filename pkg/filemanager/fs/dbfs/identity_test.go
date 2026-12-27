@@ -270,3 +270,50 @@ func TestIdentitySharedAndPersonalDeleteAuthorizeBeforeDeduplication(t *testing.
 		})
 	}
 }
+
+func TestIdentitySharedEditorUsesExistingPermissionsAndOwnerQuota(t *testing.T) {
+	for _, anonymous := range []bool{false, true} {
+		t.Run(map[bool]string{true: "guest", false: "member"}[anonymous], func(t *testing.T) {
+			f := newIdentityFixture(t)
+			actor := f.other
+			if anonymous {
+				actor = &ent.User{}
+				actor.SetGroup(f.user.Edges.Group)
+			}
+			ctx := context.WithValue(t.Context(), inventory.UserCtx{}, actor)
+			dir := f.create(ctx, f.root, "folder", types.FileTypeFolder)
+			f.db.File.UpdateOne(f.replacement).SetParent(dir).ExecX(ctx)
+			link, err := f.shareClient.Upsert(ctx, &inventory.CreateShareParams{FileID: dir.ID, OwnerID: f.user.ID,
+				Props: &types.ShareProps{Access: types.AccessRules{"everyone": inventory.View | inventory.Modify, "guest": inventory.View | inventory.Modify}}})
+			require.NoError(t, err)
+			root, err := fs.NewUriFromString(fs.NewShareUri(hashid.EncodeShareID(f.hasher, link.ID), ""))
+			require.NoError(t, err)
+			p := root.Join(f.replacement.Name)
+			bind := func(id int) context.Context {
+				guarded, err := WithFileIDs(ctx, f.hasher, []*fs.URI{p}, []string{hashid.EncodeFileID(f.hasher, id)})
+				require.NoError(t, err)
+				return guarded
+			}
+			editor := f.session(t, actor)
+			editor.storagePolicyClient = f.storagePolicyClient
+			_, err = editor.PrepareUpload(bind(f.original.ID), f.request(p, ""))
+			require.ErrorIs(t, err, fs.ErrFileChanged)
+
+			guarded := bind(f.replacement.ID)
+			_, err = editor.VersionControl(guarded, p, f.old.ID, true)
+			require.Error(t, err)
+			_, err = editor.PrepareUpload(guarded, f.request(p, hashid.EncodeEntityID(f.hasher, f.old.ID)))
+			require.ErrorIs(t, err, fs.ErrStaleVersion)
+			require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+
+			session, err := editor.PrepareUpload(guarded, f.request(p, hashid.EncodeEntityID(f.hasher, f.current.ID)))
+			require.NoError(t, err)
+			updated, err := editor.CompleteUpload(guarded, session)
+			require.NoError(t, err)
+			require.Equal(t, f.replacement.ID, updated.ID())
+			require.Equal(t, 3, f.replacement.QueryEntities().CountX(ctx))
+			require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+			require.Zero(t, f.db.User.GetX(ctx, f.other.ID).Storage)
+		})
+	}
+}
