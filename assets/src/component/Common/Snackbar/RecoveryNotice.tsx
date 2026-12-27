@@ -1,7 +1,7 @@
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { Box, Button, IconButton, Stack, Typography } from "@mui/material";
 import { closeSnackbar, enqueueSnackbar } from "notistack";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { defaultTrashPath } from "../../../hooks/useNavigation";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
@@ -31,6 +31,10 @@ export function RecoveryNotice({ id, initial }: { id: string; initial: Notice })
   const [busy, setBusy] = useState(false);
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const [covered, setCovered] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const running = useRef(false);
   const { batch, kind } = notice;
   const current = useAppSelector(
@@ -40,23 +44,51 @@ export function RecoveryNotice({ id, initial }: { id: string; initial: Notice })
   );
   const undo = kind === "undo";
 
+  // Notistack is above MUI dialogs. Hide the whole snackbar, including its
+  // background, until the last portal finishes closing. Keep the receipt live.
+  useLayoutEffect(() => {
+    if (!current) return;
+    // The collapse parent receives pointer events even over invisible children.
+    const wrapper = content.current?.closest(".notistack-CollapseWrapper")?.parentElement;
+    const sync = () => {
+      const dialog = !!document.querySelector("body > .MuiDialog-root");
+      if (wrapper) wrapper.style.display = dialog ? "none" : "";
+      setCovered(dialog);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true });
+    sync();
+    return () => {
+      observer.disconnect();
+      if (wrapper) wrapper.style.display = "";
+    };
+  }, [current]);
+
+  useEffect(() => {
+    if (!covered && !busy && restoreFocus.current) {
+      restoreFocus.current = false;
+      chooseButton.current?.focus({ preventScroll: true });
+    }
+  }, [covered, busy]);
+
   useEffect(() => {
     if (!current) {
       closeSnackbar(id);
       return;
     }
-    if (busy || hover || focus || (kind !== "done" && !undo)) return;
+    if (busy || covered || hover || focus || (kind !== "done" && !undo)) return;
     const timeout = window.setTimeout(() => closeSnackbar(id), undo ? 15000 : 5000);
     return () => window.clearTimeout(timeout);
-  }, [busy, current, hover, focus, id, kind, undo]);
+  }, [busy, covered, current, hover, focus, id, kind, undo]);
 
   if (!current) return null;
   const recover = async (chooseDirectory = false) => {
-    if (running.current) return;
+    if (running.current || covered) return;
     running.current = true;
     setBusy(true);
     try {
       const result = await dispatch(restoreBatch(batch, chooseDirectory));
+      restoreFocus.current = chooseDirectory && result.kind === "cancelled";
       if ("batch" in result) setNotice(result);
       if (result.kind === "expired") closeSnackbar(id);
     } finally {
@@ -82,6 +114,8 @@ export function RecoveryNotice({ id, initial }: { id: string; initial: Notice })
 
   return (
     <Box
+      ref={content}
+      aria-hidden={covered || undefined}
       aria-busy={busy}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
@@ -127,7 +161,13 @@ export function RecoveryNotice({ id, initial }: { id: string; initial: Notice })
               <Button color="inherit" disabled={busy} onClick={() => recover()}>
                 {t("fileManager.restore")}
               </Button>
-              <Button color="inherit" disabled={busy} variant="outlined" onClick={() => recover(true)}>
+              <Button
+                ref={chooseButton}
+                color="inherit"
+                disabled={busy}
+                variant="outlined"
+                onClick={() => recover(true)}
+              >
                 {t("recovery.restoreTo")}
               </Button>
             </>

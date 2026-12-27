@@ -57,8 +57,11 @@ beforeEach(async () => {
   if (!i18n.isInitialized)
     await i18n.init({ lng: "zh", defaultNS: "application", resources: { zh: { application, common } } });
   host = document.createElement("div");
+  const wrapper = document.createElement("div");
+  wrapper.className = "notistack-CollapseWrapper";
+  host.append(wrapper);
   document.body.appendChild(host);
-  root = createRoot(host);
+  root = createRoot(wrapper);
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -67,6 +70,46 @@ afterEach(async () => {
 });
 
 describe("undo notice", () => {
+  it("stays hidden behind nested dialogs and restores the pending receipt when the picker is cancelled", async () => {
+    let cancel!: (result: RecoveryResult) => void;
+    mocks.restore
+      .mockResolvedValueOnce({ kind: "remaining", batch, restored: 0 })
+      .mockReturnValueOnce(new Promise((resolve) => (cancel = resolve)))
+      .mockResolvedValueOnce({ kind: "done", batch: { ...batch, entries: [] }, restored: 2 });
+    await mount();
+    await click("撤销");
+    await click("恢复到");
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+    first.className = second.className = "MuiDialog-root";
+    await act(async () => document.body.append(first, second));
+    expect(host.style.display).toBe("none");
+    await act(async () => {
+      cancel({ kind: "cancelled" });
+      first.remove();
+    });
+    expect(host.style.display).toBe("none");
+    await act(async () => second.remove());
+    expect(host.style.display).toBe("");
+    expect(document.activeElement).toBe(find("恢复到"));
+    await click("恢复到");
+    expect(mocks.restore).toHaveBeenLastCalledWith(batch, true);
+    expect(host.textContent).toContain("已还原 2 项");
+  });
+
+  it("pauses undo expiry for the entire time a picker or editor dialog is visible", async () => {
+    const dialog = document.createElement("div");
+    dialog.className = "MuiDialog-root";
+    document.body.append(dialog);
+    await mount();
+    await advance(20000);
+    expect(host.style.display).toBe("none");
+    expect(mocks.close).not.toHaveBeenCalled();
+    await act(async () => dialog.remove());
+    await advance(15000);
+    expect(mocks.close).toHaveBeenCalledWith("one");
+  });
+
   it("blocks double activation and offers recovery only for unacknowledged items", async () => {
     let finish!: (value: RecoveryResult) => void;
     mocks.restore
