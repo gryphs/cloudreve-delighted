@@ -85,6 +85,16 @@
       "davAccountDesc": "你的 WebDAV 账号。"
     }
   },
+  "workspace": {
+    "title": "个人工作台",
+    "recent": "最近使用",
+    "starred": "星标",
+    "addStar": "添加星标",
+    "removeStar": "取消星标",
+    "added": "已添加星标",
+    "removed": "已取消星标",
+    "maxSelection": "一次最多选择 {{max}} 项"
+  },
   "navbar": {
     "notBefore": "不早于",
     "notAfter": "不晚于",

@@ -3,6 +3,7 @@ import React, { memo, useCallback, useContext, useEffect, useMemo, useState } fr
 import { sizeToString } from "../../../../util";
 import CrUri, { SearchParam } from "../../../../util/uri.ts";
 import FileSmallIcon from "../FileSmallIcon.tsx";
+import StarIndicator from "../StarIndicator.tsx";
 import { FmFile } from "../GridView/GridView.tsx";
 import { ColumType, ListViewColumn } from "./Column.tsx";
 import ListThumbnail from "./ListThumbnail.tsx";
@@ -262,6 +263,7 @@ const FileNameCell = memo((props: CellProps) => {
           >
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
               <Box sx={{ minWidth: 0, overflow: "hidden" }}>{nameNode}</Box>
+              {file.starred && !isEditing && <StarIndicator />}
               {!isEditing && !uploading && fileTag && fileTag.length > 0 && (
                 <FileTagSummary sx={{ maxWidth: "50%" }} tags={fileTag} />
               )}
@@ -314,6 +316,7 @@ const FileNameCell = memo((props: CellProps) => {
         </Box>
 
         {nameNode}
+        {file.starred && !isEditing && <StarIndicator />}
         {!isEditing && !uploading && fileTag && fileTag.length > 0 && (
           <FileTagSummary sx={{ maxWidth: "50%" }} tags={fileTag} />
         )}

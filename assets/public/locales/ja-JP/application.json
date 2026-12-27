@@ -92,6 +92,16 @@
   "resetThumbnail": "壊れたサムネイルをリセット",
   "resetThumbnailRequested": "サムネイルのリセットをリクエストしました。",
   "noFileCanResetThumbnail": "サムネイルをリセットできるファイルがありません。",
+  "workspace": {
+    "title": "ワークスペース",
+    "recent": "最近使用した項目",
+    "starred": "スター付き",
+    "addStar": "スターを付ける",
+    "removeStar": "スターを外す",
+    "added": "スターを付けました",
+    "removed": "スターを外しました",
+    "maxSelection": "一度に選択できるのは {{max}} 件までです"
+  },
   "navbar": {
     "notBefore": "～より前",
     "notAfter": "～より後",

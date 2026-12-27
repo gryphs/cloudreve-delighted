@@ -89,6 +89,16 @@
       "davAccountDesc": "Ihr WebDAV-Konto."
     }
   },
+  "workspace": {
+    "title": "Arbeitsbereich",
+    "recent": "Zuletzt geöffnet",
+    "starred": "Markiert",
+    "addStar": "Stern hinzufügen",
+    "removeStar": "Stern entfernen",
+    "added": "Mit Stern markiert",
+    "removed": "Stern entfernt",
+    "maxSelection": "Höchstens {{max}} Elemente auf einmal auswählen"
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",

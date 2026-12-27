@@ -9,6 +9,7 @@ import SessionManager from "../../../session";
 import { fileExtension } from "../../../util";
 import Boolset from "../../../util/boolset.ts";
 import CrUri, { Filesystem } from "../../../util/uri.ts";
+import { canStarSelection } from "../../../util/workspace.ts";
 import { FileManagerIndex } from "../FileManager.tsx";
 
 const supportedArchiveTypes = ["zip", "gz", "xz", "tar", "rar", "7z", "bz2"];
@@ -56,6 +57,7 @@ export interface DisplayOption {
   showRestore?: boolean;
   showRename?: boolean;
   showPin?: boolean;
+  showStar?: boolean;
   showOrganize?: boolean;
   showCopy?: boolean;
   showShare?: boolean;
@@ -202,6 +204,10 @@ export const getActionOpt = (
   const firstFileSuffix = fileExtension(targets[0]?.name ?? "");
   const isShare = parentUrl.fs() === Filesystem.share;
   display.showPin = !!currentUser && !display.hasTrashFile && targets.length == 1 && display.hasFolder;
+  display.showStar =
+    fmIndex === FileManagerIndex.main &&
+    (type === ContextMenuTypes.file || type === ContextMenuTypes.searchResult) &&
+    canStarSelection(targets, currentUser?.user.id);
   display.showDelete =
     (!isShare || display.andCapability?.enabled(NavigatorCapability.soft_delete)) &&
     display.hasUpdatable &&

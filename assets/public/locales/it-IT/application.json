@@ -92,6 +92,16 @@
   "resetThumbnail": "Reimposta miniatura danneggiata",
   "resetThumbnailRequested": "Reimpostazione della miniatura richiesta.",
   "noFileCanResetThumbnail": "Nessun file può reimpostare la miniatura.",
+  "workspace": {
+    "title": "Area di lavoro",
+    "recent": "Recenti",
+    "starred": "Preferiti",
+    "addStar": "Aggiungi ai preferiti",
+    "removeStar": "Rimuovi dai preferiti",
+    "added": "Aggiunto ai preferiti",
+    "removed": "Rimosso dai preferiti",
+    "maxSelection": "Seleziona al massimo {{max}} elementi per volta"
+  },
   "navbar": {
     "notBefore": "Non prima di",
     "notAfter": "Non dopo",

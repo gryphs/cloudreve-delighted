@@ -89,6 +89,16 @@
       "davAccountDesc": "귀하의 WebDAV 계정."
     }
   },
+  "workspace": {
+    "title": "작업 공간",
+    "recent": "최근 항목",
+    "starred": "중요 문서함",
+    "addStar": "별표 추가",
+    "removeStar": "별표 삭제",
+    "added": "별표를 추가했습니다",
+    "removed": "별표를 삭제했습니다",
+    "maxSelection": "한 번에 최대 {{max}}개까지 선택하세요"
+  },
   "navbar": {
     "notBefore": "이전 아님",
     "notAfter": "이후 아님",
