@@ -584,6 +584,12 @@ type (
 		Uris           []string `json:"uris" binding:"required,min=1"`
 		UnlinkOnly     bool     `json:"unlink"`
 		SkipSoftDelete bool     `json:"skip_soft_delete"`
+		Report         bool     `json:"report"`
+		Dst            *string  `json:"dst" binding:"omitempty,min=1,max=65535"`
+	}
+	TrashedFile struct {
+		ID   string `json:"id"`
+		Path string `json:"path"`
 	}
 )
 
@@ -591,47 +597,79 @@ func (s *DeleteFileService) GetUris() []string {
 	return s.Uris
 }
 
-func (s *DeleteFileService) Delete(c *gin.Context) error {
-	dep := dependency.FromContext(c)
-	user := inventory.UserFromContext(c)
-	m := manager.NewFileManager(dep, user)
-	defer m.Recycle()
-
-	uris, err := fs.NewUriFromStrings(s.Uris...)
-	if err != nil {
-		return serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
+func recoveryAccess(c *gin.Context) error {
+	if u := inventory.UserFromContext(c); u == nil || inventory.IsAnonymousUser(u) {
+		return serializer.NewError(serializer.CodeCheckLogin, "Login required", nil)
 	}
-
-	if s.UnlinkOnly && !user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionAdvanceDelete)) {
-		return serializer.NewError(serializer.CodeNoPermissionErr, "advance delete permission is required", nil)
-	}
-
-	// Delete file
-	if err = m.Delete(c, uris, fs.WithUnlinkOnly(s.UnlinkOnly), fs.WithSkipSoftDelete(s.SkipSoftDelete)); err != nil {
-		return fmt.Errorf("failed to delete file: %w", err)
-	}
-
-	return nil
+	return auth.CheckFirstParty(c)
 }
 
-func (s *DeleteFileService) Restore(c *gin.Context) error {
+func (s *DeleteFileService) Delete(c *gin.Context) ([]TrashedFile, error) {
+	if s.Report {
+		if err := recoveryAccess(c); err != nil {
+			return nil, err
+		}
+	}
 	dep := dependency.FromContext(c)
 	user := inventory.UserFromContext(c)
-	m := manager.NewFileManager(dep, user)
-	defer m.Recycle()
-
 	uris, err := fs.NewUriFromStrings(s.Uris...)
 	if err != nil {
-		return serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
+		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
+	}
+	if s.UnlinkOnly && !user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionAdvanceDelete)) {
+		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "advance delete permission is required", nil)
 	}
 
-	// Delete file
-	if err = m.Restore(c, uris...); err != nil {
-		return fmt.Errorf("failed to restore file: %w", err)
+	var entries []TrashedFile
+	var ctx context.Context = c
+	if s.Report {
+		entries = make([]TrashedFile, 0, len(uris))
+		if !s.SkipSoftDelete {
+			ctx = dbfs.WithTrashReceipt(ctx, func(id int, uri string) {
+				entries = append(entries, TrashedFile{ID: hashid.EncodeFileID(dep.HashIDEncoder(), id), Path: uri})
+			})
+		}
+	}
+	m := manager.NewFileManager(dep, user)
+	defer m.Recycle()
+	if err = m.Delete(ctx, uris, fs.WithUnlinkOnly(s.UnlinkOnly), fs.WithSkipSoftDelete(s.SkipSoftDelete)); err != nil {
+		return entries, fmt.Errorf("failed to delete file: %w", err)
+	}
+	return entries, nil
+}
 
+func (s *DeleteFileService) Restore(c *gin.Context) ([]string, error) {
+	if s.Report || s.Dst != nil {
+		if err := recoveryAccess(c); err != nil {
+			return nil, err
+		}
+	}
+	uris, err := fs.NewUriFromStrings(s.Uris...)
+	if err != nil {
+		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
-	return nil
+	var dst *fs.URI
+	if s.Dst != nil {
+		dst, err = fs.NewUriFromString(*s.Dst)
+		if err != nil {
+			return nil, serializer.NewError(serializer.CodeParamErr, "invalid restore destination", nil)
+		}
+	}
+	var entries []string
+	var ctx context.Context = c
+	if s.Report {
+		entries = make([]string, 0, len(uris))
+		ctx = dbfs.WithTrashReceipt(ctx, func(_ int, uri string) {
+			entries = append(entries, uri)
+		})
+	}
+	m := manager.NewFileManager(dependency.FromContext(c), inventory.UserFromContext(c))
+	defer m.Recycle()
+	if err = m.RestoreTo(ctx, dst, uris...); err != nil {
+		return entries, fmt.Errorf("failed to restore file: %w", err)
+	}
+	return entries, nil
 }
 
 // EmptyTrash hard-deletes every top-level item in the current user's trash bin.

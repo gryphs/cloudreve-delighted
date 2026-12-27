@@ -299,30 +299,41 @@ func MoveFile(c *gin.Context) {
 	c.JSON(200, serializer.Response{})
 }
 
-// Delete 删除文件或目录
-func Delete(c *gin.Context) {
-	service := ParametersFromContext[*explorer.DeleteFileService](c, explorer.DeleteFileParameterCtx{})
-	err := service.Delete(c)
+// Batch errors retain their per-item details alongside committed results.
+// Preserve existing error data such as lock conflicts.
+func respondRecovery(c *gin.Context, data gin.H, err error) {
+	response := serializer.Response{}
 	if err != nil {
-		c.JSON(200, serializer.Err(c, err))
+		response = serializer.Err(c, err)
 		c.Abort()
-		return
 	}
-
-	c.JSON(200, serializer.Response{})
+	if data != nil {
+		c.Header("Cache-Control", "private, no-store")
+		if response.Data == nil {
+			response.Data = data
+		}
+	}
+	c.JSON(200, response)
 }
 
-// Restore restore file or directory
+func Delete(c *gin.Context) {
+	service := ParametersFromContext[*explorer.DeleteFileService](c, explorer.DeleteFileParameterCtx{})
+	entries, err := service.Delete(c)
+	var data gin.H
+	if entries != nil {
+		data = gin.H{"trashed": entries}
+	}
+	respondRecovery(c, data, err)
+}
+
 func Restore(c *gin.Context) {
 	service := ParametersFromContext[*explorer.DeleteFileService](c, explorer.DeleteFileParameterCtx{})
-	err := service.Restore(c)
-	if err != nil {
-		c.JSON(200, serializer.Err(c, err))
-		c.Abort()
-		return
+	entries, err := service.Restore(c)
+	var data gin.H
+	if entries != nil {
+		data = gin.H{"restored": entries}
 	}
-
-	c.JSON(200, serializer.Response{})
+	respondRecovery(c, data, err)
 }
 
 // EmptyTrash hard-deletes every top-level item in the current user's trash bin.
