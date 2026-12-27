@@ -245,6 +245,12 @@
     "partial": "已還原 {{success}} 個項目，尚有 {{num}} 個待處理。",
     "unconfirmed": "未收到還原明細，請至資源回收筒確認。"
   },
+  "fileIdentity": {
+    "changed": "檔案已移動或遭取代",
+    "explanation": "原始檔案已移動、刪除或遭其他檔案取代。你的變更仍保留在編輯器中。請換個名稱或選擇其他資料夾另存新檔。",
+    "versionChanged": "編輯期間有人儲存了新版本。你可以覆寫新版本，或將自己的變更另存為副本。",
+    "unsaved": "變更尚未儲存"
+  },
   "navbar": {
     "notBefore": "不早於",
     "notAfter": "不晚於",

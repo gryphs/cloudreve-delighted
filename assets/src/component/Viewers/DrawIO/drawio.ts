@@ -41,17 +41,23 @@ export const generateIframeSrc = (
 };
 
 export const handleRemoteInvoke = async (
-  w: Window,
+  reply: (message: unknown) => void,
   msg: any,
   dispatch: AppDispatch,
   viewerState: DrawIOViewerState,
   writeable?: boolean,
   instanceId?: string,
 ) => {
+  const respond = (resp?: unknown, error?: string) =>
+    reply({
+      action: "remoteInvokeResponse",
+      msgMarkers: msg.msgMarkers,
+      ...(error ? { error: { errResp: error } } : { resp }),
+    });
   switch (msg.funtionName) {
     case "getCurrentUser":
       const currentUser = SessionManager.currentUser();
-      sendResponse(w, msg, [
+      respond([
         currentUser
           ? {
               displayName: currentUser.nickname,
@@ -61,25 +67,29 @@ export const handleRemoteInvoke = async (
       ]);
       break;
     case "saveFile":
+      if (!writeable || typeof msg.functionArgs?.[2] !== "string") {
+        respond(undefined, i18next.t("fileIdentity.unsaved"));
+        return;
+      }
       try {
         const res = await dispatch(saveDrawIO(msg.functionArgs[2], viewerState.file, false));
         if (res) {
-          sendResponse(w, msg, [
+          respond([
             {
               etag: res.primary_entity,
               size: res.size,
             },
           ]);
-        }
-      } catch (e) {
-        sendResponse(w, msg, null, `${e}`);
+        } else respond(undefined, i18next.t("fileIdentity.unsaved"));
+      } catch {
+        respond(undefined, i18next.t("fileIdentity.unsaved"));
       }
       break;
     case "getFileInfo":
       try {
         const res = await dispatch(getFileInfo({ uri: viewerState.file.path }));
-        if (res) {
-          sendResponse(w, msg, [
+        if (res?.id === viewerState.file.id) {
+          respond([
             {
               id: res.id,
               size: res.size,
@@ -91,27 +101,10 @@ export const handleRemoteInvoke = async (
               instanceId,
             },
           ]);
-        }
-      } catch (e) {
-        sendResponse(w, msg, null, `${e}`);
+        } else respond(undefined, i18next.t("fileIdentity.changed"));
+      } catch {
+        respond(undefined, i18next.t("fileIdentity.changed"));
       }
       break;
   }
-};
-
-const sendResponse = (w: Window, msg: any, respose: any, error?: string) => {
-  var respMsg: {
-    action: string;
-    msgMarkers: any;
-    error?: { errResp?: string };
-    resp?: any;
-  } = { action: "remoteInvokeResponse", msgMarkers: msg.msgMarkers };
-  if (error) {
-    respMsg.error = { errResp: error };
-  } else if (respose != null) {
-    respMsg.resp = respose;
-  }
-
-  console.log("Send remote invoke response PostMessage", respMsg);
-  w.postMessage(JSON.stringify(respMsg), "*");
 };

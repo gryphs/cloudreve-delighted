@@ -381,12 +381,16 @@ export const fileManagerSlice = createSlice({
         }
       }
     },
-    setPrimaryVersion: (state, action: PayloadAction<{ file: FileResponse; version: string; size: number }>) => {
-      const { file, version, size } = action.payload;
+    setPrimaryVersion: (
+      state,
+      action: PayloadAction<{ file: FileResponse; version: string; size: number; updatedAt?: string }>,
+    ) => {
+      const { file, version, size, updatedAt } = action.payload;
       const update = (row?: FileResponse) => {
         if (row?.id !== file.id || row.path !== file.path) return;
         row.primary_entity = version;
         row.size = size;
+        if (updatedAt) row.updated_at = updatedAt;
       };
       for (const fm of state) {
         fm.list?.files.forEach(update);

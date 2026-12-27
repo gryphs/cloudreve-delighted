@@ -245,6 +245,12 @@
     "partial": "Przywrócono · {{success}}. Pozostało · {{num}}.",
     "unconfirmed": "Brak szczegółów przywracania. Sprawdź kosz."
   },
+  "fileIdentity": {
+    "changed": "Plik przeniesiony lub zastąpiony",
+    "explanation": "Oryginalny plik przeniesiono, usunięto lub zastąpiono. Twoje zmiany nadal są w edytorze. Zapisz kopię pod inną nazwą lub w innym folderze.",
+    "versionChanged": "Podczas edycji zapisano nowszą wersję. Możesz ją zastąpić lub zapisać swoje zmiany jako kopię.",
+    "unsaved": "Zmiany nie zostały zapisane"
+  },
   "navbar": {
     "notBefore": "Nie wcześniej niż",
     "notAfter": "Nie później niż",

@@ -241,6 +241,12 @@
     "partial": "已还原 {{success}} 项，仍有 {{num}} 项待处理。",
     "unconfirmed": "未收到还原明细，请在回收站中确认。"
   },
+  "fileIdentity": {
+    "changed": "文件已移动或被替换",
+    "explanation": "原文件已移动、删除或被其他文件替换。你的修改保留在编辑器中。请选择新名称或其他目录另存为。",
+    "versionChanged": "编辑期间有人保存了新版本。你可以覆盖新版本，或将自己的修改另存为副本。",
+    "unsaved": "更改尚未保存"
+  },
   "navbar": {
     "notBefore": "不早于",
     "notAfter": "不晚于",

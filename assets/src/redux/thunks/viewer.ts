@@ -1,7 +1,7 @@
 import i18next from "i18next";
 import { enqueueSnackbar } from "notistack";
 import { getFileEntityUrl, getFileInfo, sendCreateViewerSession, sendUpdateFile } from "../../api/api.ts";
-import { FileResponse, Metadata, Viewer, ViewerAction, ViewerType } from "../../api/explorer.ts";
+import { FileResponse, FileType, Metadata, Viewer, ViewerAction, ViewerType } from "../../api/explorer.ts";
 import { AppError, Code } from "../../api/request.ts";
 import { DefaultCloseAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { canUpdate, getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
@@ -11,9 +11,10 @@ import { isTrueVal } from "../../session/utils.ts";
 import { dataUrlToBytes, fileExtension, fileNameNoExt, getFileLinkedUri, sizeToString } from "../../util";
 import { base64Encode } from "../../util/base64.ts";
 import CrUri, { CrUriPrefix } from "../../util/uri.ts";
-import { closeContextMenu, ContextMenuTypes, fileUpdated } from "../fileManagerSlice.ts";
+import { closeContextMenu, ContextMenuTypes, setFileList, setPrimaryVersion } from "../fileManagerSlice.ts";
 import {
   closeImageEditor,
+  EditorSession,
   setArchiveViewer,
   setCodeViewer,
   setCustomViewer,
@@ -34,9 +35,9 @@ import {
   setWopiViewer,
 } from "../globalStateSlice.ts";
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
-import { AppThunk } from "../store.ts";
+import { AppThunk, RootState } from "../store.ts";
 import { askSaveAs, askStaleVersionAction } from "./dialog.ts";
-import { longRunningTaskWithSnackbar, refreshSingleFileSymbolicLinks } from "./file.ts";
+import { longRunningTaskWithSnackbar, refreshSingleFileSymbolicLinks, validateFileNamePure } from "./file.ts";
 import { uploadRawFile } from "./filemanager.ts";
 import { recordWorkspaceOpen } from "./workspace.ts";
 
@@ -108,6 +109,16 @@ export function openViewers(
   };
 }
 
+let opening = 0;
+const beginEditor = (state: RootState): EditorSession => ({
+  id: ++opening,
+  accountId: SessionManager.currentLoginOrNull()?.user.id ?? null,
+  revision: state.fileManager[FileManagerIndex.main].sessionRevision,
+});
+const sameSession = (source: EditorSession, state: RootState) =>
+  source.accountId === (SessionManager.currentLoginOrNull()?.user.id ?? null) &&
+  source.revision === state.fileManager[FileManagerIndex.main].sessionRevision;
+
 export function openViewer(
   file: FileResponse,
   viewer: Viewer,
@@ -147,17 +158,22 @@ export function openViewer(
 
     const isSharedFile = file.metadata?.[Metadata.share_redirect] ?? false;
     const originalFileId = file.id;
+    const editSession = beginEditor(getState());
+    const current = () => opening === editSession.id && sameSession(editSession, getState());
 
     if (isSharedFile) {
       file = await dispatch(refreshSingleFileSymbolicLinks(file));
+      if (!current()) return;
     }
 
     if (viewer.type == ViewerType.builtin) {
-      let primaryEntity = file.primary_entity;
       if (isSharedFile) {
-        const fileInfo = await dispatch(getFileInfo({ uri: getFileLinkedUri(file) }));
-        primaryEntity = fileInfo.primary_entity;
+        // A shortcut and its destination have different IDs. Read and save
+        // the same resolved object, even if a link was renamed or refreshed.
+        file = await dispatch(getFileInfo({ uri: getFileLinkedUri(file) }));
+        if (!current() || !file.id || file.type !== FileType.file || file.metadata?.[Metadata.share_redirect]) return;
       }
+      const primaryEntity = file.primary_entity;
       switch (viewer.id) {
         case builtInViewers.image: {
           // open image viewer
@@ -167,6 +183,7 @@ export function openViewer(
           dispatch(
             setImageViewer({
               open: true,
+              editSession,
               index: fileIndex,
               file,
               exts: viewer.exts,
@@ -179,6 +196,7 @@ export function openViewer(
           dispatch(
             setPhotopeaViewer({
               open: true,
+              editSession,
               file,
               version: preferredVersion ?? primaryEntity,
             }),
@@ -188,6 +206,7 @@ export function openViewer(
           dispatch(
             setCodeViewer({
               open: true,
+              editSession,
               file,
               version: preferredVersion ?? primaryEntity,
             }),
@@ -197,6 +216,7 @@ export function openViewer(
           dispatch(
             setDrawIOViewer({
               open: true,
+              editSession,
               file,
               version: preferredVersion,
               host: viewer.props?.host,
@@ -207,6 +227,7 @@ export function openViewer(
           dispatch(
             setMarkdownViewer({
               open: true,
+              editSession,
               file,
               version: preferredVersion ?? primaryEntity,
             }),
@@ -216,6 +237,7 @@ export function openViewer(
           dispatch(
             setExcalidrawViewer({
               open: true,
+              editSession,
               file,
               version: preferredVersion ?? primaryEntity,
             }),
@@ -426,15 +448,22 @@ export function switchToImageEditor(file: FileResponse, version?: string): AppTh
     const {
       globalState: { imageViewer },
     } = getState();
-    if (!imageViewer) {
+    if (!imageViewer?.open || !imageViewer.editSession || !sameSession(imageViewer.editSession, getState())) {
       return;
     }
 
+    const editSession = beginEditor(getState());
     const isSharedFile = file.metadata?.[Metadata.share_redirect] ?? false;
     if (isSharedFile) {
-      const fileInfo = await dispatch(getFileInfo({ uri: getFileLinkedUri(file) }));
-      version = fileInfo.primary_entity;
+      file = await dispatch(getFileInfo({ uri: getFileLinkedUri(file) }));
+      if (
+        opening !== editSession.id ||
+        getState().globalState.imageViewer !== imageViewer ||
+        !sameSession(editSession, getState())
+      )
+        return;
     }
+    if (!file.id || file.type !== FileType.file || file.metadata?.[Metadata.share_redirect]) return;
 
     dispatch(
       setImageViewer({
@@ -446,6 +475,7 @@ export function switchToImageEditor(file: FileResponse, version?: string): AppTh
     dispatch(
       setImageEditor({
         open: true,
+        editSession,
         file,
         version: version ?? file.primary_entity,
       }),
@@ -465,258 +495,179 @@ export function switchToImageViewer(): AppThunk {
   };
 }
 
-export function saveImage(name: string, data: string, file: FileResponse, version?: string): AppThunk {
-  return async (dispatch, getState) => {
-    if (!version) {
-      version = file.primary_entity;
-    }
+type Editor = "imageEditor" | "photopeaViewer" | "codeViewer" | "drawIOViewer" | "excalidrawViewer" | "markdownViewer";
+type Content = string | ArrayBuffer | Uint8Array;
+const saving = new WeakSet<EditorSession>();
 
-    const isSharedFile = file.metadata?.[Metadata.share_redirect] ?? false;
-    let originFileUri = new CrUri(getFileLinkedUri(file));
-    if (name != file.name) {
-      if (isSharedFile) {
-        // For symbolic link, we need to save to the same folder as the link
-        originFileUri = new CrUri(file.path);
-      }
-
-      originFileUri = originFileUri.parent().join(name);
-    }
-
-    const savedImageFile = await dispatch(saveFile(originFileUri.toString(), await dataUrlToBytes(data), version));
-    if (savedImageFile) {
-      const {
-        globalState: { imageViewer },
-      } = getState();
-      if (imageViewer) {
-        dispatch(
-          setImageViewer({
-            ...imageViewer,
-            file: name != file.name ? file : savedImageFile,
-          }),
-        );
-      }
-    }
-  };
-}
-
-export function saveFile(
-  uri: string,
-  data: any,
+// All editors use the same guarded write. In particular, accepting Overwrite
+// drops the previous version, never the ID or account of the original file.
+function saveDocument(
+  kind: Editor,
+  file: FileResponse,
+  data: Content,
   version?: string,
-  saveAsNew?: boolean,
-  ignoreSnackbar?: boolean,
+  saveAs?: boolean | string,
 ): AppThunk<Promise<FileResponse | undefined>> {
-  return async (dispatch, _getState): Promise<FileResponse | undefined> => {
-    let savedFile: FileResponse | undefined;
-    if (saveAsNew) {
-      try {
-        const fileName = new CrUri(uri).elements().pop();
-        if (fileName) {
-          const saveAsDst = await dispatch(askSaveAs(fileName));
-          const dst = new CrUri(saveAsDst.uri).join(saveAsDst.name);
-          uri = dst.toString();
-        }
-      } catch (e) {
-        return;
-      }
-    }
-    try {
-      savedFile = await dispatch(
-        sendUpdateFile(
-          {
-            uri: uri,
-            previous: version,
-          },
-          data,
-        ),
-      );
-    } catch (e) {
-      if (e instanceof AppError && e.code == Code.StaleVersion) {
-        // Handle version conflict
-        try {
-          const opt = await dispatch(askStaleVersionAction(uri));
-          if (opt.overwrite) {
-            return await dispatch(saveFile(uri, data));
-          } else if (opt.saveAs) {
-            return await dispatch(saveFile(opt.saveAs, data, version));
-          }
-        } catch (e) {
-          // Cancelling leaves the document dirty, just like cancelling Save As.
-          return;
-        }
-      }
-    }
-
-    if (!savedFile) {
+  return async (dispatch, getState) => {
+    const source = getState().globalState[kind];
+    const session = source?.editSession;
+    if (
+      !source?.open ||
+      !session ||
+      !sameSession(session, getState()) ||
+      source.file !== file ||
+      !file.id ||
+      file.metadata?.[Metadata.share_redirect] ||
+      saving.has(session) ||
+      (kind === "drawIOViewer" && source.version)
+    )
       return;
-    }
 
-    if (!ignoreSnackbar) {
-      enqueueSnackbar({
-        message: i18next.t("fileManager.fileSaved"),
-        variant: "success",
-        action: DefaultCloseAction,
-      });
-    }
+    const current = () => sameSession(session, getState()) && getState().globalState[kind] === source;
+    let previous = source.version ?? file.primary_entity;
+    if (version && version !== previous) return;
 
-    dispatch(
-      fileUpdated({
-        index: FileManagerIndex.main,
-        value: [
-          {
-            oldPath: uri,
-            file: savedFile,
-          },
-        ],
-      }),
-    );
+    const choose = async (conflict?: string) => {
+      const name = conflict ? new CrUri(conflict).elements().pop() : file.name;
+      const selection = await dispatch(askSaveAs(name ?? file.name, conflict));
+      if (!current() || validateFileNamePure(selection.name, [])) return;
+      return new CrUri(selection.uri).join(selection.name).toString();
+    };
 
-    return savedFile;
-  };
-}
-
-export function savePhotopea(data: ArrayBuffer, file: FileResponse, version?: string, saveAsNew?: boolean): AppThunk {
-  return async (dispatch, getState) => {
-    if (!version) {
-      version = file.primary_entity;
-    }
-    const savedFile = await dispatch(saveFile(getFileLinkedUri(file), data, version, saveAsNew));
-
-    if (savedFile) {
-      const {
-        globalState: { photopeaViewer },
-      } = getState();
-      if (photopeaViewer) {
-        dispatch(
-          setPhotopeaViewer({
-            ...photopeaViewer,
-            file: savedFile,
-            version: savedFile.primary_entity,
-          }),
-        );
+    saving.add(session);
+    try {
+      let destination = typeof saveAs === "string" ? saveAs : undefined;
+      if (saveAs === true) {
+        destination = await choose();
+        if (!destination) return;
       }
+      while (current()) {
+        const request = destination
+          ? { uri: destination, create_only: true }
+          : { uri: file.path, file_id: file.id, ...(previous && { previous }) };
+        let saved: FileResponse;
+        try {
+          saved = await dispatch(sendUpdateFile(request, data, session.accountId));
+        } catch (error) {
+          if (!current() || !(error instanceof AppError)) return;
+          if (destination) {
+            if (error.code !== Code.AlreadyExists) return;
+            destination = await choose(destination);
+            if (!destination) return;
+            continue;
+          }
+          const replaced = error.code === Code.FileIdentityConflict;
+          if (!replaced && error.code !== Code.StaleVersion) return;
+          const answer = await dispatch(askStaleVersionAction(file.path, replaced));
+          if (answer.saveAs) destination = answer.saveAs;
+          else if (!replaced && answer.overwrite) previous = undefined;
+          else return;
+          continue;
+        }
+
+        if (!current() || !saved?.id || (!destination && saved.id !== file.id)) return;
+        // The name may already be occupied by another row by the time the
+        // response arrives. Match both ID and path before changing the list.
+        if (saved.primary_entity) {
+          dispatch(
+            setPrimaryVersion({
+              file: saved,
+              version: saved.primary_entity,
+              size: saved.size,
+              updatedAt: saved.updated_at,
+            }),
+          );
+        }
+        if (destination) {
+          const index = FileManagerIndex.main;
+          const fm = getState().fileManager[index];
+          const files = fm.list?.files;
+          if (
+            files &&
+            !fm.search_params &&
+            fm.pure_path === new CrUri(saved.path).parent().toString() &&
+            !files.some((row) => row.path === saved.path)
+          ) {
+            dispatch(setFileList({ index, value: [...files, saved] }));
+          }
+        }
+        if (!current()) return;
+        const next = { ...source, file: saved, version: saved.primary_entity };
+        switch (kind) {
+          case "codeViewer":
+            dispatch(setCodeViewer(next));
+            break;
+          case "markdownViewer":
+            dispatch(setMarkdownViewer(next));
+            break;
+          case "excalidrawViewer":
+            dispatch(setExcalidrawViewer(next));
+            break;
+          case "photopeaViewer":
+            dispatch(setPhotopeaViewer(next));
+            break;
+          case "drawIOViewer":
+            dispatch(setDrawIOViewer({ ...next, version: undefined }));
+            break;
+          case "imageEditor": {
+            const viewer = getState().globalState.imageViewer;
+            if (viewer && !destination) dispatch(setImageViewer({ ...viewer, file: saved, version: undefined }));
+            dispatch(switchToImageViewer());
+            break;
+          }
+        }
+        if (kind !== "drawIOViewer") {
+          enqueueSnackbar({
+            message: i18next.t("fileManager.fileSaved"),
+            variant: "success",
+            action: DefaultCloseAction,
+          });
+        }
+        return saved;
+      }
+    } catch {
+      // Cancelling a dialog leaves the original editor and dirty draft intact.
+      return;
+    } finally {
+      saving.delete(session);
     }
   };
 }
 
-export function saveCode(
+export function saveImage(
+  name: string,
   data: string,
   file: FileResponse,
   version?: string,
-  saveAsNew?: boolean,
 ): AppThunk<Promise<boolean>> {
-  return async (dispatch, getState) => {
-    const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
-    if (!version && !isLinkedFile) {
-      version = file.primary_entity;
+  return async (dispatch) => {
+    const error = validateFileNamePure(name, []);
+    if (error) {
+      enqueueSnackbar({ message: error, variant: "error", action: DefaultCloseAction });
+      return false;
     }
-    const savedFile = await dispatch(saveFile(getFileLinkedUri(file), data, version, saveAsNew));
-
-    if (savedFile) {
-      const {
-        globalState: { codeViewer },
-      } = getState();
-      if (codeViewer?.open && codeViewer.file.id === file.id) {
-        dispatch(
-          setCodeViewer({
-            ...codeViewer,
-            file: savedFile,
-            version: savedFile.primary_entity,
-          }),
-        );
-      }
-    }
-    return !!savedFile;
+    const destination = name !== file.name ? new CrUri(file.path).parent().join(name).toString() : undefined;
+    return !!(await dispatch(saveDocument("imageEditor", file, await dataUrlToBytes(data), version, destination)));
   };
 }
 
-export function saveDrawIO(
-  data: string,
-  file: FileResponse,
-  saveAsNew?: boolean,
-): AppThunk<Promise<FileResponse | undefined>> {
-  return async (dispatch, getState): Promise<FileResponse | undefined> => {
-    const savedFile = await dispatch(saveFile(getFileLinkedUri(file), data, undefined, saveAsNew, true));
-
-    if (savedFile) {
-      const {
-        globalState: { drawIOViewer },
-      } = getState();
-      if (drawIOViewer) {
-        dispatch(
-          setDrawIOViewer({
-            ...drawIOViewer,
-            file: savedFile,
-          }),
-        );
-      }
-    }
-
-    return savedFile;
-  };
+export function savePhotopea(data: ArrayBuffer, file: FileResponse, version?: string, saveAsNew?: boolean) {
+  return saveDocument("photopeaViewer", file, data, version, saveAsNew);
 }
 
-export function saveExcalidraw(
-  data: string,
-  file: FileResponse,
-  version?: string,
-  saveAsNew?: boolean,
-): AppThunk<Promise<boolean>> {
-  return async (dispatch, getState) => {
-    const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
-    if (!version && !isLinkedFile) {
-      version = file.primary_entity;
-    }
-    const savedFile = await dispatch(saveFile(getFileLinkedUri(file), data, version, saveAsNew));
-
-    if (savedFile) {
-      const {
-        globalState: { excalidrawViewer },
-      } = getState();
-      if (excalidrawViewer?.open && excalidrawViewer.file.id === file.id) {
-        dispatch(
-          setExcalidrawViewer({
-            ...excalidrawViewer,
-            file: savedFile,
-            version: savedFile.primary_entity,
-          }),
-        );
-      }
-    }
-    return !!savedFile;
-  };
+export function saveDrawIO(data: string, file: FileResponse, saveAsNew?: boolean) {
+  return saveDocument("drawIOViewer", file, data, undefined, saveAsNew);
 }
 
-export function saveMarkdown(
-  data: string,
-  file: FileResponse,
-  version?: string,
-  saveAsNew?: boolean,
-): AppThunk<Promise<boolean>> {
-  return async (dispatch, getState) => {
-    const isLinkedFile = file.metadata?.[Metadata.share_redirect] ?? false;
-    if (!version && !isLinkedFile) {
-      version = file.primary_entity;
-    }
-    const savedFile = await dispatch(saveFile(getFileLinkedUri(file), data, version, saveAsNew));
-
-    if (savedFile) {
-      const {
-        globalState: { markdownViewer },
-      } = getState();
-      if (markdownViewer?.open && markdownViewer.file.id === file.id) {
-        dispatch(
-          setMarkdownViewer({
-            ...markdownViewer,
-            file: savedFile,
-            version: savedFile.primary_entity,
-          }),
-        );
-      }
-    }
-    return !!savedFile;
-  };
+function textSave(kind: "codeViewer" | "excalidrawViewer" | "markdownViewer") {
+  return (data: string, file: FileResponse, version?: string, saveAsNew?: boolean): AppThunk<Promise<boolean>> =>
+    async (dispatch) =>
+      !!(await dispatch(saveDocument(kind, file, data, version, saveAsNew)));
 }
+
+export const saveCode = textSave("codeViewer");
+export const saveExcalidraw = textSave("excalidrawViewer");
+export const saveMarkdown = textSave("markdownViewer");
 
 const subtitleSuffix = ["ass", "srt", "vrr"];
 export function findSubtitleOptions(): AppThunk<FileResponse[]> {

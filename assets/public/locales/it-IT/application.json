@@ -248,6 +248,12 @@
     "partial": "Ripristinati · {{success}}. In attesa · {{num}}.",
     "unconfirmed": "Nessun dettaglio ricevuto sul ripristino. Controlla il cestino."
   },
+  "fileIdentity": {
+    "changed": "File spostato o sostituito",
+    "explanation": "Il file originale è stato spostato, eliminato o sostituito. Le modifiche sono ancora nell’editor. Salva una copia con un altro nome o in un’altra cartella.",
+    "versionChanged": "Durante la modifica è stata salvata una nuova versione. Puoi sovrascriverla o salvare una copia con le tue modifiche.",
+    "unsaved": "Modifiche non salvate"
+  },
   "navbar": {
     "notBefore": "Non prima di",
     "notAfter": "Non dopo",

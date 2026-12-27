@@ -36,6 +36,7 @@ const MarkdownViewer = () => {
   const [optionAnchorEl, setOptionAnchorEl] = useState<null | HTMLElement>(null);
   const editor = useRef<MarkdownEditorHandle>(null);
   const savedContent = useRef("");
+  const loadRevision = useRef(0);
 
   const closeViewer = useCallback(() => {
     dispatch(closeMarkdownViewer());
@@ -64,9 +65,11 @@ const MarkdownViewer = () => {
     }
 
     setLoaded(false);
+    const request = ++loadRevision.current;
     setOptionAnchorEl(null);
     dispatch(getEntityContent(viewerState.file, viewerState.version))
       .then((res) => {
+        if (request !== loadRevision.current) return;
         const content = new TextDecoder().decode(res);
         savedContent.current = content;
         setChangedValue(content);
@@ -74,7 +77,7 @@ const MarkdownViewer = () => {
         setLoaded(true);
       })
       .catch(() => {
-        closeViewer();
+        if (request === loadRevision.current) closeViewer();
       });
   }, [viewerState, closeViewer]);
 
@@ -85,7 +88,10 @@ const MarkdownViewer = () => {
 
     setSaved(true);
     loadContent();
-  }, [viewerState?.open]);
+    return () => {
+      loadRevision.current++;
+    };
+  }, [viewerState?.open, viewerState?.editSession?.id]);
 
   const imageAutocompleteSuggestions = useMemo(() => {
     if (!viewerState?.open) {
@@ -197,7 +203,7 @@ const MarkdownViewer = () => {
       {loaded && (
         <Suspense fallback={<ViewerLoading />}>
           <MarkdownEditor
-            key={viewerState?.file?.path}
+            key={viewerState?.editSession?.id}
             ref={editor}
             value={changedValue}
             readOnly={!supportUpdate}

@@ -63,7 +63,7 @@ import {
 } from "../globalStateSlice.ts";
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
 import { AppThunk } from "../store.ts";
-import { deleteDialogPromisePool, promiseId } from "./dialog.ts";
+import { cancelSaveDialogs, deleteDialogPromisePool, promiseId } from "./dialog.ts";
 import { deleteFile, openFile, openFileContextMenu, openSidebar } from "./file.ts";
 import { queueLoadShareInfo } from "./share.ts";
 import { openViewer } from "./viewer.ts";
@@ -685,6 +685,7 @@ export function resetFm(index: number): AppThunk {
     currentRequests.delete(index);
     dispatch(resetFileManager(index));
     if (index === FileManagerIndex.main) dispatch(closeSidebar());
+    if (getState().globalState.staleVersionDialogOpen || getState().globalState.saveAsDialogOpen) cancelSaveDialogs();
     dispatch(resetDialogs());
   };
 }

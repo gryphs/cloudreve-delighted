@@ -14,6 +14,7 @@ import {
   closePathSelectionDialog,
   closeSidebar,
   closeVersionControlDialog,
+  resetDialogs,
   setDarkMode,
   setDrawerWidth,
   setPolicyOptionCache,
@@ -22,7 +23,12 @@ import {
   setUserInfoCache,
 } from "../globalStateSlice.ts";
 import { AppThunk } from "../store.ts";
-import { deleteDialogPromisePool, generalDialogPromisePool, pathSelectionDialogPromisePool } from "./dialog";
+import {
+  cancelSaveDialogs,
+  deleteDialogPromisePool,
+  generalDialogPromisePool,
+  pathSelectionDialogPromisePool,
+} from "./dialog";
 import { longRunningTaskWithSnackbar } from "./file.ts";
 import { updateSiteConfig } from "./site.ts";
 
@@ -52,6 +58,8 @@ export function setTargetSession(session: LoginResponse): AppThunk {
       generalDialogPromisePool[globalState.lockConflictPromiseId]?.reject("cancel");
       dispatch(closeLockConflictDialog());
     }
+    cancelSaveDialogs();
+    dispatch(resetDialogs());
     SessionManager.upsert(session);
     dispatch(setPreferredTheme(session.user.preferred_theme ?? ""));
     if (session.user.language) {

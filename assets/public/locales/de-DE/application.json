@@ -245,6 +245,12 @@
     "partial": "Wiederhergestellt · {{success}}. Noch offen · {{num}}.",
     "unconfirmed": "Keine Angaben zur Wiederherstellung erhalten. Prüfe den Papierkorb."
   },
+  "fileIdentity": {
+    "changed": "Datei verschoben oder ersetzt",
+    "explanation": "Die ursprüngliche Datei wurde verschoben, gelöscht oder ersetzt. Ihre Änderungen sind noch im Editor. Speichern Sie eine Kopie unter einem anderen Namen oder in einem anderen Ordner.",
+    "versionChanged": "Während der Bearbeitung wurde eine neue Version gespeichert. Sie können diese Version überschreiben oder Ihre Änderungen als Kopie speichern.",
+    "unsaved": "Änderungen nicht gespeichert"
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",

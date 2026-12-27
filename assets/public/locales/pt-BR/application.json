@@ -245,6 +245,12 @@
     "partial": "Restaurados · {{success}}. Pendentes · {{num}}.",
     "unconfirmed": "Não recebemos detalhes da restauração. Confira a lixeira."
   },
+  "fileIdentity": {
+    "changed": "Arquivo movido ou substituído",
+    "explanation": "O arquivo original foi movido, excluído ou substituído. Suas alterações continuam no editor. Salve uma cópia com outro nome ou em outra pasta.",
+    "versionChanged": "Uma nova versão foi salva durante a edição. Você pode substituí-la ou salvar uma cópia com suas alterações.",
+    "unsaved": "Alterações não salvas"
+  },
   "navbar": {
     "notBefore": "Não antes de",
     "notAfter": "Não depois de",

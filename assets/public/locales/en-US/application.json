@@ -241,6 +241,12 @@
     "partial": "Restored · {{success}}. Still pending · {{num}}.",
     "unconfirmed": "No restore details received. Check Trash to confirm."
   },
+  "fileIdentity": {
+    "changed": "File moved or replaced",
+    "explanation": "The original file was moved, deleted, or replaced. Your changes are still in the editor. Save a copy under another name or in a different folder.",
+    "versionChanged": "Someone saved a newer version while you were editing. Overwrite that version or save your changes as a copy.",
+    "unsaved": "Changes not saved"
+  },
   "navbar": {
     "notBefore": "Not before",
     "notAfter": "Not after",

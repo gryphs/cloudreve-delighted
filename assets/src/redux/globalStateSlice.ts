@@ -35,10 +35,17 @@ export interface ImageViewerState extends GeneralViewerState {
 
 export interface ImageEditorState extends GeneralViewerState {}
 
+export interface EditorSession {
+  id: number;
+  accountId: string | null;
+  revision: number;
+}
+
 export interface GeneralViewerState {
   open: boolean;
   file: FileResponse;
   version?: string;
+  editSession?: EditorSession;
 }
 
 export interface ViewerSelectorState extends GeneralViewerState {
@@ -168,10 +175,12 @@ export interface GlobalStateSlice {
   staleVersionDialogOpen?: boolean;
   staleVersionUri?: string;
   staleVersionPromiseId?: string;
+  staleFileIdentity?: boolean;
 
   // Save as dialog
   saveAsDialogOpen?: boolean;
   saveAsInitialName?: string;
+  saveAsConflictPath?: string;
   saveAsPromiseId?: string;
 
   // Create new dialog
@@ -388,6 +397,14 @@ export const globalStateSlice = createSlice({
       state.policyOptionCache = action.payload;
     },
     resetDialogs: (state) => {
+      state.staleVersionDialogOpen = false;
+      state.staleVersionUri = undefined;
+      state.staleVersionPromiseId = undefined;
+      state.staleFileIdentity = undefined;
+      state.saveAsDialogOpen = false;
+      state.saveAsPromiseId = undefined;
+      state.saveAsInitialName = undefined;
+      state.saveAsConflictPath = undefined;
       state.aggregatedErrorDialogOpen = state.aggregatedErrorDialogOpen ? false : undefined;
       state.pathSelectDialogOpen = state.pathSelectDialogOpen ? false : undefined;
       state.tagsDialogOpen = state.tagsDialogOpen ? false : undefined;
@@ -408,6 +425,7 @@ export const globalStateSlice = createSlice({
       state.imageViewer = undefined;
       state.imageEditor = undefined;
       state.photopeaViewer = undefined;
+      state.viewerSelector = undefined;
       state.wopiViewer = undefined;
       state.codeViewer = undefined;
       state.drawIOViewer = undefined;
@@ -804,28 +822,39 @@ export const globalStateSlice = createSlice({
     closeImageEditor: (state) => {
       state.imageEditor = undefined;
     },
-    setStaleVersionDialog: (state, action: PayloadAction<{ open: boolean; promiseId: string; uri: string }>) => {
+    setStaleVersionDialog: (
+      state,
+      action: PayloadAction<{ open: boolean; promiseId: string; uri: string; identityConflict: boolean }>,
+    ) => {
       state.staleVersionDialogOpen = action.payload.open;
+      state.staleFileIdentity = action.payload.identityConflict;
       state.staleVersionPromiseId = action.payload.promiseId;
       state.staleVersionUri = action.payload.uri;
     },
     closeStaleVersionDialog: (state) => {
       state.staleVersionDialogOpen = false;
+      state.staleVersionUri = undefined;
+      state.staleVersionPromiseId = undefined;
     },
     setSaveAsDialog: (
       state,
       action: PayloadAction<{
         open: boolean;
         name?: string;
+        conflictPath?: string;
         promiseId: string;
       }>,
     ) => {
       state.saveAsDialogOpen = action.payload.open;
       state.saveAsInitialName = action.payload.name;
+      state.saveAsConflictPath = action.payload.conflictPath;
       state.saveAsPromiseId = action.payload.promiseId;
     },
     closeSaveAsDialog: (state) => {
       state.saveAsDialogOpen = false;
+      state.saveAsPromiseId = undefined;
+      state.saveAsInitialName = undefined;
+      state.saveAsConflictPath = undefined;
     },
     setPhotopeaViewer: (state, action: PayloadAction<GeneralViewerState>) => {
       state.photopeaViewer = action.payload;
