@@ -1,6 +1,6 @@
 services:
   cloudreve:
-    image: cloudreve/cloudreve:latest
+    image: ghcr.io/gryphs/cloudreve-delighted:latest
     container_name: cloudreve-backend
     depends_on:
       - postgresql

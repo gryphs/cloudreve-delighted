@@ -1,0 +1,42 @@
+name: Container
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: publish
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.5'
+      - run: npm install -g yarn@1.22.22 --force && yarn install --frozen-lockfile && yarn build
+        working-directory: assets
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          HUSKY: '0'
+      - run: zip -qr application/statics/assets.zip assets/build
+      - run: go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/cloudreve/Cloudreve/v4/application/constants.LastCommit=${GITHUB_SHA:0:8}" -o cloudreve .
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          tags: |
+            ghcr.io/${{ github.repository }}:latest
+            ghcr.io/${{ github.repository }}:${{ github.sha }}
