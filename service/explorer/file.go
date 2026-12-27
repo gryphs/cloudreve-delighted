@@ -358,8 +358,9 @@ func (s *MoveFileService) Move(c *gin.Context) error {
 type (
 	FileUpdateParameterCtx struct{}
 	FileUpdateService      struct {
-		Uri      string `form:"uri" binding:"required"`
-		Previous string `form:"previous"`
+		Uri      string  `form:"uri" binding:"required"`
+		Previous string  `form:"previous"`
+		FileID   *string `form:"file_id" binding:"omitempty,min=1,max=100"`
 	}
 )
 
@@ -381,6 +382,14 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
+	if len(c.QueryArray("file_id")) > 1 {
+		return nil, serializer.NewError(serializer.CodeParamErr, "Ambiguous file ID", nil)
+	}
+	ctx, err := bindFileID(c, dep.HashIDEncoder(), uri, service.FileID)
+	if err != nil {
+		return nil, err
+	}
+
 	fileData := &fs.UploadRequest{
 		Props: &fs.UploadProps{
 			Uri:             uri,
@@ -396,9 +405,8 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 	defer m.Recycle()
 
 	// Update file
-	var ctx context.Context = c
 	if ls != nil {
-		ctx = fs.LockSessionToContext(c, ls)
+		ctx = fs.LockSessionToContext(ctx, ls)
 	}
 	res, err := m.Update(ctx, fileData)
 	if err != nil {
@@ -582,6 +590,7 @@ type (
 	DeleteFileParameterCtx struct{}
 	DeleteFileService      struct {
 		Uris           []string `json:"uris" binding:"required,min=1"`
+		FileIDs        []string `json:"file_ids" binding:"omitempty,min=1,dive,required,max=100"`
 		UnlinkOnly     bool     `json:"unlink"`
 		SkipSoftDelete bool     `json:"skip_soft_delete"`
 		Report         bool     `json:"report"`
@@ -620,8 +629,11 @@ func (s *DeleteFileService) Delete(c *gin.Context) ([]TrashedFile, error) {
 		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "advance delete permission is required", nil)
 	}
 
+	ctx, err := dbfs.WithFileIDs(c, dep.HashIDEncoder(), uris, s.FileIDs)
+	if err != nil {
+		return nil, err
+	}
 	var entries []TrashedFile
-	var ctx context.Context = c
 	if s.Report {
 		entries = make([]TrashedFile, 0, len(uris))
 		if !s.SkipSoftDelete {

@@ -1,11 +1,14 @@
 package explorer
 
 import (
+	"context"
 	"fmt"
+
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/manager/entitysource"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
@@ -53,11 +56,19 @@ func (s *EntityDownloadService) Serve(c *gin.Context) error {
 	return nil
 }
 
+func bindFileID(ctx context.Context, h hashid.Encoder, uri *fs.URI, id *string) (context.Context, error) {
+	if id == nil {
+		return ctx, nil
+	}
+	return dbfs.WithFileIDs(ctx, h, []*fs.URI{uri}, []string{*id})
+}
+
 type (
 	SetCurrentVersionParamCtx struct{}
 	SetCurrentVersionService  struct {
-		Uri     string `json:"uri" uri:"uri" binding:"required"`
-		Version string `json:"version" uri:"version" binding:"required"`
+		Uri     string  `json:"uri" uri:"uri" binding:"required"`
+		Version string  `json:"version" uri:"version" binding:"required"`
+		FileID  *string `json:"file_id" binding:"omitempty,min=1,max=100"`
 	}
 )
 
@@ -78,7 +89,11 @@ func (s *SetCurrentVersionService) Set(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeParamErr, "unknown version id", err)
 	}
 
-	if err := m.SetCurrentVersion(c, uri, versionId); err != nil {
+	ctx, err := bindFileID(c, dep.HashIDEncoder(), uri, s.FileID)
+	if err != nil {
+		return err
+	}
+	if err := m.SetCurrentVersion(ctx, uri, versionId); err != nil {
 		return fmt.Errorf("failed to set current version: %w", err)
 	}
 
@@ -88,8 +103,9 @@ func (s *SetCurrentVersionService) Set(c *gin.Context) error {
 type (
 	DeleteVersionParamCtx struct{}
 	DeleteVersionService  struct {
-		Uri     string `json:"uri" uri:"uri" binding:"required"`
-		Version string `json:"version" uri:"version" binding:"required"`
+		Uri     string  `json:"uri" uri:"uri" binding:"required"`
+		Version string  `json:"version" uri:"version" binding:"required"`
+		FileID  *string `json:"file_id" binding:"omitempty,min=1,max=100"`
 	}
 )
 
@@ -110,7 +126,11 @@ func (s *DeleteVersionService) Delete(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeParamErr, "unknown version id", err)
 	}
 
-	if err := m.DeleteVersion(c, uri, versionId); err != nil {
+	ctx, err := bindFileID(c, dep.HashIDEncoder(), uri, s.FileID)
+	if err != nil {
+		return err
+	}
+	if err := m.DeleteVersion(ctx, uri, versionId); err != nil {
 		return fmt.Errorf("failed to delete version: %w", err)
 	}
 

@@ -36,6 +36,7 @@ var (
 	ErrLockConflict         = serializer.NewError(serializer.CodeLockConflict, "Lock conflict", nil)
 	ErrLockExpired          = serializer.NewError(serializer.CodeLockConflict, "Lock expired", nil)
 	ErrModified             = serializer.NewError(serializer.CodeConflict, "Object conflict", nil)
+	ErrFileChanged          = serializer.NewError(serializer.CodeConflict, "File moved or replaced", nil)
 	ErrIllegalObjectName    = serializer.NewError(serializer.CodeIllegalObjectName, "Invalid object name", nil)
 	ErrFileSizeTooBig       = serializer.NewError(serializer.CodeFileTooLarge, "File is too large", nil)
 	ErrInsufficientCapacity = serializer.NewError(serializer.CodeInsufficientCapacity, "Insufficient capacity", nil)
