@@ -3,6 +3,7 @@ import HistoryToggleOffRounded from "@mui/icons-material/HistoryToggleOffRounded
 import StarOutlineRounded from "@mui/icons-material/StarOutlineRounded";
 import StarRounded from "@mui/icons-material/StarRounded";
 import { Box, ButtonBase, Checkbox, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileResponse } from "../../../api/explorer.ts";
 import type { WorkspaceView } from "../../../api/workspace.ts";
@@ -32,10 +33,13 @@ export default function WorkspaceRow({
   onChange,
 }: WorkspaceRowProps) {
   const { t } = useTranslation();
+  const rowId = useId();
   const parent = new CrUri(file.path).parent();
   const path = [t("navbar.myFiles"), ...parent.elements()].join(" / ");
   const recent = view === "recent";
-  const timestamp = recent ? file.opened_at : file.starred_at;
+  const reviews = view === "reviews";
+  const timestamp = reviews ? file.last_thread_at : recent ? file.opened_at : file.starred_at;
+  const open = t(reviews ? "workspace.openDiscussion" : "fileManager.open");
   const star = t(file.starred ? "workspace.removeStar" : "workspace.addStar");
   const remove = t("workspace.removeRecent");
   const locate = t("fileManager.openParentFolder");
@@ -70,14 +74,15 @@ export default function WorkspaceRow({
       <Checkbox
         size="small"
         sx={{ gridArea: "select" }}
-        inputProps={{ "aria-label": `${t("common:select")} ${file.name}` }}
+        inputProps={{ "aria-label": `${t("common:select")} ${file.name}`, "aria-describedby": `${rowId}-path` }}
         checked={selected}
         disabled={disabled || (limitReached && !selected)}
         onChange={onToggle}
       />
       <ButtonBase
         sx={{ gridArea: "name", minWidth: 0, borderRadius: 1, gap: 1, justifyContent: "flex-start", minHeight: 34 }}
-        aria-label={`${t("fileManager.open")} ${file.name}`}
+        aria-label={`${open} ${file.name}`}
+        aria-describedby={`${rowId}-path ${rowId}-time`}
         disabled={disabled}
         onClick={() => onOpen(false)}
       >
@@ -103,18 +108,28 @@ export default function WorkspaceRow({
           onClick={() => onOpen(true)}
         >
           <FolderOpenOutlined sx={{ fontSize: 18 }} />
-          <Typography noWrap variant="body2">
+          <Typography noWrap variant="body2" id={`${rowId}-path`}>
             {path}
           </Typography>
         </ButtonBase>
       </Tooltip>
-      <Box sx={{ gridArea: "time", color: "text.secondary", typography: "caption" }}>
-        <Box component="span" sx={{ display: "block", "@container (max-width: 700px)": { display: "inline" } }}>
-          {t(recent ? "workspace.lastOpened" : "workspace.starredAt")}
-          <Box component="span" sx={{ display: "none", "@container (max-width: 700px)": { display: "inline" } }}>
-            {" · "}
+      <Box
+        id={`${rowId}-time`}
+        sx={{ gridArea: "time", color: "text.secondary", typography: "caption", overflowWrap: "anywhere" }}
+      >
+        {reviews ? (
+          <Box component="span" sx={{ display: "block", color: "primary.main", fontWeight: 600 }}>
+            {t("workspace.openThreads", { num: file.open_threads })}
           </Box>
-        </Box>
+        ) : (
+          <Box component="span" sx={{ display: "block", "@container (max-width: 700px)": { display: "inline" } }}>
+            {t(recent ? "workspace.lastOpened" : "workspace.starredAt")}
+            <Box component="span" sx={{ display: "none", "@container (max-width: 700px)": { display: "inline" } }}>
+              {" · "}
+            </Box>
+          </Box>
+        )}
+        {reviews && `${t("workspace.lastActivity")} · `}
         {timestamp ? <TimeBadge datetime={timestamp} variant="inherit" /> : "—"}
       </Box>
       <Stack direction="row" sx={{ gridArea: "actions" }}>

@@ -10,6 +10,7 @@ import { clearSessionCache } from "../fileManagerSlice.ts";
 import {
   closeDesktopMountSetupDialog,
   closeMusicPlayer,
+  closeSidebar,
   setDarkMode,
   setDrawerWidth,
   setPolicyOptionCache,
@@ -44,6 +45,7 @@ export function setTargetSession(session: LoginResponse): AppThunk {
     dispatch(setDarkMode(SessionManager.get(UserSettings.PreferredDarkMode)));
     // TODO: clear fm cache
     dispatch(setPolicyOptionCache());
+    dispatch(closeSidebar());
     dispatch(clearSessionCache({ index: 0, value: undefined }));
     refreshTimeZone();
   };

@@ -5,6 +5,7 @@ import { Capacity } from "../api/user.ts";
 import { ListViewColumnSetting } from "../component/FileManager/Explorer/ListView/Column.tsx";
 import SessionManager, { UserSettings } from "../session";
 import { SearchParam } from "../util/uri.ts";
+import type { SidebarTab } from "./globalStateSlice.ts";
 
 export const ContextMenuTypes = {
   empty: "empty",
@@ -77,8 +78,10 @@ export interface SingleManager {
   listViewColumns: ListViewColumnSetting[];
 }
 
+export type WorkspaceAction = "locate" | "open" | SidebarTab;
+
 export interface WorkspaceTarget {
-  action: "enter" | "locate" | "open";
+  action: "enter" | WorkspaceAction;
   accountId: string;
   path: string;
   id: string;

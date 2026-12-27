@@ -87,6 +87,7 @@ export interface DesktopCallbackState {
 }
 
 export type FileControl = "permissions" | "activity" | "transfer";
+export type SidebarTab = "details" | "discussion";
 export interface GlobalStateSlice {
   fileControlDialog?: { files: FileResponse[]; type: FileControl };
   loading: {
@@ -239,6 +240,7 @@ export interface GlobalStateSlice {
   // Sidebar
   sidebarOpen?: boolean;
   sidebarTarget?: FileResponse | string;
+  sidebarTab?: SidebarTab;
 
   // Viewers
   imageViewer?: ImageViewerState;
@@ -774,12 +776,15 @@ export const globalStateSlice = createSlice({
         revision: (state.lastUpdatedShare?.revision ?? 0) + 1,
       };
     },
-    setSidebar: (state, action: PayloadAction<{ open: boolean; target?: FileResponse | string }>) => {
+    setSidebar: (state, action: PayloadAction<{ open: boolean; target?: FileResponse | string; tab?: SidebarTab }>) => {
       state.sidebarOpen = action.payload.open;
       state.sidebarTarget = action.payload.target;
+      state.sidebarTab = action.payload.tab;
     },
     closeSidebar: (state) => {
       state.sidebarOpen = false;
+      state.sidebarTarget = undefined;
+      state.sidebarTab = undefined;
     },
     setVersionControlDialog: (
       state,

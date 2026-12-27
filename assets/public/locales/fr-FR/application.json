@@ -137,7 +137,14 @@
     "emptySharedHint": "Vous pourrez ouvrir ici les partages auxquels vous ou votre groupe avez accès.",
     "savedShortcuts": "Raccourcis enregistrés",
     "emptyShortcuts": "Aucun raccourci enregistré",
-    "emptyShortcutsHint": "Ouvrez un partage, puis choisissez « $t(fileManager.saveShortcut) » dans le menu en haut à droite pour le retrouver ici."
+    "emptyShortcutsHint": "Ouvrez un partage, puis choisissez « $t(fileManager.saveShortcut) » dans le menu en haut à droite pour le retrouver ici.",
+    "reviews": "À traiter",
+    "reviewsHint": "Sélectionnez un nom pour consulter les discussions ouvertes et les notes privées sur vos fichiers et dossiers.",
+    "openDiscussion": "Voir la discussion de",
+    "openThreads": "Sujets ouverts · {{num}}",
+    "lastActivity": "Dernière activité",
+    "emptyReviews": "Aucune discussion ouverte",
+    "emptyReviewsHint": "Vos fichiers et dossiers apparaissent ici dès qu’une discussion est ouverte ou rouverte."
   },
   "discussion": {
     "viewer": "Lecteur",

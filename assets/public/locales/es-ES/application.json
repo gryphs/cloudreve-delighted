@@ -134,7 +134,14 @@
     "emptySharedHint": "Cuando alguien te dé acceso a ti o a tu grupo, podrás abrir el contenido aquí.",
     "savedShortcuts": "Accesos directos guardados",
     "emptyShortcuts": "No hay accesos directos guardados",
-    "emptyShortcutsHint": "Abre un enlace compartido y elige «$t(fileManager.saveShortcut)» en el menú superior derecho para verlo aquí."
+    "emptyShortcutsHint": "Abre un enlace compartido y elige «$t(fileManager.saveShortcut)» en el menú superior derecho para verlo aquí.",
+    "reviews": "Pendientes",
+    "reviewsHint": "Selecciona un nombre para revisar las conversaciones abiertas y las notas privadas de tus archivos y carpetas.",
+    "openDiscussion": "Abrir conversación de",
+    "openThreads": "Temas abiertos · {{num}}",
+    "lastActivity": "Última actividad",
+    "emptyReviews": "No hay conversaciones abiertas",
+    "emptyReviewsHint": "Tus archivos y carpetas aparecen aquí cuando se inicia o se reabre una conversación."
   },
   "discussion": {
     "viewer": "Lector",

@@ -137,7 +137,14 @@
     "emptySharedHint": "あなたや所属グループに共有へのアクセス権が付与されると、ここから開けます。",
     "savedShortcuts": "保存済みショートカット",
     "emptyShortcuts": "保存済みショートカットはありません",
-    "emptyShortcutsHint": "共有を開き、右上のメニューで「$t(fileManager.saveShortcut)」を選択すると、ここに表示されます。"
+    "emptyShortcutsHint": "共有を開き、右上のメニューで「$t(fileManager.saveShortcut)」を選択すると、ここに表示されます。",
+    "reviews": "要確認",
+    "reviewsHint": "名前を選ぶと、自分が所有するファイルやフォルダーの未解決の話題と個人メモを確認できます。",
+    "openDiscussion": "ディスカッションを開く",
+    "openThreads": "未解決の話題 {{num}} 件",
+    "lastActivity": "最近のアクティビティ",
+    "emptyReviews": "未解決の話題はありません",
+    "emptyReviewsHint": "ディスカッションが開始または再開されると、自分が所有するファイルやフォルダーがここに表示されます。"
   },
   "discussion": {
     "viewer": "閲覧者",

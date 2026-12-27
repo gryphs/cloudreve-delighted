@@ -134,7 +134,14 @@
     "emptySharedHint": "Quando alguém conceder acesso a você ou ao seu grupo, você poderá abrir o compartilhamento aqui.",
     "savedShortcuts": "Atalhos salvos",
     "emptyShortcuts": "Nenhum atalho salvo",
-    "emptyShortcutsHint": "Abra o compartilhamento e escolha “$t(fileManager.saveShortcut)” no menu superior direito para encontrá-lo aqui."
+    "emptyShortcutsHint": "Abra o compartilhamento e escolha “$t(fileManager.saveShortcut)” no menu superior direito para encontrá-lo aqui.",
+    "reviews": "Pendências",
+    "reviewsHint": "Selecione um nome para ver discussões em aberto e notas privadas nos seus arquivos e pastas.",
+    "openDiscussion": "Abrir discussão de",
+    "openThreads": "Tópicos em aberto · {{num}}",
+    "lastActivity": "Última atividade",
+    "emptyReviews": "Nenhuma discussão em aberto",
+    "emptyReviewsHint": "Seus arquivos e pastas aparecem aqui quando uma discussão é iniciada ou reaberta."
   },
   "discussion": {
     "viewer": "Leitor",

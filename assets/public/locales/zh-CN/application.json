@@ -130,7 +130,14 @@
     "emptySharedHint": "当有人在分享权限中指定你或你的用户组时，你可以从这里打开分享。",
     "savedShortcuts": "已保存的快捷方式",
     "emptyShortcuts": "还没有共享快捷方式",
-    "emptyShortcutsHint": "打开分享后，在右上角选择「$t(fileManager.saveShortcut)」，即可从这里访问。"
+    "emptyShortcutsHint": "打开分享后，在右上角选择「$t(fileManager.saveShortcut)」，即可从这里访问。",
+    "reviews": "待处理",
+    "reviewsHint": "汇总你拥有的文件和文件夹中的未解决话题，含个人记录。点击名称查看讨论。",
+    "openDiscussion": "查看讨论",
+    "openThreads": "{{num}} 个未解决话题",
+    "lastActivity": "最近活动",
+    "emptyReviews": "暂无待处理的讨论",
+    "emptyReviewsHint": "你拥有的文件和文件夹中出现新话题，或话题被重新打开后，将显示在这里。"
   },
   "discussion": {
     "viewer": "查看者",

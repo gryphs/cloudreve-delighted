@@ -1,10 +1,11 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { FileResponse, FileType, ListResponse, ViewerType } from "../../api/explorer.ts";
+import { FileResponse, FileType, ListResponse, NavigatorCapability, ViewerType } from "../../api/explorer.ts";
+import Boolset from "../../util/boolset";
 import fileManager from "../fileManagerSlice.ts";
-import globalState from "../globalStateSlice.ts";
+import globalState, { setSidebar } from "../globalStateSlice.ts";
 import type { AppDispatch } from "../store.ts";
-import { navigateFromWorkspace, navigateReconcile, navigateToPath, setTargetPath } from "./filemanager.ts";
+import { navigateFromWorkspace, navigateReconcile, navigateToPath, resetFm, setTargetPath } from "./filemanager.ts";
 import { openViewer, openViewers } from "./viewer.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -59,6 +60,7 @@ const folder: FileResponse = {
   size: 0,
 };
 const file = { ...folder, id: "current", path: folder.path + "/report.md", name: "report.md", type: FileType.file };
+const capability = new Boolset().set(NavigatorCapability.comment, true).toString();
 const listing: ListResponse = {
   files: [file],
   parent: folder,
@@ -114,11 +116,11 @@ describe("workspace navigation", () => {
 
   it("locates without opening, and only launches the viewer for the intended ID", async () => {
     const { dispatch, load, getState } = setup();
-    dispatch(navigateFromWorkspace(file, true));
+    dispatch(navigateFromWorkspace(file, "locate"));
     await load();
     expect(getState().fileManager[0].selected[file.path]?.id).toBe(file.id);
     expect(mocks.open).not.toHaveBeenCalled();
-    dispatch(navigateFromWorkspace(file, false));
+    dispatch(navigateFromWorkspace(file, "open"));
     await load();
     expect(mocks.open).toHaveBeenCalledExactlyOnceWith(0, file);
     expect(mocks.update).not.toHaveBeenCalled();
@@ -127,10 +129,10 @@ describe("workspace navigation", () => {
 
   it("does not open a same-name replacement or act for a different account", async () => {
     const { dispatch, load } = setup();
-    dispatch(navigateFromWorkspace({ ...file, id: "removed" }, false));
+    dispatch(navigateFromWorkspace({ ...file, id: "removed" }, "open"));
     await load();
     expect(mocks.notify).toHaveBeenCalledOnce();
-    dispatch(navigateFromWorkspace(file, false));
+    dispatch(navigateFromWorkspace(file, "open"));
     mocks.accountId = "bob";
     await load();
     expect(mocks.open).not.toHaveBeenCalled();
@@ -141,12 +143,78 @@ describe("workspace navigation", () => {
     mocks.list.mockReturnValueOnce(() =>
       Promise.resolve({ ...listing, files: [], pagination: { ...listing.pagination, next_token: "more" } }),
     );
-    dispatch(navigateFromWorkspace(file, true));
+    dispatch(navigateFromWorkspace(file, "locate"));
     await load();
     expect(mocks.resolve).toHaveBeenCalledExactlyOnceWith(file.id);
     expect(mocks.sidebar).toHaveBeenCalledExactlyOnceWith(0, file);
     expect(mocks.list).toHaveBeenCalledOnce();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("opens a folder's discussion at its parent, even after a rename, without entering it", async () => {
+    const { dispatch, load, getState } = setup();
+    const directory = { ...folder, id: "subfolder", path: "cloudreve://alice@my/Archive/Draft" };
+    const renamed = { ...directory, name: "Budget", path: folder.path + "/Budget", capability };
+    mocks.list.mockReturnValueOnce(() => Promise.resolve({ ...listing, files: [renamed] }));
+    dispatch(navigateFromWorkspace(directory, "discussion"));
+    await load();
+    expect(getState().fileManager[0].selected[renamed.path]).toEqual(renamed);
+    expect(mocks.sidebar).toHaveBeenCalledExactlyOnceWith(0, renamed, "discussion");
+    expect(mocks.open).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
+  it.each(["discussion", "details"] as const)(
+    "opens %s by ID beyond page one without changing history",
+    async (tab) => {
+      const { dispatch, load } = setup();
+      const current = { ...file, capability };
+      mocks.list.mockReturnValueOnce(() =>
+        Promise.resolve({ ...listing, files: [], pagination: { ...listing.pagination, total_items: 102 } }),
+      );
+      mocks.resolve.mockReturnValueOnce(() => Promise.resolve(current));
+      dispatch(navigateFromWorkspace(file, tab));
+      await load();
+      expect(mocks.resolve).toHaveBeenCalledExactlyOnceWith(file.id);
+      expect(mocks.sidebar).toHaveBeenCalledExactlyOnceWith(0, current, tab);
+      expect(mocks.open).not.toHaveBeenCalled();
+      expect(mocks.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not display a discussion after a lookup failure, loss of permission or an account change", async () => {
+    const { dispatch, load } = setup();
+    dispatch(navigateFromWorkspace(file, "discussion"));
+    await load();
+    expect(mocks.notify).toHaveBeenCalledOnce();
+    mocks.list.mockReturnValue(() =>
+      Promise.resolve({ ...listing, files: [], pagination: { ...listing.pagination, next_token: "more" } }),
+    );
+    mocks.resolve.mockReturnValueOnce(() => Promise.reject(new Error("network")));
+    dispatch(navigateFromWorkspace(file, "discussion"));
+    await load();
+    expect(mocks.notify).toHaveBeenCalledTimes(2);
+    let finish!: (file: FileResponse) => void;
+    mocks.resolve.mockReturnValueOnce(() => new Promise((resolve) => (finish = resolve)));
+    dispatch(navigateFromWorkspace(file, "discussion"));
+    await load();
+    mocks.accountId = "bob";
+    finish({ ...file, capability });
+    await Promise.resolve();
+    expect(mocks.notify).toHaveBeenCalledTimes(2);
+    expect(mocks.sidebar).not.toHaveBeenCalled();
+  });
+
+  it("resets the sidebar tab on an ordinary selection and forgets the target on exit", () => {
+    const { dispatch, getState } = setup();
+    dispatch(setSidebar({ open: true, target: file, tab: "discussion" }));
+    expect(getState().globalState.sidebarTab).toBe("discussion");
+    dispatch(setSidebar({ open: true, target: folder }));
+    expect(getState().globalState.sidebarTab).toBeUndefined();
+    dispatch(resetFm(0));
+    expect(getState().globalState.sidebarOpen).toBe(false);
+    expect(getState().globalState.sidebarTarget).toBeUndefined();
   });
 
   it("records a viewer launch, never merely opening the app chooser", async () => {

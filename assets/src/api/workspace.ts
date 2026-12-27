@@ -2,7 +2,7 @@ import type { FileResponse, PaginationResults } from "./explorer.ts";
 import { defaultOpts, send } from "./request.ts";
 import type { User } from "./user.ts";
 
-export type WorkspaceView = "recent" | "starred";
+export type WorkspaceView = "recent" | "starred" | "reviews";
 
 export interface WorkspacePage {
   files: FileResponse[];

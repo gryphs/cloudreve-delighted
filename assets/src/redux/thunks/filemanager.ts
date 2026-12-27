@@ -2,7 +2,14 @@ import dayjs from "dayjs";
 import i18next from "i18next";
 import { enqueueSnackbar } from "notistack";
 import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "../../api/api.ts";
-import { ExplorerView, FileResponse, FileType, ListResponse, Metadata } from "../../api/explorer.ts";
+import {
+  ExplorerView,
+  FileResponse,
+  FileType,
+  ListResponse,
+  Metadata,
+  NavigatorCapability,
+} from "../../api/explorer.ts";
 import { getWorkspaceItem } from "../../api/workspace.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
@@ -17,6 +24,7 @@ import { defaultPath } from "../../hooks/useNavigation.tsx";
 import { router } from "../../router";
 import SessionManager, { UserSettings } from "../../session";
 import { getFileLinkedUri, sleep } from "../../util";
+import Boolset from "../../util/boolset.ts";
 import CrUri, { Filesystem, SearchParam, UriQuery } from "../../util/uri.ts";
 import { isWorkspaceFile } from "../../util/workspace.ts";
 import {
@@ -45,11 +53,13 @@ import {
   setSortOption,
   setWorkspaceTarget,
   SingleManager,
+  WorkspaceAction,
   WorkspaceTarget,
 } from "../fileManagerSlice.ts";
 import {
   closeAdvanceSearch,
   closeImageViewer,
+  closeSidebar,
   resetDialogs,
   selectForUpload,
   setAdvanceSearch,
@@ -175,6 +185,12 @@ export function checkOpenViewerQuery(index: number): AppThunk {
   };
 }
 
+// Personal URLs can include the current account ID. The file manager strips
+// this prefix when it navigates, so compare parent paths in the same form.
+function workspaceParent(file: FileResponse) {
+  return new CrUri(file.path).setUsername("").parent().pure_uri().toString();
+}
+
 // This only runs after a successful, explicit navigation. Listing a folder for
 // the tree, a file picker, a search or a background refresh does not count.
 function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse): AppThunk {
@@ -206,18 +222,19 @@ function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse
       !file ||
       file.id !== target.id ||
       !isWorkspaceFile(file, target.accountId) ||
-      new CrUri(file.path).parent().pure_uri().toString() !== target.path
+      workspaceParent(file) !== target.path ||
+      (target.action === "discussion" && !new Boolset(file.capability).enabled(NavigatorCapability.comment))
     ) {
       enqueueSnackbar(i18next.t("application:workspace.unavailable"), { variant: "warning" });
       return;
     }
     if (target.action === "open") {
       dispatch(openFile(index, file));
-    } else if (inPage) {
-      dispatch(setSelected({ index, value: [file] }));
-    } else {
-      dispatch(openSidebar(index, file));
+      return;
     }
+    if (inPage) dispatch(setSelected({ index, value: [file] }));
+    if (target.action !== "locate") dispatch(openSidebar(index, file, target.action));
+    else if (!inPage) dispatch(openSidebar(index, file));
   };
 }
 
@@ -512,16 +529,16 @@ export function pinCurrentView(index: number): AppThunk {
   };
 }
 
-export function navigateFromWorkspace(file: FileResponse, locate: boolean): AppThunk {
+export function navigateFromWorkspace(file: FileResponse, action: WorkspaceAction): AppThunk {
   return (dispatch) => {
     const accountId = SessionManager.currentLoginOrNull()?.user.id;
     if (!accountId || !isWorkspaceFile(file, accountId)) return;
-    if (!locate && file.type === FileType.folder) {
+    if (action === "open" && file.type === FileType.folder) {
       dispatch(openFile(FileManagerIndex.main, file));
       return;
     }
-    const path = new CrUri(file.path).parent().pure_uri().toString();
-    dispatch(setWorkspaceTarget({ action: locate ? "locate" : "open", id: file.id, accountId, path }));
+    const path = workspaceParent(file);
+    dispatch(setWorkspaceTarget({ action, id: file.id, accountId, path }));
     dispatch(navigateToPath(FileManagerIndex.main, path));
   };
 }
@@ -625,6 +642,7 @@ export function uploadFromClipboard(index: number): AppThunk {
 export function resetFm(index: number): AppThunk {
   return async (dispatch, _getState) => {
     dispatch(resetFileManager(index));
+    if (index === FileManagerIndex.main) dispatch(closeSidebar());
     dispatch(resetDialogs());
   };
 }

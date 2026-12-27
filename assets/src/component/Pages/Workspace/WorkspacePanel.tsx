@@ -1,4 +1,5 @@
 import ClearRounded from "@mui/icons-material/ClearRounded";
+import ForumOutlined from "@mui/icons-material/ForumOutlined";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import PeopleOutlineRounded from "@mui/icons-material/PeopleOutlineRounded";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
@@ -38,6 +39,7 @@ const emptyViews = {
   recent: { icon: HistoryRounded, title: "emptyRecent", hint: "emptyRecentHint" },
   starred: { icon: StarOutlineRounded, title: "emptyStarred", hint: "emptyStarredHint" },
   shared: { icon: PeopleOutlineRounded, title: "emptyShared", hint: "emptySharedHint" },
+  reviews: { icon: ForumOutlined, title: "emptyReviews", hint: "emptyReviewsHint" },
 };
 
 export default function WorkspacePanel({

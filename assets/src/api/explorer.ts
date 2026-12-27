@@ -33,6 +33,8 @@ export interface FileResponse {
   starred?: boolean;
   starred_at?: string;
   opened_at?: string;
+  open_threads?: number;
+  last_thread_at?: string;
   capability?: string;
   owned?: boolean;
   folder_summary?: FolderSummary;

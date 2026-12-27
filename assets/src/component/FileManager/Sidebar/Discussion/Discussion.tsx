@@ -88,7 +88,7 @@ function CommentRow({ target, state, comment }: ConversationProps & { comment: F
         </Typography>
         <TimeBadge datetime={comment.created_at} variant="caption" color="text.secondary" />
       </Stack>
-      {!comment.parent_id && <ScopeLabel target={target} source={comment} />}
+      {!target.shareId && !comment.parent_id && <ScopeLabel target={target} source={comment} />}
       <CommentText comment={comment} />
       <Stack
         direction="row"

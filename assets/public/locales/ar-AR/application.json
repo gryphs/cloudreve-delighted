@@ -134,7 +134,14 @@
     "emptySharedHint": "عندما يمنحك أحد الأشخاص أنت أو مجموعتك إذنًا بالوصول إلى مشاركة، يمكنك فتحها هنا.",
     "savedShortcuts": "الاختصارات المحفوظة",
     "emptyShortcuts": "لا توجد اختصارات محفوظة",
-    "emptyShortcutsHint": "افتح إحدى المشاركات واختر «$t(fileManager.saveShortcut)» من القائمة في أعلى اليمين للعثور عليها هنا."
+    "emptyShortcutsHint": "افتح إحدى المشاركات واختر «$t(fileManager.saveShortcut)» من القائمة في أعلى اليمين للعثور عليها هنا.",
+    "reviews": "للمراجعة",
+    "reviewsHint": "اختر اسمًا لمراجعة المناقشات المفتوحة والملاحظات الخاصة في ملفاتك ومجلداتك.",
+    "openDiscussion": "فتح مناقشة",
+    "openThreads": "المواضيع المفتوحة · {{num}}",
+    "lastActivity": "آخر نشاط",
+    "emptyReviews": "لا توجد مناقشات مفتوحة",
+    "emptyReviewsHint": "تظهر ملفاتك ومجلداتك هنا عند بدء مناقشة أو إعادة فتحها."
   },
   "discussion": {
     "viewer": "مشاهد",

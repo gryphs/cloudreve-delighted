@@ -1,3 +1,4 @@
+import ForumOutlined from "@mui/icons-material/ForumOutlined";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
 import HistoryToggleOffRounded from "@mui/icons-material/HistoryToggleOffRounded";
 import LockOutlined from "@mui/icons-material/LockOutlined";
@@ -24,6 +25,7 @@ const views = [
   { value: "recent", icon: <HistoryRounded fontSize="small" /> },
   { value: "starred", icon: <StarOutlineRounded fontSize="small" /> },
   { value: "shared", icon: <PeopleOutlineRounded fontSize="small" /> },
+  { value: "reviews", icon: <ForumOutlined fontSize="small" /> },
 ] as const;
 
 export function Workspace() {
@@ -63,9 +65,9 @@ export function Workspace() {
           sx={{
             borderBottom: 1,
             borderColor: "divider",
-            "& .MuiTab-root": { minHeight: 48, px: 2 },
-            "@container (max-width: 430px)": {
-              "& .MuiTab-root": { minWidth: 0, px: 1.25 },
+            "& .MuiTab-root": { minHeight: 48, px: 2, textTransform: "none" },
+            "@container (max-width: 540px)": {
+              "& .MuiTab-root": { minWidth: 0, px: 0.875 },
               "& .MuiTab-icon": { display: "none" },
             },
           }}
@@ -174,8 +176,8 @@ function WorkspaceFiles({ accountId, view }: { accountId: string; view: Workspac
               </>
             ) : (
               <Stack direction="row" alignItems="center" gap={0.75} color="text.secondary" flex={1}>
-                <LockOutlined sx={{ fontSize: 16 }} />
-                <Typography variant="body2">{t(recent ? "workspace.recentHint" : "workspace.starredHint")}</Typography>
+                {view === "reviews" ? <ForumOutlined sx={{ fontSize: 16 }} /> : <LockOutlined sx={{ fontSize: 16 }} />}
+                <Typography variant="body2">{t(`workspace.${view}Hint`)}</Typography>
               </Stack>
             )}
           </Stack>

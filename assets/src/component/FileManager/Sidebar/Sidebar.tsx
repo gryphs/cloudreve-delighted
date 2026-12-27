@@ -8,7 +8,7 @@ export interface SideBarProps {
 }
 
 const Sidebar = ({ inPhotoViewer }: SideBarProps) => {
-  const { sidebarOpen, target, setTarget, unavailable } = useSidebarTarget();
+  const { sidebarOpen, ...content } = useSidebarTarget();
 
   return (
     <Box
@@ -39,12 +39,7 @@ const Sidebar = ({ inPhotoViewer }: SideBarProps) => {
           }}
           withBorder={!inPhotoViewer}
         >
-          <SidebarContent
-            inPhotoViewer={inPhotoViewer}
-            target={target}
-            setTarget={setTarget}
-            unavailable={unavailable}
-          />
+          <SidebarContent inPhotoViewer={inPhotoViewer} {...content} />
         </RadiusFrame>
       </Collapse>
     </Box>
