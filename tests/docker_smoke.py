@@ -1,6 +1,7 @@
 """Integration tests for a locally built image, with fresh, test-only volumes."""
 
 import argparse
+import json
 import os
 import secrets
 import subprocess
@@ -9,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
+from drive import WORKSPACE, workspace
 from smoke import Client, verify, verify_restart
 
 
@@ -16,6 +18,15 @@ def docker(*args, output=False, check=True):
     return subprocess.run(
         ["docker", *args], check=check, text=True, capture_output=output, timeout=300
     ).stdout
+
+
+def binary_mount(path):
+    binary = Path(path).resolve(strict=True)
+    if not binary.is_file() or not os.access(binary, os.X_OK):
+        raise argparse.ArgumentTypeError("Expected an executable file")
+    if any(c in str(binary) for c in ":$\r\n"):
+        raise argparse.ArgumentTypeError("Unsupported character in binary path")
+    return str(binary) + ":/cloudreve/cloudreve:ro"
 
 
 def wait(base, container, *, legacy=False):
@@ -37,25 +48,27 @@ def wait(base, container, *, legacy=False):
         assert problem not in logs.stdout + logs.stderr, problem
 
 
-def sqlite(image, previous=None, *, upstream=False):
+def sqlite(image, previous=None, *, upstream=False, mount=None):
     name = "delighted-" + secrets.token_hex(6)
     volume = name + "-data"
     docker("volume", "create", volume)
 
-    def start(tag):
+    def start(tag, *, legacy=False):
+        overlay = ["-v", mount] if mount and not legacy else []
         docker("run", "-d", "--name", name, "-p", "127.0.0.1::5212",
-               "-v", volume + ":/cloudreve/data", tag)
+               "-v", volume + ":/cloudreve/data", *overlay, tag)
         host = docker("port", name, "5212/tcp", output=True).strip()
         base = "http://" + host + "/api/v4"
-        wait(base, name, legacy=tag == previous)
+        wait(base, name, legacy=legacy)
         return base
 
     try:
         if previous:
             print("Testing upgrade from", previous)
-            source = start(previous)
+            source = start(previous, legacy=True)
             admin = Client(source).login("upgrade")
             admin.upload("cloudreve://my/before.txt")
+            original = admin.info("cloudreve://my/before.txt")
             member = Client(source).login("subscriber")
             link = admin.share("cloudreve://my/before.txt", price=0 if upstream else 3)
             if not upstream:
@@ -73,6 +86,11 @@ def sqlite(image, previous=None, *, upstream=False):
             member.relogin()
             assert admin.download("cloudreve://my/before.txt") == b"hello"
             assert member.download(paid_file) == b"hello"
+            assert not workspace(admin) and not workspace(member)
+            admin.call(WORKSPACE, {"ids": [original["id"]], "starred": True}, "PATCH")
+            [star] = workspace(admin)
+            assert star["id"] == original["id"] and star["primary_entity"] == original["primary_entity"]
+            assert not workspace(member)
             if upstream:
                 assert admin.call("/site/config/basic")["abuse_captcha"]
                 assert admin.call("/session/logins")
@@ -102,15 +120,16 @@ def sqlite(image, previous=None, *, upstream=False):
         docker("volume", "rm", volume, check=False)
 
 
-def postgres(image):
+def postgres(image, *, mount=None):
     print("Testing the Compose deployment with PostgreSQL and Redis.")
     os.environ["CLOUDREVE_IMAGE"] = image
     project = "delighted-" + secrets.token_hex(6)
     directory = TemporaryDirectory()
     override = Path(directory.name) / "test.yml"
+    overlay = "\n    volumes: [" + json.dumps(mount) + "]" if mount else ""
     override.write_text(f"""services:
   cloudreve:
-    container_name: {project}-app
+    container_name: {project}-app{overlay}
     ports: !override
       - "127.0.0.1::5212"
   postgresql:
@@ -140,7 +159,7 @@ def postgres(image):
         directory.cleanup()
 
 
-def mariadb(image, database):
+def mariadb(image, database, *, mount=None):
     print("Testing a new MariaDB deployment.")
     name = "delighted-" + secrets.token_hex(6)
     db = name + "-db"
@@ -158,7 +177,8 @@ def mariadb(image, database):
             time.sleep(1)
         else:
             raise AssertionError("MariaDB was not ready in time")
-        docker("run", "-d", "--name", name, "--network", name, "-p", "127.0.0.1::5212",
+        overlay = ["-v", mount] if mount else []
+        docker("run", "-d", "--name", name, "--network", name, "-p", "127.0.0.1::5212", *overlay,
                "-e", "CR_CONF_Database.Type=mariadb", "-e", "CR_CONF_Database.Host=" + db,
                "-e", "CR_CONF_Database.Port=3306", "-e", "CR_CONF_Database.User=cloudreve",
                "-e", "CR_CONF_Database.Password=" + password, "-e", "CR_CONF_Database.Name=cloudreve", image)
@@ -186,12 +206,13 @@ if __name__ == "__main__":
     parser.add_argument("previous", nargs="?", help="Previous Delighted image for an in-place upgrade")
     parser.add_argument("--upstream", help="Cloudreve image for an in-place upgrade")
     parser.add_argument("--mariadb", help="MariaDB image for additional database coverage")
+    parser.add_argument("--binary", type=binary_mount, help="Mount a local binary read-only in the target image only")
     args = parser.parse_args()
-    sqlite(args.image)
-    postgres(args.image)
+    sqlite(args.image, mount=args.binary)
+    postgres(args.image, mount=args.binary)
     if args.mariadb:
-        mariadb(args.image, args.mariadb)
+        mariadb(args.image, args.mariadb, mount=args.binary)
     if args.previous:
-        sqlite(args.image, args.previous)
+        sqlite(args.image, args.previous, mount=args.binary)
     if args.upstream:
-        sqlite(args.image, args.upstream, upstream=True)
+        sqlite(args.image, args.upstream, upstream=True, mount=args.binary)

@@ -48,6 +48,12 @@ npm run test:oidc
 
 `tests/smoke.py` 和 `tests/docker_smoke.py` 使用随机密码和一次性数据目录。后者默认检查单容器 SQLite 和 Compose 的 PostgreSQL、Redis 部署，可通过 `--mariadb`、`--upstream` 和第二个镜像参数指定其他数据库或升级来源。测试仅应在本地 Docker 主机执行。身份服务和支付回调测试使用本地测试数据，无需生产密钥。
 
+本地迭代时可用 `--binary` 只读挂载新编译的静态程序，复用同架构的本地 Delighted 镜像。挂载只影响升级后的程序和新部署，旧版本仍使用原镜像内的程序。检查最终发布镜像时应省略此选项。
+
+```sh
+python3 tests/docker_smoke.py cloudreve-delighted:test --binary ./cloudreve
+```
+
 ## 本地构建
 
 需要 Go 1.26.5、Node.js 24、Yarn 1.22 和 zip。构建时从项目根目录执行以下命令。

@@ -18,6 +18,8 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
+from drive import verify_workspace, verify_workspace_restart
+
 
 class Client:
     def __init__(self, base):
@@ -557,6 +559,7 @@ def verify(base):
     assert member.info(home + "routed.txt")["extended_info"]["storage_policy"]["name"] == "local2"
     admin.call("/admin/group/1", {"group": group}, "PUT")
     print("Policy inheritance, load balancing and quota-neutral relocation with history and copies passed.")
+    verify_workspace(admin, member, guest)
     return admin, member, path
 
 
@@ -567,6 +570,7 @@ def verify_restart(admin, member, path):
     assert len(member.files(path)["files"]) == 1
     assert admin.download("cloudreve://my/Shared/visible/routed.txt") == b"hello"
     assert len(admin.call("/admin/abuse")) == 2
+    verify_workspace_restart(admin, member)
     print("Restart preserved users, permissions, purchases and uploaded files.")
 
 
