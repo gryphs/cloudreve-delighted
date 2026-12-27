@@ -17,9 +17,11 @@ import (
 )
 
 const (
-	WorkspaceRecent  = "recent"
-	WorkspaceStarred = "starred"
-	WorkspaceLimit   = 100
+	WorkspaceRecent    = "recent"
+	WorkspaceStarred   = "starred"
+	WorkspaceReviews   = "reviews"
+	WorkspaceLimit     = 100
+	workspaceScanLimit = 5 * WorkspaceLimit
 )
 
 var (
@@ -39,8 +41,10 @@ func NewWorkspace(db *ent.Client, uid int, hasher hashid.Encoder) *Workspace {
 
 type WorkspaceItem struct {
 	OwnedFile
-	StarredAt int64
-	OpenedAt  int64
+	StarredAt    int64
+	OpenedAt     int64
+	OpenThreads  int
+	LastThreadAt int64
 }
 
 func (w *Workspace) Get(ctx context.Context, id int) (*WorkspaceItem, error) {
@@ -73,7 +77,7 @@ func beforeWorkspaceItem(view string, at int64, id int) predicate.WorkspaceEntry
 // List uses the file ID as a deterministic tie breaker, including when a
 // single operation marks a whole batch with the same timestamp.
 func (w *Workspace) List(ctx context.Context, view, name, cursor string, size int) ([]WorkspaceItem, *PaginationResults, error) {
-	if w.uid <= 0 || size < 1 || size > WorkspaceLimit || view != WorkspaceRecent && view != WorkspaceStarred {
+	if w.uid <= 0 || size < 1 || size > WorkspaceLimit || view != WorkspaceRecent && view != WorkspaceStarred && view != WorkspaceReviews {
 		return nil, nil, ErrWorkspaceRequest
 	}
 	key := view + "/" + hashid.EncodeUserID(w.hasher, w.uid)
@@ -85,6 +89,9 @@ func (w *Workspace) List(ctx context.Context, view, name, cursor string, size in
 			return nil, nil, ErrWorkspaceRequest
 		}
 		afterID, afterTime = token.ID, token.Time.UnixMicro()
+	}
+	if view == WorkspaceReviews {
+		return w.reviews(ctx, name, key, afterID, afterTime, size)
 	}
 	pagination := &PaginationResults{PageSize: size, IsCursor: true}
 	items := make([]WorkspaceItem, 0, size)
@@ -100,9 +107,8 @@ func (w *Workspace) List(ctx context.Context, view, name, cursor string, size in
 
 	// Limit work even if many stars belong to a folder now in the trash.
 	// A continuation can then advance over an entirely hidden batch.
-	const scanLimit = 5 * WorkspaceLimit
-	for scanned := 0; scanned < scanLimit; {
-		batch := min(max(size+1-len(items), 16), scanLimit-scanned)
+	for scanned := 0; scanned < workspaceScanLimit; {
+		batch := min(max(size+1-len(items), 16), workspaceScanLimit-scanned)
 		q := query.Clone()
 		if afterID > 0 {
 			q.Where(beforeWorkspaceItem(view, afterTime, afterID))
@@ -139,9 +145,8 @@ func (w *Workspace) List(ctx context.Context, view, name, cursor string, size in
 		if !more {
 			return items, pagination, nil
 		}
-		if len(items) == size || scanned == scanLimit {
-			at := time.UnixMicro(afterTime).UTC()
-			pagination.NextPageToken, err = (&PageToken{String: key, ID: afterID, Time: &at}).Encode(w.hasher, hashid.EncodeFileID)
+		if len(items) == size || scanned == workspaceScanLimit {
+			pagination.NextPageToken, err = w.cursor(key, afterID, afterTime)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -149,6 +154,11 @@ func (w *Workspace) List(ctx context.Context, view, name, cursor string, size in
 		}
 	}
 	return items, pagination, nil
+}
+
+func (w *Workspace) cursor(key string, id int, micros int64) (string, error) {
+	at := time.UnixMicro(micros).UTC()
+	return (&PageToken{String: key, ID: id, Time: &at}).Encode(w.hasher, hashid.EncodeFileID)
 }
 
 func (w *Workspace) Update(ctx context.Context, ids []int, view string, enabled bool) error {
