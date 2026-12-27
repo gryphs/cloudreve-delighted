@@ -1,9 +1,9 @@
 import { Alert, Checkbox, Collapse, DialogContent, FormGroup, Stack, Tooltip } from "@mui/material";
 import dayjs from "dayjs";
 import duration from "dayjs/plugin/duration";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Metadata } from "../../../api/explorer.ts";
+import { FileResponse, Metadata } from "../../../api/explorer.ts";
 import { GroupPermission } from "../../../api/user.ts";
 import { setFileDeleteModal } from "../../../redux/fileManagerSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
@@ -20,58 +20,50 @@ export interface DeleteOption {
   unlink?: boolean;
   skip_soft_delete?: boolean;
 }
-const DeleteConfirmation = () => {
+export default function DeleteConfirmation() {
+  const open = useAppSelector((state) => state.fileManager[0].deleteFileModalOpen);
+  const targets = useAppSelector((state) => state.fileManager[0].deleteFileModalSelected);
+  const promiseId = useAppSelector((state) => state.fileManager[0].deleteFileModalPromiseId);
+  if (!open || !promiseId || !targets?.length) return null;
+  // Remount the advanced options and their accordion for every confirmation.
+  return <DeletePrompt key={promiseId} targets={targets} promiseId={promiseId} />;
+}
+
+function DeletePrompt({ targets, promiseId }: { targets: FileResponse[]; promiseId: string }) {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
   const [unlink, setUnlink] = useState(false);
   const [skipSoftDelete, setSkipSoftDelete] = useState(false);
 
-  const open = useAppSelector((state) => state.fileManager[0].deleteFileModalOpen);
-  const targets = useAppSelector((state) => state.fileManager[0].deleteFileModalSelected);
-  const promiseId = useAppSelector((state) => state.fileManager[0].deleteFileModalPromiseId);
   const loading = useAppSelector((state) => state.fileManager[0].deleteFileModalLoading);
-
-  const hasTrashFiles = useMemo(() => {
-    if (targets) {
-      return targets.some((target) => target.metadata && target.metadata[Metadata.restore_uri]);
-    }
-
-    return false;
-  }, [targets]);
-
-  const onClose = useCallback(() => {
+  const hasTrashFiles = targets.some((target) => !!target.metadata?.[Metadata.restore_uri]);
+  const permanent = hasTrashFiles || skipSoftDelete;
+  const onClose = () => {
+    if (loading) return;
     dispatch(
       setFileDeleteModal({
         index: 0,
-        value: [false, targets, undefined, false],
+        value: [false, undefined, undefined, false],
       }),
     );
-    if (promiseId) {
-      deleteDialogPromisePool[promiseId]?.reject("cancel");
-    }
-  }, [dispatch, targets, promiseId]);
-
-  const singleFileToTrash = targets && targets.length == 1 && !hasTrashFiles && !skipSoftDelete;
-  const multipleFilesToTrash = targets && targets.length > 1 && !hasTrashFiles && !skipSoftDelete;
-  const singleFilePermanently = targets && targets.length == 1 && (hasTrashFiles || skipSoftDelete);
-  const multipleFilesPermanently = targets && targets.length > 1 && (hasTrashFiles || skipSoftDelete);
-
-  const onAccept = useCallback(() => {
-    if (promiseId) {
-      deleteDialogPromisePool[promiseId]?.resolve({
-        unlink,
-        skip_soft_delete: singleFilePermanently || multipleFilesPermanently ? true : skipSoftDelete,
-      });
-    }
-  }, [promiseId, unlink, skipSoftDelete, singleFilePermanently, multipleFilesPermanently]);
+    deleteDialogPromisePool[promiseId]?.reject("cancel");
+  };
+  const onAccept = () => {
+    if (loading) return;
+    deleteDialogPromisePool[promiseId]?.resolve({
+      unlink:
+        permanent && unlink && SessionManager.currentUserGroupPermission().enabled(GroupPermission.advance_delete),
+      skip_soft_delete: permanent,
+    });
+  };
 
   const permission = SessionManager.currentUserGroupPermission();
   const showSkipSoftDeleteOption = !hasTrashFiles;
-  const showUnlinkOption = (skipSoftDelete || hasTrashFiles) && permission.enabled(GroupPermission.advance_delete);
+  const showUnlinkOption = permanent && permission.enabled(GroupPermission.advance_delete);
   const showAdvanceOptions = showUnlinkOption || showSkipSoftDeleteOption;
 
-  const group = useMemo(() => SessionManager.currentUserGroup(), [open]);
+  const group = SessionManager.currentUserGroup();
 
   return (
     <DraggableDialog
@@ -81,7 +73,7 @@ const DeleteConfirmation = () => {
       showCancel
       onAccept={onAccept}
       dialogProps={{
-        open: open ?? false,
+        open: true,
         onClose: onClose,
         fullWidth: true,
         maxWidth: "xs",
@@ -90,9 +82,9 @@ const DeleteConfirmation = () => {
       <DialogContent>
         <Stack spacing={2}>
           <StyledDialogContentText>
-            {(singleFileToTrash || singleFilePermanently) && (
+            {targets.length === 1 && (
               <Trans
-                i18nKey={singleFileToTrash ? "modals.deleteOneDescription" : "modals.deleteOneDescriptionHard"}
+                i18nKey={permanent ? "modals.deleteOneDescriptionHard" : "modals.deleteOneDescription"}
                 ns={"application"}
                 values={{
                   name: targets[0].name,
@@ -100,16 +92,16 @@ const DeleteConfirmation = () => {
                 components={[<strong key={0} />]}
               />
             )}
-            {(multipleFilesToTrash || multipleFilesPermanently) &&
+            {targets.length > 1 &&
               t(
-                multipleFilesToTrash
-                  ? "application:modals.deleteMultipleDescription"
-                  : "application:modals.deleteMultipleDescriptionHard",
+                permanent
+                  ? "application:modals.deleteMultipleDescriptionHard"
+                  : "application:modals.deleteMultipleDescription",
                 {
                   num: targets.length,
                 },
               )}
-            <Collapse in={singleFileToTrash || multipleFilesToTrash}>
+            <Collapse in={!permanent}>
               <Alert sx={{ mt: 1 }} severity="info">
                 <Trans
                   i18nKey="application:modals.trashRetention"
@@ -121,15 +113,19 @@ const DeleteConfirmation = () => {
             </Collapse>
           </StyledDialogContentText>
           {showAdvanceOptions && (
-            <DialogAccordion defaultExpanded={unlink || skipSoftDelete} title={t("application:modals.advanceOptions")}>
+            <DialogAccordion title={t("application:modals.advanceOptions")}>
               <FormGroup>
-                <Collapse in={showSkipSoftDeleteOption}>
+                <Collapse in={showSkipSoftDeleteOption} unmountOnExit>
                   <Tooltip title={t("application:modals.skipSoftDeleteDes")}>
                     <SmallFormControlLabel
                       control={
                         <Checkbox
                           size="small"
-                          onChange={(e) => setSkipSoftDelete(e.target.checked)}
+                          disabled={loading || !showSkipSoftDeleteOption}
+                          onChange={(e) => {
+                            setSkipSoftDelete(e.target.checked);
+                            if (!e.target.checked) setUnlink(false);
+                          }}
                           checked={skipSoftDelete}
                         />
                       }
@@ -137,10 +133,17 @@ const DeleteConfirmation = () => {
                     />
                   </Tooltip>
                 </Collapse>
-                <Collapse in={showUnlinkOption}>
+                <Collapse in={showUnlinkOption} unmountOnExit>
                   <Tooltip title={t("application:modals.unlinkOnlyDes")}>
                     <SmallFormControlLabel
-                      control={<Checkbox size="small" onChange={(e) => setUnlink(e.target.checked)} checked={unlink} />}
+                      control={
+                        <Checkbox
+                          size="small"
+                          disabled={loading || !showUnlinkOption}
+                          onChange={(e) => setUnlink(e.target.checked)}
+                          checked={showUnlinkOption && unlink}
+                        />
+                      }
                       label={t("application:modals.unlinkOnly")}
                     />
                   </Tooltip>
@@ -152,5 +155,4 @@ const DeleteConfirmation = () => {
       </DialogContent>
     </DraggableDialog>
   );
-};
-export default DeleteConfirmation;
+}
