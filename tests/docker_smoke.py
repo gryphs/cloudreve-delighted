@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
-from drive import WORKSPACE, workspace
+from drive import WORKSPACE, received, workspace
 from smoke import Client, verify, verify_restart
 
 
@@ -72,6 +72,10 @@ def sqlite(image, previous=None, *, upstream=False, mount=None):
             member = Client(source).login("subscriber")
             link = admin.share("cloudreve://my/before.txt", price=0 if upstream else 3)
             if not upstream:
+                # Both rules predate the materialized index. General links do not count.
+                explicit = admin.share("cloudreve://my/before.txt", access={member.id: 1})
+                group = "group:" + member.call("/user/me")["group"]["id"]
+                assigned = admin.share("cloudreve://my/before.txt", access={group: 5})
                 profile = admin.call("/admin/user/2")
                 profile["credits"] = 10
                 admin.call("/admin/user/2", {"user": profile}, "PUT")
@@ -92,11 +96,15 @@ def sqlite(image, previous=None, *, upstream=False, mount=None):
             assert star["id"] == original["id"] and star["primary_entity"] == original["primary_entity"]
             assert not workspace(member)
             if upstream:
+                assert not received(member)
                 assert admin.call("/site/config/basic")["abuse_captcha"]
                 assert admin.call("/session/logins")
                 assert not admin.call("/admin/user/1").get("credits")
                 print("Upstream upgrade preserved users, file contents and share access.")
                 return
+            assert set(received(member)) == {explicit, assigned}
+            admin.call("/share/" + explicit, {"uri": "cloudreve://my/before.txt", "access": {member.id: 0}})
+            assert set(received(member)) == {assigned}
             member.call("/share/" + link + "/purchase", {"price": 3})
             assert admin.call("/admin/user/1")["credits"] == 3
             assert admin.call("/admin/user/2")["credits"] == 7

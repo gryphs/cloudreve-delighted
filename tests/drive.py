@@ -106,3 +106,77 @@ def verify_workspace_restart(owner, reader):
     assert item["starred"] and owner.download(item["path"]) == b"review"
     assert not workspace(owner, "recent") and not workspace(reader)
     print("Restart preserved the star and the cleared history.")
+
+
+RECEIVED = "/share/received"
+
+
+def received(client, **params):
+    rows = list(pages(client, RECEIVED, "shares", **params))
+    assert len({row["id"] for row in rows}) == len(rows)
+    return {row["id"]: row for row in rows}
+
+
+def verify_inbox(owner, reader, guest):
+    root = HOME + "Deliveries"
+    src = root + "/Review"
+    folder = owner.create(root)
+    owner.create(src)
+    doc = src + "/Budget.txt"
+    owner.upload(doc, b"review")
+    group = "group:" + reader.call("/user/me")["group"]["id"]
+    explicit = {reader.id: 1}
+    link = owner.share(src, access=explicit, note="Internal note")
+    group_link = owner.share(doc, access={group: 5}, downloads=1)
+    both = owner.share(src, access={group: 15, reader.id: 1})
+    deny = owner.share(src, access={group: 1, reader.id: 0, "everyone": 1})
+    public = owner.share(src, access={"guest": 1, "everyone": 1})
+    locked = owner.share(doc, access=explicit, is_private=True, password="PASS42", note="Internal note")
+    paid = owner.share(src, access=explicit, price=59)
+    sample = {link, group_link, both, deny, public, locked, paid}
+    guest.call(RECEIVED, deny=True)
+    assert not sample.intersection(received(owner))
+    before = owner.call("/share/info/" + link)["visited"]
+    items = received(reader)
+    assert sample.intersection(items) == {link, group_link, both, locked, paid}
+    assert items[link]["owner"]["id"] == owner.id
+    assert items[link]["via"] == "user" and items[group_link]["via"] == "group"
+    assert items[both]["via"] == "user" and items[both]["access_mask"] == 1
+    assert items[locked]["password_protected"] and not items[locked].get("name")
+    assert items[paid]["price"] == 59
+    for query in ("", "?password=wrong"):
+        preview = reader.call("/share/info/" + locked + query)
+        assert not preview["unlocked"] and not preview.get("name") and not preview.get("source_type")
+    unlocked = reader.call("/share/info/" + locked + "?password=PASS42")
+    assert unlocked["unlocked"] and unlocked["name"] == "Budget.txt"
+    for row in items.values():
+        assert not {"password", "source_uri", "url", "access", "note", "balance"}.intersection(row)
+        assert not {"email", "group", "credits"}.intersection(row["owner"])
+    # The hidden file name must not be discoverable by filtering.
+    assert sample.intersection(received(reader, q="Budget")) == {group_link}
+    assert owner.call("/share/info/" + link)["visited"] == before
+    for blocked in (deny, locked, paid):
+        reader.files("cloudreve://" + blocked + "@share/", deny=True)
+
+    def set_child(rules):
+        owner.call("/file/controls", {"uri": src, "access": rules}, "PATCH")
+
+    # The single-file share is also subject to its immediate parent.
+    set_child({reader.id: 0})
+    assert not sample.intersection(received(reader))
+    set_child({})
+    assert reader.download("cloudreve://" + group_link + "@share/Budget.txt") == b"review"
+    assert group_link not in received(reader)
+    owner.call("/share/" + link, {"uri": src, "access": {"everyone": 1}})
+    assert link not in received(reader)
+    owner.call("/share/" + link, {"uri": src, "access": explicit})
+    assert link in received(reader)
+    owner.call("/share/" + link, method="DELETE")
+    assert link not in received(reader)
+    reader.call("/share/info/" + link, deny=True)
+    owner.call("/file", {"uris": [root]}, "DELETE")
+    assert not sample.intersection(received(reader))
+    trashed = next(f for f in owner.files("cloudreve://trash")["files"] if f["id"] == folder["id"])
+    owner.call("/file/restore", {"uris": [trashed["path"]]})
+    assert sample.intersection(received(reader)) == {both, locked, paid}
+    print("Received shares respect targeted rules, source visibility, passwords, prices and revocation.")
