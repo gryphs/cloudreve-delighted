@@ -1,10 +1,31 @@
 import type { FileResponse, PaginationResults } from "./explorer.ts";
 import { defaultOpts, send } from "./request.ts";
+import type { User } from "./user.ts";
 
 export type WorkspaceView = "recent" | "starred";
 
 export interface WorkspacePage {
   files: FileResponse[];
+  pagination: PaginationResults;
+}
+
+// Received shares are separate from both owned links and saved shortcuts.
+// In particular there is no password, owner note, source path or purchase data.
+export interface ReceivedShare {
+  id: string;
+  name?: string;
+  source_type?: number;
+  owner: Pick<User, "id" | "nickname" | "avatar">;
+  created_at: string;
+  access_mask: number;
+  via: "user" | "group";
+  password_protected?: boolean;
+  price?: number;
+  expires?: string;
+}
+
+interface ReceivedSharesPage {
+  shares: ReceivedShare[];
   pagination: PaginationResults;
 }
 
@@ -27,3 +48,10 @@ export const updateWorkspace = (ids: string[], change: WorkspaceChange) =>
   send<void>("/file/workspace", { method: "PATCH", data: { ids, ...change } }, change.opened ? silent() : defaultOpts);
 
 export const clearWorkspaceRecent = () => send<void>("/file/workspace/recent", { method: "DELETE" });
+
+export const getReceivedShares = (query: string, token?: string, signal?: AbortSignal) =>
+  send<ReceivedSharesPage>(
+    "/share/received",
+    { method: "GET", signal, params: { page_size: 30, next_page_token: token, q: query || undefined } },
+    silent(),
+  );

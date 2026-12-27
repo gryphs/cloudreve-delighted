@@ -28,6 +28,7 @@ import FolderLink from "../../Icons/FolderLink.tsx";
 import MoreHorizontal from "../../Icons/MoreHorizontal.tsx";
 import PinOutlined from "../../Icons/PinOutlined.tsx";
 import { DenseDivider, SquareMenuItem } from "../ContextMenu/ContextMenu.tsx";
+import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
 import { ActionButton, ActionButtonGroup } from "../TopBar/TopActions.tsx";
 
@@ -47,12 +48,14 @@ export const SearchLimitReached = () => {
 
 export const SharedWithMeEmpty = () => {
   const { t } = useTranslation("application");
+  const main = useContext(FmIndexContext) === FileManagerIndex.main;
 
   return (
-    <Stack spacing={1}>
+    <Stack spacing={1} maxWidth="100%">
       <Box
         sx={{
           width: "300px",
+          maxWidth: "100%",
           height: "200px",
           overflow: "hidden",
           backgroundColor: (t) => (t.palette.mode == "dark" ? grey[900] : grey[100]),
@@ -168,10 +171,10 @@ export const SharedWithMeEmpty = () => {
       </Box>
       <Stack spacing={1} sx={{ maxWidth: "400px" }}>
         <Typography variant="h6" fontWeight={600}>
-          {t("application:fileManager.shareWithMeEmpty")}
+          {t(main ? "workspace.emptyShortcuts" : "fileManager.shareWithMeEmpty")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          {t("application:fileManager.shareWithMeEmptyDes")}
+          {t(main ? "workspace.emptyShortcutsHint" : "fileManager.shareWithMeEmptyDes")}
         </Typography>
       </Stack>
     </Stack>

@@ -16,13 +16,16 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Close, People, PersonOutline, ArrowDropDown } from "@mui/icons-material";
+import ArrowDropDown from "@mui/icons-material/ArrowDropDown";
+import Close from "@mui/icons-material/Close";
+import People from "@mui/icons-material/People";
+import PersonOutline from "@mui/icons-material/PersonOutline";
 import { useAppDispatch } from "../../redux/hooks";
 import { getSearchUser } from "../../api/api";
 import { send } from "../../api/request";
+import { accessRules, AccessRules, sharePermissions } from "../../util/shareAccess";
 
-export type Rules = Record<string, number>;
-const permissions = ["view", "create", "modify", "remove"];
+export type Rules = AccessRules;
 export default function Access({
   value,
   change,
@@ -34,9 +37,9 @@ export default function Access({
 }) {
   const { t } = useTranslation();
   const common = useMemo<RulesNames>(() => ({ guest: t("delighted.guest"), everyone: t("delighted.everyone") }), [t]);
-  const labels = permissions.map((p) => t("delighted." + p));
-  const hints = permissions.map((p) => t("delighted." + p + "Hint"));
-  const rules = value && Object.keys(value).length ? value : { guest: 1, everyone: 1 };
+  const labels = sharePermissions.map((p) => t("delighted." + p));
+  const hints = sharePermissions.map((p) => t("delighted." + p + "Hint"));
+  const rules = accessRules(value);
   const dispatch = useAppDispatch();
   const [key, setKey] = useState("");
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -84,7 +87,13 @@ export default function Access({
           if (v) change({ ...rules, [v]: 1 });
         }}
         renderInput={(params) => (
-          <TextField {...params} variant="filled" hiddenLabel placeholder={t("delighted.searchPeople")} />
+          <TextField
+            {...params}
+            variant="filled"
+            hiddenLabel
+            inputProps={{ ...params.inputProps, "aria-label": t("delighted.searchPeople") }}
+            placeholder={t("delighted.searchPeople")}
+          />
         )}
       />
       {[false, true].map((general) => {

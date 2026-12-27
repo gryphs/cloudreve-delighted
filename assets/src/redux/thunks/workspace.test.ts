@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FileResponse, FileType, Metadata } from "../../api/explorer.ts";
+import { getReceivedShares } from "../../api/workspace.ts";
 import { canStarSelection, isWorkspaceFile, toggleStarValue } from "../../util/workspace.ts";
 import fileManager, { addSelected, appendTreeCache, applyListResponse, setContextMenu } from "../fileManagerSlice.ts";
 import { recordWorkspaceOpen, setStarred } from "./workspace.ts";
@@ -55,6 +56,16 @@ beforeEach(() => {
 });
 
 describe("personal workspace", () => {
+  it("requests only the received page without visiting individual links", () => {
+    const { signal } = new AbortController();
+    getReceivedShares("50%_report", "more", signal);
+    expect(mocks.send).toHaveBeenCalledExactlyOnceWith(
+      "/share/received",
+      { method: "GET", signal, params: { page_size: 30, q: "50%_report", next_page_token: "more" } },
+      expect.objectContaining({ bypassSnackbar: expect.any(Function) }),
+    );
+  });
+
   it("only accepts personal files and folders, with or without the explicit account", () => {
     expect(isWorkspaceFile(file(), "alice")).toBe(true);
     expect(isWorkspaceFile(file({ path: "cloudreve://alice@my/projects", type: FileType.folder }), "alice")).toBe(true);

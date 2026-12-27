@@ -110,7 +110,10 @@ export default function WorkspaceRow({
       </Tooltip>
       <Box sx={{ gridArea: "time", color: "text.secondary", typography: "caption" }}>
         <Box component="span" sx={{ display: "block", "@container (max-width: 700px)": { display: "inline" } }}>
-          {t(recent ? "workspace.lastOpened" : "workspace.starredAt")}{" "}
+          {t(recent ? "workspace.lastOpened" : "workspace.starredAt")}
+          <Box component="span" sx={{ display: "none", "@container (max-width: 700px)": { display: "inline" } }}>
+            {" · "}
+          </Box>
         </Box>
         {timestamp ? <TimeBadge datetime={timestamp} variant="inherit" /> : "—"}
       </Box>

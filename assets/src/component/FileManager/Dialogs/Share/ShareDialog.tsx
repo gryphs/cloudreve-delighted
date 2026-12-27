@@ -30,6 +30,7 @@ import CopyOutlined from "../../../Icons/CopyOutlined.tsx";
 import Share from "../../../Icons/Share.tsx";
 import Tag from "../../../Icons/Tag.tsx";
 import { FileManagerIndex } from "../../FileManager.tsx";
+import ShareAudience from "./ShareAudience.tsx";
 import ShareSettingContent, {
   downloadOptions,
   expireOptions,
@@ -115,6 +116,9 @@ const ShareDialog = () => {
   const open = useAppSelector((state) => state.globalState.shareLinkDialogOpen);
   const target = useAppSelector((state) => state.globalState.shareLinkDialogFile);
   const editTarget = useAppSelector((state) => state.globalState.shareLinkDialogShare);
+  const changeAccess = (access: Record<string, number>) => {
+    if (!loading) setSetting((s) => ({ ...s, access }));
+  };
 
   useEffect(() => {
     if (open) {
@@ -229,11 +233,10 @@ const ShareDialog = () => {
               >
                 <Box>
                   {!shareLink && !options && (
-                    <Access
-                      single={target?.type === FileType.file}
-                      value={setting.access}
-                      change={(access) => setSetting((s) => ({ ...s, access }))}
-                    />
+                    <>
+                      <ShareAudience value={setting.access} onChange={changeAccess} disabled={loading} />
+                      <Access single={target?.type === FileType.file} value={setting.access} change={changeAccess} />
+                    </>
                   )}
                   {!shareLink && options && (
                     <ShareSettingContent
@@ -245,6 +248,7 @@ const ShareDialog = () => {
                   )}
                   {shareLink && (
                     <Stack spacing={1}>
+                      <ShareAudience value={setting.access} />
                       <FilledTextField
                         variant={"filled"}
                         inputProps={{ readonly: true }}

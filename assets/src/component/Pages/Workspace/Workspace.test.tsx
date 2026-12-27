@@ -9,11 +9,13 @@ import common from "../../../../public/locales/en-US/common.json";
 import zhApplication from "../../../../public/locales/zh-CN/application.json";
 import zhCommon from "../../../../public/locales/zh-CN/common.json";
 import { FileResponse, FileType } from "../../../api/explorer.ts";
+import type { ReceivedShare } from "../../../api/workspace.ts";
 import { Workspace } from "./Workspace.tsx";
 
 const mocks = vi.hoisted(() => ({
   account: "alice",
   list: vi.fn(),
+  received: vi.fn(),
   item: vi.fn(),
   update: vi.fn(),
   clear: vi.fn(),
@@ -27,6 +29,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../../redux/hooks.ts", () => ({ useAppDispatch: () => mocks.dispatch }));
 vi.mock("../../../api/workspace.ts", () => ({
   getWorkspace: mocks.list,
+  getReceivedShares: mocks.received,
   getWorkspaceItem: mocks.item,
   updateWorkspace: mocks.update,
   clearWorkspaceRecent: mocks.clear,
@@ -41,6 +44,9 @@ vi.mock("../../../session", () => ({
 vi.mock("../../../router/PageTitle.tsx", () => ({ default: () => null }));
 vi.mock("../../Common/TimeBadge.tsx", () => ({ default: ({ datetime }: { datetime: string }) => datetime }));
 vi.mock("../../FileManager/Explorer/FileIcon.tsx", () => ({ default: () => null }));
+vi.mock("../../FileManager/Explorer/FileTypeIcon.tsx", () => ({
+  default: ({ name }: { name: string }) => <span data-file-icon={name} />,
+}));
 vi.mock("notistack", () => ({ enqueueSnackbar: mocks.notify }));
 
 const report: FileResponse = {
@@ -64,6 +70,26 @@ const folder: FileResponse = {
   starred_at: "2026-01-19T00:00:00Z",
 };
 const page = (files: FileResponse[], next_token?: string) => ({ files, pagination: { next_token } });
+const direct: ReceivedShare = {
+  id: "AbC",
+  name: "Budget.xls",
+  source_type: FileType.file,
+  created_at: "2026-03-04T00:00:00Z",
+  owner: { id: "bob", nickname: "Bob" },
+  access_mask: 5,
+  via: "user",
+  price: 18,
+};
+const locked: ReceivedShare = {
+  ...direct,
+  id: "Locked",
+  name: "Hidden.xls",
+  price: 98765,
+  access_mask: 1,
+  via: "group",
+  password_protected: true,
+};
+const received = (shares: ReceivedShare[], next_token?: string) => ({ shares, pagination: { next_token } });
 const advance = async (ms = 1) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
@@ -119,6 +145,7 @@ beforeEach(() => {
   }
   mocks.account = "alice";
   mocks.list.mockResolvedValue(page([report, folder]));
+  mocks.received.mockResolvedValue(received([direct, locked]));
   mocks.star.mockResolvedValue(true);
   host = document.createElement("div");
   document.body.appendChild(host);
@@ -237,5 +264,79 @@ describe("personal workspace", () => {
     await mount();
     await click(button("Open Report.txt"));
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe("received shares", () => {
+  it("uses only the received list and links directly to the existing share flow", async () => {
+    await mount("/workspace?view=shared");
+    expect(mocks.received).toHaveBeenCalledExactlyOnceWith("", undefined, expect.any(AbortSignal));
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.item).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    const shared = host.querySelector('a[href="/s/AbC"]')!;
+    expect(shared.textContent).toContain("Budget.xls");
+    expect(shared.textContent).toContain("Shared by Bob");
+    expect(shared.textContent).toContain("Directly with you");
+    expect(shared.textContent).toContain("View · Modify");
+    expect(shared.textContent).toContain("18 points");
+    const descriptions = shared
+      .getAttribute("aria-describedby")!
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent);
+    expect(descriptions[0]).toContain("18 points");
+    expect(descriptions[1]).toContain(direct.created_at);
+    expect(host.querySelector('a[href="/s/Locked"]')!.textContent).toContain("Via your group");
+    expect(host.innerHTML).not.toContain("Hidden.xls");
+    expect(host.innerHTML).not.toContain("98765");
+    expect(host.textContent).toContain("Password-protected share");
+    expect(host.querySelectorAll("[data-file-icon]")).toHaveLength(1);
+    expect(host.querySelector('a[href="/home?path=cloudreve%3A%2F%2Fshared_with_me"]')!.textContent).toBe(
+      "Saved shortcuts",
+    );
+  });
+
+  it("never lists denied, self-owned or general links as targeted grants", async () => {
+    mocks.received.mockResolvedValueOnce(
+      received(
+        [
+          { ...direct, id: "denied", access_mask: 0 },
+          { ...direct, id: "self", owner: { id: "alice", nickname: "Alice" } },
+          { ...direct, id: "public", via: "everyone" as ReceivedShare["via"] },
+        ],
+        "next",
+      ),
+    );
+    await mount("/workspace?view=shared");
+    expect(host.textContent).not.toContain("No shares received");
+    expect(host.querySelectorAll('a[href^="/s/"]')).toHaveLength(0);
+    await click(button("Load more"));
+    await advance();
+    expect(mocks.received).toHaveBeenLastCalledWith("", "next", expect.any(AbortSignal));
+    expect(host.querySelectorAll('a[href^="/s/"]')).toHaveLength(2);
+  });
+
+  it("excludes protected names when filtering and resets the query on tab changes", async () => {
+    await mount("/workspace", "zh");
+    await click(button(zhApplication.workspace.shared));
+    await advance();
+    expect(host.textContent).toContain(zhApplication.workspace.protectedShare);
+    await search(" Budget ");
+    await advance(251);
+    expect(mocks.received).toHaveBeenLastCalledWith("Budget", undefined, expect.any(AbortSignal));
+    expect(host.textContent).not.toContain(zhApplication.workspace.protectedShare);
+    await click(button(zhApplication.workspace.starred));
+    await advance();
+    expect(filter().value).toBe("");
+    expect(host.textContent).not.toContain("Budget.xls");
+    expect(mocks.list).toHaveBeenLastCalledWith("starred", "", undefined, expect.any(AbortSignal));
+  });
+
+  it("does not fetch incoming shares for a guest", async () => {
+    mocks.account = "";
+    await mount("/workspace?view=shared");
+    expect(host.textContent).toBe("Login");
+    expect(mocks.received).not.toHaveBeenCalled();
   });
 });
