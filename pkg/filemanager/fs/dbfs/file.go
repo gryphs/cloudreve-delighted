@@ -61,7 +61,7 @@ type (
 const (
 	MetadataSysPrefix           = "sys:"
 	MetadataUploadSessionPrefix = MetadataSysPrefix + "upload_session"
-	MetadataUploadSessionID     = MetadataUploadSessionPrefix + "_id"
+	MetadataUploadSessionID     = inventory.MetadataUploadSessionID
 	MetadataSharedRedirect      = MetadataSysPrefix + "shared_redirect"
 	MetadataRestoreUri          = MetadataSysPrefix + "restore_uri"
 	MetadataExpectedCollectTime = MetadataSysPrefix + "expected_collect_time"
