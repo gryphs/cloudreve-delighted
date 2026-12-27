@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"mime"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -358,13 +359,40 @@ func (s *MoveFileService) Move(c *gin.Context) error {
 type (
 	FileUpdateParameterCtx struct{}
 	FileUpdateService      struct {
-		Uri      string          `form:"uri" binding:"required"`
-		Previous string          `form:"previous"`
-		FileID   requestedFileID `form:"file_id" binding:"max=100"`
+		Uri        string          `form:"uri" binding:"required"`
+		Previous   string          `form:"previous"`
+		FileID     requestedFileID `form:"file_id" binding:"max=100"`
+		CreateOnly bool            `form:"create_only"`
 	}
 )
 
+func (service *FileUpdateService) writeOptions(c *gin.Context) (fs.WriteMode, []fs.Option, error) {
+	// Query binding can silently drop malformed values or use only the first.
+	// Never turn an ambiguous guarded request into a legacy overwrite.
+	query, err := url.ParseQuery(c.Request.URL.RawQuery)
+	if err != nil {
+		return 0, nil, serializer.NewError(serializer.CodeParamErr, "Invalid update query", nil)
+	}
+	for _, key := range []string{"file_id", "create_only"} {
+		if values := query[key]; len(values) > 1 || len(values) == 1 && values[0] == "" {
+			return 0, nil, serializer.NewError(serializer.CodeParamErr, "Invalid "+key, nil)
+		}
+	}
+	if !service.CreateOnly {
+		return fs.ModeOverwrite, nil, nil
+	}
+	if service.FileID != "" || service.Previous != "" || query.Has("previous") {
+		return 0, nil, serializer.NewError(serializer.CodeParamErr, "Cannot combine create_only with a file ID or version", nil)
+	}
+	// Require exclusive creation in both the logical filesystem and the driver.
+	return fs.ModeNone, []fs.Option{fs.WithNoEntityType()}, nil
+}
+
 func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) (*FileResponse, error) {
+	mode, opts, err := service.writeOptions(c)
+	if err != nil {
+		return nil, err
+	}
 	dep := dependency.FromContext(c)
 	settings := dep.SettingProvider()
 	// 取得文件大小
@@ -382,9 +410,6 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
-	if ids := c.QueryArray("file_id"); len(ids) > 1 || len(ids) == 1 && ids[0] == "" {
-		return nil, serializer.NewError(serializer.CodeParamErr, "Invalid file ID", nil)
-	}
 	ctx, err := service.FileID.bind(c, dep.HashIDEncoder(), uri)
 	if err != nil {
 		return nil, err
@@ -397,7 +422,7 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 			Size:            fileSize,
 		},
 		File: rc,
-		Mode: fs.ModeOverwrite,
+		Mode: mode,
 	}
 
 	user := inventory.UserFromContext(c)
@@ -408,7 +433,7 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 	if ls != nil {
 		ctx = fs.LockSessionToContext(ctx, ls)
 	}
-	res, err := m.Update(ctx, fileData)
+	res, err := m.Update(ctx, fileData, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update file: %w", err)
 	}
