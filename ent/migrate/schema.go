@@ -592,6 +592,56 @@ var (
 			},
 		},
 	}
+	// WorkspaceEntriesColumns holds the columns for the "workspace_entries" table.
+	WorkspaceEntriesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "starred_at", Type: field.TypeInt64, Default: 0},
+		{Name: "opened_at", Type: field.TypeInt64, Default: 0},
+		{Name: "file_id", Type: field.TypeInt},
+		{Name: "user_id", Type: field.TypeInt},
+	}
+	// WorkspaceEntriesTable holds the schema information for the "workspace_entries" table.
+	WorkspaceEntriesTable = &schema.Table{
+		Name:       "workspace_entries",
+		Columns:    WorkspaceEntriesColumns,
+		PrimaryKey: []*schema.Column{WorkspaceEntriesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "workspace_entries_files_workspace_entries",
+				Columns:    []*schema.Column{WorkspaceEntriesColumns[3]},
+				RefColumns: []*schema.Column{FilesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "workspace_entries_users_workspace_entries",
+				Columns:    []*schema.Column{WorkspaceEntriesColumns[4]},
+				RefColumns: []*schema.Column{UsersColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "workspaceentry_user_id_file_id",
+				Unique:  true,
+				Columns: []*schema.Column{WorkspaceEntriesColumns[4], WorkspaceEntriesColumns[3]},
+			},
+			{
+				Name:    "workspaceentry_user_id_starred_at_file_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkspaceEntriesColumns[4], WorkspaceEntriesColumns[1], WorkspaceEntriesColumns[3]},
+			},
+			{
+				Name:    "workspaceentry_user_id_opened_at_file_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkspaceEntriesColumns[4], WorkspaceEntriesColumns[2], WorkspaceEntriesColumns[3]},
+			},
+			{
+				Name:    "workspaceentry_file_id",
+				Unique:  false,
+				Columns: []*schema.Column{WorkspaceEntriesColumns[3]},
+			},
+		},
+	}
 	// FileEntitiesColumns holds the columns for the "file_entities" table.
 	FileEntitiesColumns = []*schema.Column{
 		{Name: "file_id", Type: field.TypeInt},
@@ -638,6 +688,7 @@ var (
 		StoragePoliciesTable,
 		TasksTable,
 		UsersTable,
+		WorkspaceEntriesTable,
 		FileEntitiesTable,
 	}
 )
@@ -661,6 +712,8 @@ func init() {
 	StoragePoliciesTable.ForeignKeys[0].RefTable = NodesTable
 	TasksTable.ForeignKeys[0].RefTable = UsersTable
 	UsersTable.ForeignKeys[0].RefTable = GroupsTable
+	WorkspaceEntriesTable.ForeignKeys[0].RefTable = FilesTable
+	WorkspaceEntriesTable.ForeignKeys[1].RefTable = UsersTable
 	FileEntitiesTable.ForeignKeys[0].RefTable = FilesTable
 	FileEntitiesTable.ForeignKeys[1].RefTable = EntitiesTable
 }

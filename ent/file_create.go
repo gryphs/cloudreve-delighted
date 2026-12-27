@@ -18,6 +18,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -267,6 +268,21 @@ func (fc *FileCreate) AddDirectLinks(d ...*DirectLink) *FileCreate {
 		ids[i] = d[i].ID
 	}
 	return fc.AddDirectLinkIDs(ids...)
+}
+
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (fc *FileCreate) AddWorkspaceEntryIDs(ids ...int) *FileCreate {
+	fc.mutation.AddWorkspaceEntryIDs(ids...)
+	return fc
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (fc *FileCreate) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileCreate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return fc.AddWorkspaceEntryIDs(ids...)
 }
 
 // Mutation returns the FileMutation object of the builder.
@@ -547,6 +563,22 @@ func (fc *FileCreate) createSpec() (*File, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(directlink.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges = append(_spec.Edges, edge)
+	}
+	if nodes := fc.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

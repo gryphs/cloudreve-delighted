@@ -31,6 +31,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/go-webauthn/webauthn/webauthn"
@@ -46,25 +47,26 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAbuseReport   = "AbuseReport"
-	TypeActivity      = "Activity"
-	TypeDavAccount    = "DavAccount"
-	TypeDirectLink    = "DirectLink"
-	TypeEntity        = "Entity"
-	TypeFile          = "File"
-	TypeFsEvent       = "FsEvent"
-	TypeGroup         = "Group"
-	TypeMetadata      = "Metadata"
-	TypeNode          = "Node"
-	TypeOAuthClient   = "OAuthClient"
-	TypeOAuthGrant    = "OAuthGrant"
-	TypePasskey       = "Passkey"
-	TypePurchase      = "Purchase"
-	TypeSetting       = "Setting"
-	TypeShare         = "Share"
-	TypeStoragePolicy = "StoragePolicy"
-	TypeTask          = "Task"
-	TypeUser          = "User"
+	TypeAbuseReport    = "AbuseReport"
+	TypeActivity       = "Activity"
+	TypeDavAccount     = "DavAccount"
+	TypeDirectLink     = "DirectLink"
+	TypeEntity         = "Entity"
+	TypeFile           = "File"
+	TypeFsEvent        = "FsEvent"
+	TypeGroup          = "Group"
+	TypeMetadata       = "Metadata"
+	TypeNode           = "Node"
+	TypeOAuthClient    = "OAuthClient"
+	TypeOAuthGrant     = "OAuthGrant"
+	TypePasskey        = "Passkey"
+	TypePurchase       = "Purchase"
+	TypeSetting        = "Setting"
+	TypeShare          = "Share"
+	TypeStoragePolicy  = "StoragePolicy"
+	TypeTask           = "Task"
+	TypeUser           = "User"
+	TypeWorkspaceEntry = "WorkspaceEntry"
 )
 
 // AbuseReportMutation represents an operation that mutates the AbuseReport nodes in the graph.
@@ -4687,45 +4689,48 @@ func (m *EntityMutation) ResetEdge(name string) error {
 // FileMutation represents an operation that mutates the File nodes in the graph.
 type FileMutation struct {
 	config
-	op                      Op
-	typ                     string
-	id                      *int
-	created_at              *time.Time
-	updated_at              *time.Time
-	_type                   *int
-	add_type                *int
-	name                    *string
-	size                    *int64
-	addsize                 *int64
-	primary_entity          *int
-	addprimary_entity       *int
-	is_symbolic             *bool
-	props                   **types.FileProps
-	clearedFields           map[string]struct{}
-	owner                   *int
-	clearedowner            bool
-	storage_policies        *int
-	clearedstorage_policies bool
-	parent                  *int
-	clearedparent           bool
-	children                map[int]struct{}
-	removedchildren         map[int]struct{}
-	clearedchildren         bool
-	metadata                map[int]struct{}
-	removedmetadata         map[int]struct{}
-	clearedmetadata         bool
-	entities                map[int]struct{}
-	removedentities         map[int]struct{}
-	clearedentities         bool
-	shares                  map[int]struct{}
-	removedshares           map[int]struct{}
-	clearedshares           bool
-	direct_links            map[int]struct{}
-	removeddirect_links     map[int]struct{}
-	cleareddirect_links     bool
-	done                    bool
-	oldValue                func(context.Context) (*File, error)
-	predicates              []predicate.File
+	op                       Op
+	typ                      string
+	id                       *int
+	created_at               *time.Time
+	updated_at               *time.Time
+	_type                    *int
+	add_type                 *int
+	name                     *string
+	size                     *int64
+	addsize                  *int64
+	primary_entity           *int
+	addprimary_entity        *int
+	is_symbolic              *bool
+	props                    **types.FileProps
+	clearedFields            map[string]struct{}
+	owner                    *int
+	clearedowner             bool
+	storage_policies         *int
+	clearedstorage_policies  bool
+	parent                   *int
+	clearedparent            bool
+	children                 map[int]struct{}
+	removedchildren          map[int]struct{}
+	clearedchildren          bool
+	metadata                 map[int]struct{}
+	removedmetadata          map[int]struct{}
+	clearedmetadata          bool
+	entities                 map[int]struct{}
+	removedentities          map[int]struct{}
+	clearedentities          bool
+	shares                   map[int]struct{}
+	removedshares            map[int]struct{}
+	clearedshares            bool
+	direct_links             map[int]struct{}
+	removeddirect_links      map[int]struct{}
+	cleareddirect_links      bool
+	workspace_entries        map[int]struct{}
+	removedworkspace_entries map[int]struct{}
+	clearedworkspace_entries bool
+	done                     bool
+	oldValue                 func(context.Context) (*File, error)
+	predicates               []predicate.File
 }
 
 var _ ent.Mutation = (*FileMutation)(nil)
@@ -5712,6 +5717,60 @@ func (m *FileMutation) ResetDirectLinks() {
 	m.removeddirect_links = nil
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by ids.
+func (m *FileMutation) AddWorkspaceEntryIDs(ids ...int) {
+	if m.workspace_entries == nil {
+		m.workspace_entries = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.workspace_entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearWorkspaceEntries clears the "workspace_entries" edge to the WorkspaceEntry entity.
+func (m *FileMutation) ClearWorkspaceEntries() {
+	m.clearedworkspace_entries = true
+}
+
+// WorkspaceEntriesCleared reports if the "workspace_entries" edge to the WorkspaceEntry entity was cleared.
+func (m *FileMutation) WorkspaceEntriesCleared() bool {
+	return m.clearedworkspace_entries
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (m *FileMutation) RemoveWorkspaceEntryIDs(ids ...int) {
+	if m.removedworkspace_entries == nil {
+		m.removedworkspace_entries = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.workspace_entries, ids[i])
+		m.removedworkspace_entries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedWorkspaceEntries returns the removed IDs of the "workspace_entries" edge to the WorkspaceEntry entity.
+func (m *FileMutation) RemovedWorkspaceEntriesIDs() (ids []int) {
+	for id := range m.removedworkspace_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// WorkspaceEntriesIDs returns the "workspace_entries" edge IDs in the mutation.
+func (m *FileMutation) WorkspaceEntriesIDs() (ids []int) {
+	for id := range m.workspace_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetWorkspaceEntries resets all changes to the "workspace_entries" edge.
+func (m *FileMutation) ResetWorkspaceEntries() {
+	m.workspace_entries = nil
+	m.clearedworkspace_entries = false
+	m.removedworkspace_entries = nil
+}
+
 // Where appends a list predicates to the FileMutation builder.
 func (m *FileMutation) Where(ps ...predicate.File) {
 	m.predicates = append(m.predicates, ps...)
@@ -6081,7 +6140,7 @@ func (m *FileMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *FileMutation) AddedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.owner != nil {
 		edges = append(edges, file.EdgeOwner)
 	}
@@ -6105,6 +6164,9 @@ func (m *FileMutation) AddedEdges() []string {
 	}
 	if m.direct_links != nil {
 		edges = append(edges, file.EdgeDirectLinks)
+	}
+	if m.workspace_entries != nil {
+		edges = append(edges, file.EdgeWorkspaceEntries)
 	}
 	return edges
 }
@@ -6155,13 +6217,19 @@ func (m *FileMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case file.EdgeWorkspaceEntries:
+		ids := make([]ent.Value, 0, len(m.workspace_entries))
+		for id := range m.workspace_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *FileMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.removedchildren != nil {
 		edges = append(edges, file.EdgeChildren)
 	}
@@ -6176,6 +6244,9 @@ func (m *FileMutation) RemovedEdges() []string {
 	}
 	if m.removeddirect_links != nil {
 		edges = append(edges, file.EdgeDirectLinks)
+	}
+	if m.removedworkspace_entries != nil {
+		edges = append(edges, file.EdgeWorkspaceEntries)
 	}
 	return edges
 }
@@ -6214,13 +6285,19 @@ func (m *FileMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case file.EdgeWorkspaceEntries:
+		ids := make([]ent.Value, 0, len(m.removedworkspace_entries))
+		for id := range m.removedworkspace_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *FileMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 8)
+	edges := make([]string, 0, 9)
 	if m.clearedowner {
 		edges = append(edges, file.EdgeOwner)
 	}
@@ -6245,6 +6322,9 @@ func (m *FileMutation) ClearedEdges() []string {
 	if m.cleareddirect_links {
 		edges = append(edges, file.EdgeDirectLinks)
 	}
+	if m.clearedworkspace_entries {
+		edges = append(edges, file.EdgeWorkspaceEntries)
+	}
 	return edges
 }
 
@@ -6268,6 +6348,8 @@ func (m *FileMutation) EdgeCleared(name string) bool {
 		return m.clearedshares
 	case file.EdgeDirectLinks:
 		return m.cleareddirect_links
+	case file.EdgeWorkspaceEntries:
+		return m.clearedworkspace_entries
 	}
 	return false
 }
@@ -6316,6 +6398,9 @@ func (m *FileMutation) ResetEdge(name string) error {
 		return nil
 	case file.EdgeDirectLinks:
 		m.ResetDirectLinks()
+		return nil
+	case file.EdgeWorkspaceEntries:
+		m.ResetWorkspaceEntries()
 		return nil
 	}
 	return fmt.Errorf("unknown File edge %s", name)
@@ -17955,54 +18040,57 @@ func (m *TaskMutation) ResetEdge(name string) error {
 // UserMutation represents an operation that mutates the User nodes in the graph.
 type UserMutation struct {
 	config
-	op                  Op
-	typ                 string
-	id                  *int
-	created_at          *time.Time
-	updated_at          *time.Time
-	deleted_at          *time.Time
-	credits             *int64
-	addcredits          *int64
-	identity            *string
-	email               *string
-	nick                *string
-	password            *string
-	status              *user.Status
-	storage             *int64
-	addstorage          *int64
-	two_factor_secret   *string
-	avatar              *string
-	settings            **types.UserSetting
-	clearedFields       map[string]struct{}
-	group               *int
-	clearedgroup        bool
-	files               map[int]struct{}
-	removedfiles        map[int]struct{}
-	clearedfiles        bool
-	dav_accounts        map[int]struct{}
-	removeddav_accounts map[int]struct{}
-	cleareddav_accounts bool
-	shares              map[int]struct{}
-	removedshares       map[int]struct{}
-	clearedshares       bool
-	passkey             map[int]struct{}
-	removedpasskey      map[int]struct{}
-	clearedpasskey      bool
-	tasks               map[int]struct{}
-	removedtasks        map[int]struct{}
-	clearedtasks        bool
-	fsevents            map[int]struct{}
-	removedfsevents     map[int]struct{}
-	clearedfsevents     bool
-	entities            map[int]struct{}
-	removedentities     map[int]struct{}
-	clearedentities     bool
-	oauth_grants        map[int]struct{}
-	removedoauth_grants map[int]struct{}
-	clearedoauth_grants bool
-	done                bool
-	oldValue            func(context.Context) (*User, error)
-	predicates          []predicate.User
+	op                       Op
+	typ                      string
+	id                       *int
+	created_at               *time.Time
+	updated_at               *time.Time
+	deleted_at               *time.Time
+	credits                  *int64
+	addcredits               *int64
+	identity                 *string
+	email                    *string
+	nick                     *string
+	password                 *string
+	status                   *user.Status
+	storage                  *int64
+	addstorage               *int64
+	two_factor_secret        *string
+	avatar                   *string
+	settings                 **types.UserSetting
+	clearedFields            map[string]struct{}
+	group                    *int
+	clearedgroup             bool
+	files                    map[int]struct{}
+	removedfiles             map[int]struct{}
+	clearedfiles             bool
+	dav_accounts             map[int]struct{}
+	removeddav_accounts      map[int]struct{}
+	cleareddav_accounts      bool
+	shares                   map[int]struct{}
+	removedshares            map[int]struct{}
+	clearedshares            bool
+	passkey                  map[int]struct{}
+	removedpasskey           map[int]struct{}
+	clearedpasskey           bool
+	tasks                    map[int]struct{}
+	removedtasks             map[int]struct{}
+	clearedtasks             bool
+	fsevents                 map[int]struct{}
+	removedfsevents          map[int]struct{}
+	clearedfsevents          bool
+	entities                 map[int]struct{}
+	removedentities          map[int]struct{}
+	clearedentities          bool
+	oauth_grants             map[int]struct{}
+	removedoauth_grants      map[int]struct{}
+	clearedoauth_grants      bool
+	workspace_entries        map[int]struct{}
+	removedworkspace_entries map[int]struct{}
+	clearedworkspace_entries bool
+	done                     bool
+	oldValue                 func(context.Context) (*User, error)
+	predicates               []predicate.User
 }
 
 var _ ent.Mutation = (*UserMutation)(nil)
@@ -19197,6 +19285,60 @@ func (m *UserMutation) ResetOauthGrants() {
 	m.removedoauth_grants = nil
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by ids.
+func (m *UserMutation) AddWorkspaceEntryIDs(ids ...int) {
+	if m.workspace_entries == nil {
+		m.workspace_entries = make(map[int]struct{})
+	}
+	for i := range ids {
+		m.workspace_entries[ids[i]] = struct{}{}
+	}
+}
+
+// ClearWorkspaceEntries clears the "workspace_entries" edge to the WorkspaceEntry entity.
+func (m *UserMutation) ClearWorkspaceEntries() {
+	m.clearedworkspace_entries = true
+}
+
+// WorkspaceEntriesCleared reports if the "workspace_entries" edge to the WorkspaceEntry entity was cleared.
+func (m *UserMutation) WorkspaceEntriesCleared() bool {
+	return m.clearedworkspace_entries
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (m *UserMutation) RemoveWorkspaceEntryIDs(ids ...int) {
+	if m.removedworkspace_entries == nil {
+		m.removedworkspace_entries = make(map[int]struct{})
+	}
+	for i := range ids {
+		delete(m.workspace_entries, ids[i])
+		m.removedworkspace_entries[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedWorkspaceEntries returns the removed IDs of the "workspace_entries" edge to the WorkspaceEntry entity.
+func (m *UserMutation) RemovedWorkspaceEntriesIDs() (ids []int) {
+	for id := range m.removedworkspace_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// WorkspaceEntriesIDs returns the "workspace_entries" edge IDs in the mutation.
+func (m *UserMutation) WorkspaceEntriesIDs() (ids []int) {
+	for id := range m.workspace_entries {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetWorkspaceEntries resets all changes to the "workspace_entries" edge.
+func (m *UserMutation) ResetWorkspaceEntries() {
+	m.workspace_entries = nil
+	m.clearedworkspace_entries = false
+	m.removedworkspace_entries = nil
+}
+
 // Where appends a list predicates to the UserMutation builder.
 func (m *UserMutation) Where(ps ...predicate.User) {
 	m.predicates = append(m.predicates, ps...)
@@ -19617,7 +19759,7 @@ func (m *UserMutation) ResetField(name string) error {
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *UserMutation) AddedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.group != nil {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -19644,6 +19786,9 @@ func (m *UserMutation) AddedEdges() []string {
 	}
 	if m.oauth_grants != nil {
 		edges = append(edges, user.EdgeOauthGrants)
+	}
+	if m.workspace_entries != nil {
+		edges = append(edges, user.EdgeWorkspaceEntries)
 	}
 	return edges
 }
@@ -19704,13 +19849,19 @@ func (m *UserMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeWorkspaceEntries:
+		ids := make([]ent.Value, 0, len(m.workspace_entries))
+		for id := range m.workspace_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *UserMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.removedfiles != nil {
 		edges = append(edges, user.EdgeFiles)
 	}
@@ -19734,6 +19885,9 @@ func (m *UserMutation) RemovedEdges() []string {
 	}
 	if m.removedoauth_grants != nil {
 		edges = append(edges, user.EdgeOauthGrants)
+	}
+	if m.removedworkspace_entries != nil {
+		edges = append(edges, user.EdgeWorkspaceEntries)
 	}
 	return edges
 }
@@ -19790,13 +19944,19 @@ func (m *UserMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case user.EdgeWorkspaceEntries:
+		ids := make([]ent.Value, 0, len(m.removedworkspace_entries))
+		for id := range m.removedworkspace_entries {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *UserMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 9)
+	edges := make([]string, 0, 10)
 	if m.clearedgroup {
 		edges = append(edges, user.EdgeGroup)
 	}
@@ -19824,6 +19984,9 @@ func (m *UserMutation) ClearedEdges() []string {
 	if m.clearedoauth_grants {
 		edges = append(edges, user.EdgeOauthGrants)
 	}
+	if m.clearedworkspace_entries {
+		edges = append(edges, user.EdgeWorkspaceEntries)
+	}
 	return edges
 }
 
@@ -19849,6 +20012,8 @@ func (m *UserMutation) EdgeCleared(name string) bool {
 		return m.clearedentities
 	case user.EdgeOauthGrants:
 		return m.clearedoauth_grants
+	case user.EdgeWorkspaceEntries:
+		return m.clearedworkspace_entries
 	}
 	return false
 }
@@ -19895,6 +20060,666 @@ func (m *UserMutation) ResetEdge(name string) error {
 	case user.EdgeOauthGrants:
 		m.ResetOauthGrants()
 		return nil
+	case user.EdgeWorkspaceEntries:
+		m.ResetWorkspaceEntries()
+		return nil
 	}
 	return fmt.Errorf("unknown User edge %s", name)
+}
+
+// WorkspaceEntryMutation represents an operation that mutates the WorkspaceEntry nodes in the graph.
+type WorkspaceEntryMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int
+	starred_at    *int64
+	addstarred_at *int64
+	opened_at     *int64
+	addopened_at  *int64
+	clearedFields map[string]struct{}
+	user          *int
+	cleareduser   bool
+	file          *int
+	clearedfile   bool
+	done          bool
+	oldValue      func(context.Context) (*WorkspaceEntry, error)
+	predicates    []predicate.WorkspaceEntry
+}
+
+var _ ent.Mutation = (*WorkspaceEntryMutation)(nil)
+
+// workspaceentryOption allows management of the mutation configuration using functional options.
+type workspaceentryOption func(*WorkspaceEntryMutation)
+
+// newWorkspaceEntryMutation creates new mutation for the WorkspaceEntry entity.
+func newWorkspaceEntryMutation(c config, op Op, opts ...workspaceentryOption) *WorkspaceEntryMutation {
+	m := &WorkspaceEntryMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeWorkspaceEntry,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withWorkspaceEntryID sets the ID field of the mutation.
+func withWorkspaceEntryID(id int) workspaceentryOption {
+	return func(m *WorkspaceEntryMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *WorkspaceEntry
+		)
+		m.oldValue = func(ctx context.Context) (*WorkspaceEntry, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().WorkspaceEntry.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withWorkspaceEntry sets the old WorkspaceEntry of the mutation.
+func withWorkspaceEntry(node *WorkspaceEntry) workspaceentryOption {
+	return func(m *WorkspaceEntryMutation) {
+		m.oldValue = func(context.Context) (*WorkspaceEntry, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m WorkspaceEntryMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m WorkspaceEntryMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *WorkspaceEntryMutation) ID() (id int, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *WorkspaceEntryMutation) IDs(ctx context.Context) ([]int, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().WorkspaceEntry.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserID sets the "user_id" field.
+func (m *WorkspaceEntryMutation) SetUserID(i int) {
+	m.user = &i
+}
+
+// UserID returns the value of the "user_id" field in the mutation.
+func (m *WorkspaceEntryMutation) UserID() (r int, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserID returns the old "user_id" field's value of the WorkspaceEntry entity.
+// If the WorkspaceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceEntryMutation) OldUserID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserID: %w", err)
+	}
+	return oldValue.UserID, nil
+}
+
+// ResetUserID resets all changes to the "user_id" field.
+func (m *WorkspaceEntryMutation) ResetUserID() {
+	m.user = nil
+}
+
+// SetFileID sets the "file_id" field.
+func (m *WorkspaceEntryMutation) SetFileID(i int) {
+	m.file = &i
+}
+
+// FileID returns the value of the "file_id" field in the mutation.
+func (m *WorkspaceEntryMutation) FileID() (r int, exists bool) {
+	v := m.file
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFileID returns the old "file_id" field's value of the WorkspaceEntry entity.
+// If the WorkspaceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceEntryMutation) OldFileID(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFileID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFileID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFileID: %w", err)
+	}
+	return oldValue.FileID, nil
+}
+
+// ResetFileID resets all changes to the "file_id" field.
+func (m *WorkspaceEntryMutation) ResetFileID() {
+	m.file = nil
+}
+
+// SetStarredAt sets the "starred_at" field.
+func (m *WorkspaceEntryMutation) SetStarredAt(i int64) {
+	m.starred_at = &i
+	m.addstarred_at = nil
+}
+
+// StarredAt returns the value of the "starred_at" field in the mutation.
+func (m *WorkspaceEntryMutation) StarredAt() (r int64, exists bool) {
+	v := m.starred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStarredAt returns the old "starred_at" field's value of the WorkspaceEntry entity.
+// If the WorkspaceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceEntryMutation) OldStarredAt(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStarredAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStarredAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStarredAt: %w", err)
+	}
+	return oldValue.StarredAt, nil
+}
+
+// AddStarredAt adds i to the "starred_at" field.
+func (m *WorkspaceEntryMutation) AddStarredAt(i int64) {
+	if m.addstarred_at != nil {
+		*m.addstarred_at += i
+	} else {
+		m.addstarred_at = &i
+	}
+}
+
+// AddedStarredAt returns the value that was added to the "starred_at" field in this mutation.
+func (m *WorkspaceEntryMutation) AddedStarredAt() (r int64, exists bool) {
+	v := m.addstarred_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetStarredAt resets all changes to the "starred_at" field.
+func (m *WorkspaceEntryMutation) ResetStarredAt() {
+	m.starred_at = nil
+	m.addstarred_at = nil
+}
+
+// SetOpenedAt sets the "opened_at" field.
+func (m *WorkspaceEntryMutation) SetOpenedAt(i int64) {
+	m.opened_at = &i
+	m.addopened_at = nil
+}
+
+// OpenedAt returns the value of the "opened_at" field in the mutation.
+func (m *WorkspaceEntryMutation) OpenedAt() (r int64, exists bool) {
+	v := m.opened_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOpenedAt returns the old "opened_at" field's value of the WorkspaceEntry entity.
+// If the WorkspaceEntry object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *WorkspaceEntryMutation) OldOpenedAt(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOpenedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOpenedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOpenedAt: %w", err)
+	}
+	return oldValue.OpenedAt, nil
+}
+
+// AddOpenedAt adds i to the "opened_at" field.
+func (m *WorkspaceEntryMutation) AddOpenedAt(i int64) {
+	if m.addopened_at != nil {
+		*m.addopened_at += i
+	} else {
+		m.addopened_at = &i
+	}
+}
+
+// AddedOpenedAt returns the value that was added to the "opened_at" field in this mutation.
+func (m *WorkspaceEntryMutation) AddedOpenedAt() (r int64, exists bool) {
+	v := m.addopened_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOpenedAt resets all changes to the "opened_at" field.
+func (m *WorkspaceEntryMutation) ResetOpenedAt() {
+	m.opened_at = nil
+	m.addopened_at = nil
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *WorkspaceEntryMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[workspaceentry.FieldUserID] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *WorkspaceEntryMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *WorkspaceEntryMutation) UserIDs() (ids []int) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *WorkspaceEntryMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// ClearFile clears the "file" edge to the File entity.
+func (m *WorkspaceEntryMutation) ClearFile() {
+	m.clearedfile = true
+	m.clearedFields[workspaceentry.FieldFileID] = struct{}{}
+}
+
+// FileCleared reports if the "file" edge to the File entity was cleared.
+func (m *WorkspaceEntryMutation) FileCleared() bool {
+	return m.clearedfile
+}
+
+// FileIDs returns the "file" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// FileID instead. It exists only for internal usage by the builders.
+func (m *WorkspaceEntryMutation) FileIDs() (ids []int) {
+	if id := m.file; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetFile resets all changes to the "file" edge.
+func (m *WorkspaceEntryMutation) ResetFile() {
+	m.file = nil
+	m.clearedfile = false
+}
+
+// Where appends a list predicates to the WorkspaceEntryMutation builder.
+func (m *WorkspaceEntryMutation) Where(ps ...predicate.WorkspaceEntry) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the WorkspaceEntryMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *WorkspaceEntryMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.WorkspaceEntry, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *WorkspaceEntryMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *WorkspaceEntryMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (WorkspaceEntry).
+func (m *WorkspaceEntryMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *WorkspaceEntryMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.user != nil {
+		fields = append(fields, workspaceentry.FieldUserID)
+	}
+	if m.file != nil {
+		fields = append(fields, workspaceentry.FieldFileID)
+	}
+	if m.starred_at != nil {
+		fields = append(fields, workspaceentry.FieldStarredAt)
+	}
+	if m.opened_at != nil {
+		fields = append(fields, workspaceentry.FieldOpenedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *WorkspaceEntryMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case workspaceentry.FieldUserID:
+		return m.UserID()
+	case workspaceentry.FieldFileID:
+		return m.FileID()
+	case workspaceentry.FieldStarredAt:
+		return m.StarredAt()
+	case workspaceentry.FieldOpenedAt:
+		return m.OpenedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *WorkspaceEntryMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case workspaceentry.FieldUserID:
+		return m.OldUserID(ctx)
+	case workspaceentry.FieldFileID:
+		return m.OldFileID(ctx)
+	case workspaceentry.FieldStarredAt:
+		return m.OldStarredAt(ctx)
+	case workspaceentry.FieldOpenedAt:
+		return m.OldOpenedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown WorkspaceEntry field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkspaceEntryMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case workspaceentry.FieldUserID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserID(v)
+		return nil
+	case workspaceentry.FieldFileID:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFileID(v)
+		return nil
+	case workspaceentry.FieldStarredAt:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStarredAt(v)
+		return nil
+	case workspaceentry.FieldOpenedAt:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOpenedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WorkspaceEntry field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *WorkspaceEntryMutation) AddedFields() []string {
+	var fields []string
+	if m.addstarred_at != nil {
+		fields = append(fields, workspaceentry.FieldStarredAt)
+	}
+	if m.addopened_at != nil {
+		fields = append(fields, workspaceentry.FieldOpenedAt)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *WorkspaceEntryMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case workspaceentry.FieldStarredAt:
+		return m.AddedStarredAt()
+	case workspaceentry.FieldOpenedAt:
+		return m.AddedOpenedAt()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *WorkspaceEntryMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case workspaceentry.FieldStarredAt:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddStarredAt(v)
+		return nil
+	case workspaceentry.FieldOpenedAt:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOpenedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown WorkspaceEntry numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *WorkspaceEntryMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *WorkspaceEntryMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *WorkspaceEntryMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown WorkspaceEntry nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *WorkspaceEntryMutation) ResetField(name string) error {
+	switch name {
+	case workspaceentry.FieldUserID:
+		m.ResetUserID()
+		return nil
+	case workspaceentry.FieldFileID:
+		m.ResetFileID()
+		return nil
+	case workspaceentry.FieldStarredAt:
+		m.ResetStarredAt()
+		return nil
+	case workspaceentry.FieldOpenedAt:
+		m.ResetOpenedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown WorkspaceEntry field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *WorkspaceEntryMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.user != nil {
+		edges = append(edges, workspaceentry.EdgeUser)
+	}
+	if m.file != nil {
+		edges = append(edges, workspaceentry.EdgeFile)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *WorkspaceEntryMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case workspaceentry.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	case workspaceentry.EdgeFile:
+		if id := m.file; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *WorkspaceEntryMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *WorkspaceEntryMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *WorkspaceEntryMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.cleareduser {
+		edges = append(edges, workspaceentry.EdgeUser)
+	}
+	if m.clearedfile {
+		edges = append(edges, workspaceentry.EdgeFile)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *WorkspaceEntryMutation) EdgeCleared(name string) bool {
+	switch name {
+	case workspaceentry.EdgeUser:
+		return m.cleareduser
+	case workspaceentry.EdgeFile:
+		return m.clearedfile
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *WorkspaceEntryMutation) ClearEdge(name string) error {
+	switch name {
+	case workspaceentry.EdgeUser:
+		m.ClearUser()
+		return nil
+	case workspaceentry.EdgeFile:
+		m.ClearFile()
+		return nil
+	}
+	return fmt.Errorf("unknown WorkspaceEntry unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *WorkspaceEntryMutation) ResetEdge(name string) error {
+	switch name {
+	case workspaceentry.EdgeUser:
+		m.ResetUser()
+		return nil
+	case workspaceentry.EdgeFile:
+		m.ResetFile()
+		return nil
+	}
+	return fmt.Errorf("unknown WorkspaceEntry edge %s", name)
 }

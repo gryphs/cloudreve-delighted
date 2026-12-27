@@ -53,6 +53,8 @@ const (
 	EdgeShares = "shares"
 	// EdgeDirectLinks holds the string denoting the direct_links edge name in mutations.
 	EdgeDirectLinks = "direct_links"
+	// EdgeWorkspaceEntries holds the string denoting the workspace_entries edge name in mutations.
+	EdgeWorkspaceEntries = "workspace_entries"
 	// Table holds the table name of the file in the database.
 	Table = "files"
 	// OwnerTable is the table that holds the owner relation/edge.
@@ -103,6 +105,13 @@ const (
 	DirectLinksInverseTable = "direct_links"
 	// DirectLinksColumn is the table column denoting the direct_links relation/edge.
 	DirectLinksColumn = "file_id"
+	// WorkspaceEntriesTable is the table that holds the workspace_entries relation/edge.
+	WorkspaceEntriesTable = "workspace_entries"
+	// WorkspaceEntriesInverseTable is the table name for the WorkspaceEntry entity.
+	// It exists in this package in order to avoid circular dependency with the "workspaceentry" package.
+	WorkspaceEntriesInverseTable = "workspace_entries"
+	// WorkspaceEntriesColumn is the table column denoting the workspace_entries relation/edge.
+	WorkspaceEntriesColumn = "file_id"
 )
 
 // Columns holds all SQL columns for file fields.
@@ -302,6 +311,20 @@ func ByDirectLinks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newDirectLinksStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
+
+// ByWorkspaceEntriesCount orders the results by workspace_entries count.
+func ByWorkspaceEntriesCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newWorkspaceEntriesStep(), opts...)
+	}
+}
+
+// ByWorkspaceEntries orders the results by workspace_entries terms.
+func ByWorkspaceEntries(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newWorkspaceEntriesStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
 func newOwnerStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -356,5 +379,12 @@ func newDirectLinksStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DirectLinksInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, DirectLinksTable, DirectLinksColumn),
+	)
+}
+func newWorkspaceEntriesStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(WorkspaceEntriesInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, WorkspaceEntriesTable, WorkspaceEntriesColumn),
 	)
 }

@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
@@ -69,6 +70,7 @@ func (File) Edges() []ent.Edge {
 		edge.To("entities", Entity.Type),
 		edge.To("shares", Share.Type),
 		edge.To("direct_links", DirectLink.Type),
+		edge.To("workspace_entries", WorkspaceEntry.Type).Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

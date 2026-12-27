@@ -19,6 +19,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 )
 
@@ -330,6 +331,21 @@ func (fu *FileUpdate) AddDirectLinks(d ...*DirectLink) *FileUpdate {
 	return fu.AddDirectLinkIDs(ids...)
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (fu *FileUpdate) AddWorkspaceEntryIDs(ids ...int) *FileUpdate {
+	fu.mutation.AddWorkspaceEntryIDs(ids...)
+	return fu
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (fu *FileUpdate) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return fu.AddWorkspaceEntryIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fu *FileUpdate) Mutation() *FileMutation {
 	return fu.mutation
@@ -456,6 +472,27 @@ func (fu *FileUpdate) RemoveDirectLinks(d ...*DirectLink) *FileUpdate {
 		ids[i] = d[i].ID
 	}
 	return fu.RemoveDirectLinkIDs(ids...)
+}
+
+// ClearWorkspaceEntries clears all "workspace_entries" edges to the WorkspaceEntry entity.
+func (fu *FileUpdate) ClearWorkspaceEntries() *FileUpdate {
+	fu.mutation.ClearWorkspaceEntries()
+	return fu
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to WorkspaceEntry entities by IDs.
+func (fu *FileUpdate) RemoveWorkspaceEntryIDs(ids ...int) *FileUpdate {
+	fu.mutation.RemoveWorkspaceEntryIDs(ids...)
+	return fu
+}
+
+// RemoveWorkspaceEntries removes "workspace_entries" edges to WorkspaceEntry entities.
+func (fu *FileUpdate) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdate {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return fu.RemoveWorkspaceEntryIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -853,6 +890,51 @@ func (fu *FileUpdate) sqlSave(ctx context.Context) (n int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
+	if fu.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.RemovedWorkspaceEntriesIDs(); len(nodes) > 0 && !fu.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fu.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
 	if n, err = sqlgraph.UpdateNodes(ctx, fu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{file.Label}
@@ -1168,6 +1250,21 @@ func (fuo *FileUpdateOne) AddDirectLinks(d ...*DirectLink) *FileUpdateOne {
 	return fuo.AddDirectLinkIDs(ids...)
 }
 
+// AddWorkspaceEntryIDs adds the "workspace_entries" edge to the WorkspaceEntry entity by IDs.
+func (fuo *FileUpdateOne) AddWorkspaceEntryIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.AddWorkspaceEntryIDs(ids...)
+	return fuo
+}
+
+// AddWorkspaceEntries adds the "workspace_entries" edges to the WorkspaceEntry entity.
+func (fuo *FileUpdateOne) AddWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return fuo.AddWorkspaceEntryIDs(ids...)
+}
+
 // Mutation returns the FileMutation object of the builder.
 func (fuo *FileUpdateOne) Mutation() *FileMutation {
 	return fuo.mutation
@@ -1294,6 +1391,27 @@ func (fuo *FileUpdateOne) RemoveDirectLinks(d ...*DirectLink) *FileUpdateOne {
 		ids[i] = d[i].ID
 	}
 	return fuo.RemoveDirectLinkIDs(ids...)
+}
+
+// ClearWorkspaceEntries clears all "workspace_entries" edges to the WorkspaceEntry entity.
+func (fuo *FileUpdateOne) ClearWorkspaceEntries() *FileUpdateOne {
+	fuo.mutation.ClearWorkspaceEntries()
+	return fuo
+}
+
+// RemoveWorkspaceEntryIDs removes the "workspace_entries" edge to WorkspaceEntry entities by IDs.
+func (fuo *FileUpdateOne) RemoveWorkspaceEntryIDs(ids ...int) *FileUpdateOne {
+	fuo.mutation.RemoveWorkspaceEntryIDs(ids...)
+	return fuo
+}
+
+// RemoveWorkspaceEntries removes "workspace_entries" edges to WorkspaceEntry entities.
+func (fuo *FileUpdateOne) RemoveWorkspaceEntries(w ...*WorkspaceEntry) *FileUpdateOne {
+	ids := make([]int, len(w))
+	for i := range w {
+		ids[i] = w[i].ID
+	}
+	return fuo.RemoveWorkspaceEntryIDs(ids...)
 }
 
 // Where appends a list predicates to the FileUpdate builder.
@@ -1714,6 +1832,51 @@ func (fuo *FileUpdateOne) sqlSave(ctx context.Context) (_node *File, err error) 
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(directlink.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if fuo.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.RemovedWorkspaceEntriesIDs(); len(nodes) > 0 && !fuo.mutation.WorkspaceEntriesCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := fuo.mutation.WorkspaceEntriesIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   file.WorkspaceEntriesTable,
+			Columns: []string{file.WorkspaceEntriesColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(workspaceentry.FieldID, field.TypeInt),
 			},
 		}
 		for _, k := range nodes {

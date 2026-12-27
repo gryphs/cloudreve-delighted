@@ -19,23 +19,25 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
+	"github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 )
 
 // FileQuery is the builder for querying File entities.
 type FileQuery struct {
 	config
-	ctx                 *QueryContext
-	order               []file.OrderOption
-	inters              []Interceptor
-	predicates          []predicate.File
-	withOwner           *UserQuery
-	withStoragePolicies *StoragePolicyQuery
-	withParent          *FileQuery
-	withChildren        *FileQuery
-	withMetadata        *MetadataQuery
-	withEntities        *EntityQuery
-	withShares          *ShareQuery
-	withDirectLinks     *DirectLinkQuery
+	ctx                  *QueryContext
+	order                []file.OrderOption
+	inters               []Interceptor
+	predicates           []predicate.File
+	withOwner            *UserQuery
+	withStoragePolicies  *StoragePolicyQuery
+	withParent           *FileQuery
+	withChildren         *FileQuery
+	withMetadata         *MetadataQuery
+	withEntities         *EntityQuery
+	withShares           *ShareQuery
+	withDirectLinks      *DirectLinkQuery
+	withWorkspaceEntries *WorkspaceEntryQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -248,6 +250,28 @@ func (fq *FileQuery) QueryDirectLinks() *DirectLinkQuery {
 	return query
 }
 
+// QueryWorkspaceEntries chains the current query on the "workspace_entries" edge.
+func (fq *FileQuery) QueryWorkspaceEntries() *WorkspaceEntryQuery {
+	query := (&WorkspaceEntryClient{config: fq.config}).Query()
+	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
+		if err := fq.prepareQuery(ctx); err != nil {
+			return nil, err
+		}
+		selector := fq.sqlQuery(ctx)
+		if err := selector.Err(); err != nil {
+			return nil, err
+		}
+		step := sqlgraph.NewStep(
+			sqlgraph.From(file.Table, file.FieldID, selector),
+			sqlgraph.To(workspaceentry.Table, workspaceentry.FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, file.WorkspaceEntriesTable, file.WorkspaceEntriesColumn),
+		)
+		fromU = sqlgraph.SetNeighbors(fq.driver.Dialect(), step)
+		return fromU, nil
+	}
+	return query
+}
+
 // First returns the first File entity from the query.
 // Returns a *NotFoundError when no File was found.
 func (fq *FileQuery) First(ctx context.Context) (*File, error) {
@@ -435,19 +459,20 @@ func (fq *FileQuery) Clone() *FileQuery {
 		return nil
 	}
 	return &FileQuery{
-		config:              fq.config,
-		ctx:                 fq.ctx.Clone(),
-		order:               append([]file.OrderOption{}, fq.order...),
-		inters:              append([]Interceptor{}, fq.inters...),
-		predicates:          append([]predicate.File{}, fq.predicates...),
-		withOwner:           fq.withOwner.Clone(),
-		withStoragePolicies: fq.withStoragePolicies.Clone(),
-		withParent:          fq.withParent.Clone(),
-		withChildren:        fq.withChildren.Clone(),
-		withMetadata:        fq.withMetadata.Clone(),
-		withEntities:        fq.withEntities.Clone(),
-		withShares:          fq.withShares.Clone(),
-		withDirectLinks:     fq.withDirectLinks.Clone(),
+		config:               fq.config,
+		ctx:                  fq.ctx.Clone(),
+		order:                append([]file.OrderOption{}, fq.order...),
+		inters:               append([]Interceptor{}, fq.inters...),
+		predicates:           append([]predicate.File{}, fq.predicates...),
+		withOwner:            fq.withOwner.Clone(),
+		withStoragePolicies:  fq.withStoragePolicies.Clone(),
+		withParent:           fq.withParent.Clone(),
+		withChildren:         fq.withChildren.Clone(),
+		withMetadata:         fq.withMetadata.Clone(),
+		withEntities:         fq.withEntities.Clone(),
+		withShares:           fq.withShares.Clone(),
+		withDirectLinks:      fq.withDirectLinks.Clone(),
+		withWorkspaceEntries: fq.withWorkspaceEntries.Clone(),
 		// clone intermediate query.
 		sql:  fq.sql.Clone(),
 		path: fq.path,
@@ -542,6 +567,17 @@ func (fq *FileQuery) WithDirectLinks(opts ...func(*DirectLinkQuery)) *FileQuery 
 	return fq
 }
 
+// WithWorkspaceEntries tells the query-builder to eager-load the nodes that are connected to
+// the "workspace_entries" edge. The optional arguments are used to configure the query builder of the edge.
+func (fq *FileQuery) WithWorkspaceEntries(opts ...func(*WorkspaceEntryQuery)) *FileQuery {
+	query := (&WorkspaceEntryClient{config: fq.config}).Query()
+	for _, opt := range opts {
+		opt(query)
+	}
+	fq.withWorkspaceEntries = query
+	return fq
+}
+
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -620,7 +656,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 	var (
 		nodes       = []*File{}
 		_spec       = fq.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [9]bool{
 			fq.withOwner != nil,
 			fq.withStoragePolicies != nil,
 			fq.withParent != nil,
@@ -629,6 +665,7 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 			fq.withEntities != nil,
 			fq.withShares != nil,
 			fq.withDirectLinks != nil,
+			fq.withWorkspaceEntries != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -699,6 +736,13 @@ func (fq *FileQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*File, e
 		if err := fq.loadDirectLinks(ctx, query, nodes,
 			func(n *File) { n.Edges.DirectLinks = []*DirectLink{} },
 			func(n *File, e *DirectLink) { n.Edges.DirectLinks = append(n.Edges.DirectLinks, e) }); err != nil {
+			return nil, err
+		}
+	}
+	if query := fq.withWorkspaceEntries; query != nil {
+		if err := fq.loadWorkspaceEntries(ctx, query, nodes,
+			func(n *File) { n.Edges.WorkspaceEntries = []*WorkspaceEntry{} },
+			func(n *File, e *WorkspaceEntry) { n.Edges.WorkspaceEntries = append(n.Edges.WorkspaceEntries, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -959,6 +1003,36 @@ func (fq *FileQuery) loadDirectLinks(ctx context.Context, query *DirectLinkQuery
 	}
 	query.Where(predicate.DirectLink(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(file.DirectLinksColumn), fks...))
+	}))
+	neighbors, err := query.All(ctx)
+	if err != nil {
+		return err
+	}
+	for _, n := range neighbors {
+		fk := n.FileID
+		node, ok := nodeids[fk]
+		if !ok {
+			return fmt.Errorf(`unexpected referenced foreign-key "file_id" returned %v for node %v`, fk, n.ID)
+		}
+		assign(node, n)
+	}
+	return nil
+}
+func (fq *FileQuery) loadWorkspaceEntries(ctx context.Context, query *WorkspaceEntryQuery, nodes []*File, init func(*File), assign func(*File, *WorkspaceEntry)) error {
+	fks := make([]driver.Value, 0, len(nodes))
+	nodeids := make(map[int]*File)
+	for i := range nodes {
+		fks = append(fks, nodes[i].ID)
+		nodeids[nodes[i].ID] = nodes[i]
+		if init != nil {
+			init(nodes[i])
+		}
+	}
+	if len(query.ctx.Fields) > 0 {
+		query.ctx.AppendFieldOnce(workspaceentry.FieldFileID)
+	}
+	query.Where(predicate.WorkspaceEntry(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(file.WorkspaceEntriesColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {
