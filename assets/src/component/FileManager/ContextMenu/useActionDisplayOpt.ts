@@ -117,7 +117,7 @@ export const getActionOpt = (
     }
 
     const parentCap = new Boolset(parent.capability);
-    display.showCreateFolder = parentCap.enabled(NavigatorCapability.create_file) && parent.owned;
+    display.showCreateFolder = parentCap.enabled(NavigatorCapability.create_file);
     display.showCreateFile = display.showCreateFolder && fmIndex == FileManagerIndex.main;
     display.showUpload = display.showCreateFile;
     if (display.showCreateFile) {
@@ -140,7 +140,11 @@ export const getActionOpt = (
   const parentUrl = new CrUri(targets?.[0]?.path ?? defaultPath);
   targets.forEach((target) => {
     let readable = true;
-    let updatable = target.owned && parentUrl.fs() != Filesystem.share;
+    let updatable =
+      parentUrl.fs() === Filesystem.share
+        ? new Boolset(target.capability).enabled(NavigatorCapability.rename_file) ||
+          new Boolset(target.capability).enabled(NavigatorCapability.soft_delete)
+        : !!target.owned;
 
     if (display.allReadable && !readable) {
       display.allReadable = false;
@@ -306,6 +310,7 @@ export const getActionOpt = (
     display.orCapability.enabled(NavigatorCapability.update_metadata);
 
   display.showMore =
+    (targets.length > 0 && targets.every((f) => f.owned)) ||
     display.showVersionControl ||
     display.showManageShares ||
     display.showCreateArchive ||

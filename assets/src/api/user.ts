@@ -26,6 +26,8 @@ export interface User {
   share_links_in_profile?: ShareLinksInProfileLevel;
 }
 export interface Group {
+  restrict_guests?: boolean;
+  disable_relocation?: boolean;
   id: string;
   name: string;
   permission?: string;

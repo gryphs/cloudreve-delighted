@@ -72,6 +72,9 @@ export interface Entity {
 }
 
 export interface Share {
+  access?: Record<string, number>;
+  price?: number;
+  purchased?: boolean;
   id: string;
   name?: string;
   expires?: string;
@@ -302,6 +305,9 @@ export interface PatchMetadataService extends MultipleUriService {
 }
 
 export interface ShareCreateService {
+  access?: Record<string, number>;
+  price?: number;
+  purchased?: boolean;
   uri: string;
   downloads?: number;
   is_private?: boolean;

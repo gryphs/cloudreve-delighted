@@ -1,3 +1,4 @@
+import Controls from "../Controls";
 import { Button, ButtonGroup, styled, useMediaQuery, useTheme } from "@mui/material";
 import { bindPopover } from "material-ui-popup-state";
 import { bindMenu, bindTrigger, usePopupState } from "material-ui-popup-state/hooks";
@@ -48,6 +49,7 @@ const TopActions = () => {
   });
   return (
     <>
+      {fmIndex === 0 && <Controls />}
       <ActionButtonGroup variant="outlined">
         <ActionButton
           disabled={isSingleFileView}

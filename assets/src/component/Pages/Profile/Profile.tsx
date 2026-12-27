@@ -1,3 +1,4 @@
+import { Report } from "../../FileManager/Report";
 import * as React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Box, Container, FormControl, Grid, ListItemText, SelectChangeEvent } from "@mui/material";
@@ -96,6 +97,7 @@ const Profile = () => {
     <PageContainer>
       <Container maxWidth="lg">
         <PageHeader title={user?.nickname ?? "-"} />
+        {user && <Report kind="user" id={user.id} name={user.nickname} />}
         <Box
           sx={{
             backgroundColor: (theme) =>

@@ -1,3 +1,4 @@
+import Identity from "./Identity";
 import { Icon } from "@iconify/react";
 import { LoadingButton } from "@mui/lab";
 import {
@@ -252,6 +253,7 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
 
   return (
     <Stack spacing={3}>
+      <Identity />
       <SettingForm title={t("login.password")} lgWidth={5}>
         <Collapse in={!showResetPassword}>
           <SecondaryButton

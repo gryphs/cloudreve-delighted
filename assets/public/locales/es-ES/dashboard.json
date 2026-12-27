@@ -112,7 +112,6 @@
     "discordCommunity": "Comunidad Discord",
     "telegram": "Grupo Telegram",
     "forum": "GitHub Discussions",
-    "buyPro": "Actualizar a Pro",
     "publishedAt": "publicado en <0></0>",
     "licenseExpireAt": "Fecha de expiración de licencia",
     "permanentLicense": "Licencia permanente",
@@ -1728,22 +1727,6 @@
     "appFeedback": "URL de Retroalimentación",
     "appForum": "URL del foro de usuarios",
     "appLinkDes": "Será mostrado en el cliente móvil, dejar vacío para ocultar el elemento del menú. Esta configuración tendrá efecto solo si la licencia VOL es válida."
-  },
-  "pro": {
-    "title": "Funciones exclusivas de la edición Pro",
-    "description": "La función que está intentando acceder solo está disponible en la edición Pro de Cloudreve, actualiza para desbloquear todas las funciones avanzadas.",
-    "proInclude": "La edición Pro incluye:",
-    "shareLinkCollabration": "Compartir enlace de colaboración",
-    "filePermission": "Gestión de permisos de archivos",
-    "multipleStoragePolicy": "Cambio de políticas de almacenamiento y políticas de almacenamiento de directorio",
-    "auditAndActivity": "Registro de actividades de archivos y sistema",
-    "vasService": "Servicios adicionales y sistema de puntos",
-    "sso": "SSO de inicio de sesión único",
-    "more": "......",
-    "later": "Más tarde",
-    "learnMore": "Más información sobre la edición Pro",
-    "promotionTitle": "Descuento especial de actualización de la edición de la comunidad",
-    "promotion": "Usa el código de descuento <0>{{code}}</0> al comprar para obtener un <1>-{{discount}}%</1> de descuento."
   },
   "abuseReport": {
     "deleteXAbuseReports": "Eliminar {{num}} reportes de abuso",

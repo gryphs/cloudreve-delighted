@@ -1,3 +1,4 @@
+import { Balance } from "../Balance";
 import { Alert, Box, Link, Stack } from "@mui/material";
 import { useContext } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -14,7 +15,13 @@ import { StoragePolicySettingContext } from "./StoragePolicySettingWrapper";
 
 const StoragePolicyForm = () => {
   const { t } = useTranslation("dashboard");
-  const { formRef, values } = useContext(StoragePolicySettingContext);
+  const { formRef, values, setPolicy } = useContext(StoragePolicySettingContext);
+  if (values.type === "load_balance")
+    return (
+      <Box component="form" ref={formRef} onSubmit={(e) => e.preventDefault()}>
+        <Balance policy={values} change={(p) => setPolicy(() => p)} />
+      </Box>
+    );
 
   return (
     <Box component={"form"} ref={formRef} onSubmit={(e) => e.preventDefault()}>

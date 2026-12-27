@@ -59,6 +59,25 @@ const TaskSummaryTitle = ({ type, summary, isInDashboard = false }: TaskSummaryT
           </Typography>
         </Box>
       );
+    case TaskType.relocate:
+      return (
+        <Trans
+          i18nKey="setting.relocateFileTo"
+          values={{
+            more: (summary?.props.src_multiple?.length ?? 0) > 3 ? "..." : "",
+            policy: summary?.props.policy_name,
+          }}
+          components={[
+            <span>
+              {summary?.props.src_multiple
+                ?.slice(0, 3)
+                .map((path) => (
+                  <StyledFileBadge key={path} variant="outlined" simplifiedFile={{ type: FileType.file, path }} />
+                ))}
+            </span>,
+          ]}
+        />
+      );
     case TaskType.create_archive:
       return (
         <Trans

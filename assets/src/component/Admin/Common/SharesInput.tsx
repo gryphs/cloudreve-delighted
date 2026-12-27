@@ -1,45 +1,52 @@
-import { Box, debounce, useTheme } from "@mui/material";
-import { useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { getShareList } from "../../../api/api.ts";
-import { Share } from "../../../api/dashboard.ts";
-import { useAppDispatch } from "../../../redux/hooks.ts";
-import { DenseAutocomplete, DenseFilledTextField, NoWrapBox, SquareChip } from "../../Common/StyledComponents.tsx";
-import FileTypeIcon from "../../FileManager/Explorer/FileTypeIcon.tsx";
-import LinkDismiss from "../../Icons/LinkDismiss.tsx";
+import { Autocomplete, TextField } from "@mui/material";
+import { useEffect, useState } from "react";
+import { getShareList } from "../../../api/api";
+import { useAppDispatch } from "../../../redux/hooks";
 
-export interface SharesInputProps {}
-
-const SharesInput = (props: SharesInputProps) => {
-  const theme = useTheme();
-  const { t } = useTranslation();
-  const [options, setOptions] = useState<number[]>([]);
-
+export default function SharesInput({ ids, change }: { ids: number[]; change: (ids: number[]) => void }) {
+  const dispatch = useAppDispatch();
+  const [options, set] = useState<Record<number, string>>({});
+  const [keyword, search] = useState("");
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(() => {
+      const list = /^\d+$/.test(keyword) ? [Number(keyword)] : ids;
+      dispatch(
+        getShareList({
+          page: 1,
+          page_size: 50,
+          order_by: "id",
+          order_direction: "desc",
+          conditions: list.length ? { share_id: list.join(",") } : {},
+        }),
+      ).then((r) => {
+        if (active)
+          set((v) => ({
+            ...v,
+            ...Object.fromEntries(
+              r.shares
+                .filter((s) => !s.password && !s.props?.price && s.edges.file)
+                .map((s) => [s.id, s.edges.file?.name]),
+            ),
+          }));
+      });
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [keyword, ids, dispatch]);
   return (
-    <DenseAutocomplete
+    <Autocomplete
       multiple
-      options={options}
-      blurOnSelect
-      renderInput={(params) => (
-        <DenseFilledTextField
-          {...params}
-          sx={{
-            "& .MuiInputBase-root": {},
-            "& .MuiInputBase-root.MuiOutlinedInput-root": {
-              paddingTop: theme.spacing(0.6),
-              paddingBottom: theme.spacing(0.6),
-            },
-            mt: 0,
-          }}
-          variant="outlined"
-          margin="dense"
-          placeholder={t("dashboard:settings.searchShare")}
-          type="text"
-          fullWidth
-        />
-      )}
+      size="small"
+      filterSelectedOptions
+      options={Object.keys(options).map(Number)}
+      value={ids}
+      getOptionLabel={(id) => (options[id] ?? "分享") + " #" + id}
+      onInputChange={(_, q) => search(q)}
+      onChange={(_, v) => change(v)}
+      renderInput={(params) => <TextField {...params} placeholder="搜索分享 ID…" />}
     />
   );
-};
-
-export default SharesInput;
+}

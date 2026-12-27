@@ -112,7 +112,6 @@
     "discordCommunity": "Discord community",
     "telegram": "Telegram group",
     "forum": "GitHub Discussions",
-    "buyPro": "Upgrade to Pro",
     "publishedAt": "published at <0></0>",
     "licenseExpireAt": "License expiration date",
     "permanentLicense": "Permanent license",
@@ -1233,7 +1232,6 @@
     "nameOfGroupDes": "Name of the group, used to display to users.",
     "availablePolicies": "Available storage policies",
     "availablePoliciesDes": "Select the storage policies that this group can use. Modifying this setting will not affect the files uploaded by users.",
-    "availablePolicyDesPro": "Multi-selectable, users can freely switch storage policies within the selected range.",
     "initialStorageQuota": "Initial storage quota",
     "initialStorageQuotaDes": "Max storage can used by single user under this group.",
     "isAdmin": "Admin group",
@@ -1730,22 +1728,6 @@
     "appFeedback": "Feedback URL",
     "appForum": "User forum URL",
     "appLinkDes": "Will be displayed in mobile client, leave empty to hide menu item. This setting will take effect only if VOL license is valid."
-  },
-  "pro": {
-    "title": "Pro edition exclusive features",
-    "description": "The feature you are trying to access is only available in the Cloudreve Pro edition, upgrade to unlock all advanced features.",
-    "proInclude": "Pro edition includes:",
-    "shareLinkCollabration": "Collaboration via share links",
-    "filePermission": "File permission management",
-    "multipleStoragePolicy": "Multiple storage policies and directory storage policy switching",
-    "auditAndActivity": "File and system activity logs",
-    "vasService": "VAS service and credit system",
-    "sso": "SSO single sign-on",
-    "more": "......",
-    "later": "Maybe later",
-    "learnMore": "Learn more",
-    "promotionTitle": "Community edition upgrade special discount",
-    "promotion": "Use the promotion code <0>{{code}}</0> when purchasing to apply a <1>-{{discount}}%</1> discount."
   },
   "abuseReport": {
     "deleteXAbuseReports": "Delete {{num}} abuse reports",

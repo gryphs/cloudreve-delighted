@@ -1,3 +1,4 @@
+import { Purchase, Report } from "../Report";
 import { Button, Skeleton, styled, SvgIconProps, Tooltip } from "@mui/material";
 import { bindHover, bindPopover } from "material-ui-popup-state";
 import { usePopupState } from "material-ui-popup-state/hooks";
@@ -283,6 +284,12 @@ const BreadcrumbButton = ({ name, is_root, is_latest, path, displayOnly, ...rest
           </Tooltip>
         )}
       </BreadcrumbButtonBase>
+      {shareInfo && is_root && !displayOnly && (
+        <>
+          <Purchase share={shareInfo} />
+          <Report kind="share" name={shareInfo.name ?? displayName ?? shareInfo.id} id={shareInfo.id} />
+        </>
+      )}
       {shareInfo && displayName && (
         <ShareInfoPopover displayName={displayName} shareInfo={shareInfo} {...bindPopover(popupState)} />
       )}

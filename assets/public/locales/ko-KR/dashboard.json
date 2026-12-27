@@ -112,7 +112,6 @@
     "discordCommunity": "Discord 커뮤니티",
     "telegram": "Telegram 커뮤니티",
     "forum": "커뮤니티 포럼",
-    "buyPro": "Pro로 업그레이드",
     "publishedAt": "<0></0>에 게시됨",
     "licenseExpireAt": "라이선스 만료일",
     "permanentLicense": "영구 라이선스",
@@ -1727,22 +1726,6 @@
     "appFeedback": "피드백 페이지 URL",
     "appForum": "사용자 포럼 URL",
     "appLinkDes": "앱 설정 페이지에 표시하는 데 사용되며, 비워두면 링크 버튼을 표시하지 않습니다. VOL 라이선스가 유효할 때만 이 설정이 적용됩니다."
-  },
-  "pro": {
-    "title": "Pro 버전 전용 기능",
-    "description": "시도하는 기능은 Cloudreve Pro 버전에서만 사용할 수 있으며, 모든 고급 기능을 잠금 해제하려면 업그레이드하세요.",
-    "proInclude": "Pro 버전 포함:",
-    "shareLinkCollabration": "공유 링크 협업 편집",
-    "filePermission": "파일 권한 관리",
-    "multipleStoragePolicy": "다중 스토리지 정책 및 디렉터리 스토리지 정책 전환",
-    "auditAndActivity": "파일 및 시스템 활동 로그",
-    "vasService": "부가 서비스 및 포인트 시스템",
-    "sso": "SSO 단일 로그인",
-    "more": "......",
-    "later": "나중에 보기",
-    "learnMore": "Pro 버전 자세히 보기",
-    "promotionTitle": "커뮤니티 버전 업그레이드 특별 할인",
-    "promotion": "구매 시 할인 코드 <0>{{code}}</0>를 사용하여 <1>-{{discount}}%</1> 할인을 받으세요."
   },
   "abuseReport": {
     "deleteXAbuseReports": "{{num}}개 신고 삭제",

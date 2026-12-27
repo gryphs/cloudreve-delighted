@@ -191,6 +191,14 @@ export const router = createBrowserRouter([
                 },
               },
               {
+                path: "event",
+                lazy: async () => ({ Component: (await import("../component/FileManager/Activity")).default }),
+              },
+              {
+                path: "abuse",
+                lazy: async () => ({ Component: (await import("../component/FileManager/Activity")).default }),
+              },
+              {
                 path: "task",
                 async lazy() {
                   let { TaskList } = await import("../component/Admin/AdminBundle.tsx");

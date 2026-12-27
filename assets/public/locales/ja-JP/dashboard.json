@@ -112,7 +112,6 @@
     "discordCommunity": "Discordコミュニティ",
     "telegram": "Telegramグループ",
     "forum": "GitHubディスカッション",
-    "buyPro": "Pro にアップグレード",
     "publishedAt": "公開日 <0></0>",
     "licenseExpireAt": "ライセンス有効期限",
     "permanentLicense": "永久",
@@ -1233,7 +1232,6 @@
     "nameOfGroupDes": "ユーザーに表示されるユーザーグループ名",
     "availablePolicies": "利用可能なストレージポリシー",
     "availablePoliciesDes": "指定ユーザーグループが利用できるストレージポリシー。この設定を変更しても、ユーザーが既にアップロードしたファイルには影響しません。",
-    "availablePolicyDesPro": "複数選択可能。ユーザーは選択範囲内でストレージポリシーを自由に切り替えることができます。",
     "initialStorageQuota": "初期容量",
     "initialStorageQuotaDes": "ユーザーグループ下のユーザーの初期最大容量。",
     "isAdmin": "管理者ユーザーグループ",
@@ -1730,22 +1728,6 @@
     "appFeedback": "フィードバックページURL",
     "appForum": "ユーザーフォーラムURL",
     "appLinkDes": "アプリ設定画面に表示するURL（空欄の場合は非表示。VOL認証有効時のみ有効）"
-  },
-  "pro": {
-    "title": "Pro版限定機能",
-    "description": "この機能はCloudreve Pro版でのみ利用可能です。すべての高度な機能をアンロックするにはアップグレードしてください。",
-    "proInclude": "Pro版には以下が含まれます：",
-    "shareLinkCollabration": "共有リンク共同編集",
-    "filePermission": "ファイル権限管理",
-    "multipleStoragePolicy": "複数ストレージ戦略とディレクトリストレージ戦略の切り替え",
-    "auditAndActivity": "ファイルとシステムアクティビティログ",
-    "vasService": "付加価値サービスとポイントシステム",
-    "sso": "SSOシングルサインオン",
-    "more": "......",
-    "later": "後で",
-    "learnMore": "Pro版の詳細を見る",
-    "promotionTitle": "コミュニティ版アップグレード特別割引",
-    "promotion": "購入時に<0>{{code}}</0>を使用すると、<1>-{{discount}}%</1>の割引が適用されます。"
   },
   "abuseReport": {
     "deleteXAbuseReports": "{{num}} 個の舉報を削除",

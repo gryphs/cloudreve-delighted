@@ -27,7 +27,6 @@ import ServerSetting from "./Server/ServerSetting.tsx";
 import SettingsWrapper from "./SettingWrapper.tsx";
 import SiteInformation from "./SiteInformation/SiteInformation.tsx";
 import UserSession from "./UserSession/UserSession.tsx";
-import VAS from "./VAS/VAS.tsx";
 
 export const StyledInputAdornment = styled(InputAdornment)(({ theme }) => ({
   fontSize: theme.typography.body2.fontSize,
@@ -71,7 +70,6 @@ export enum SettingsPageTab {
   Captcha = "captcha",
   FileSystem = "fileSystem",
   MediaProcessing = "mediaProcessing",
-  VAS = "vas",
   Email = "email",
   Queue = "queue",
   Appearance = "appearance",
@@ -107,11 +105,7 @@ const Settings = () => {
           value: SettingsPageTab.MediaProcessing,
           icon: <FilmstripImage />,
         },
-        {
-          label: t("vas.vas"),
-          value: SettingsPageTab.VAS,
-          icon: <Currency />,
-        },
+
         {
           label: t("nav.email"),
           value: SettingsPageTab.Email,
@@ -185,6 +179,16 @@ const Settings = () => {
                     "register_enabled",
                     "email_active",
                     "default_group",
+                    "filter_mode",
+                    "filter_domains",
+                    "filter_plus",
+                    "default_symbolics",
+                    "oidc_enabled",
+                    "oidc_name",
+                    "oidc_client",
+                    "oidc_issuer",
+                    "oidc_scopes",
+                    "oidc_signup",
                     "authn_enabled",
                     "expose_user_email",
                     "avatar_path",
@@ -275,11 +279,7 @@ const Settings = () => {
                   <Media />
                 </SettingsWrapper>
               )}
-              {tab === SettingsPageTab.VAS && (
-                <SettingsWrapper settings={[]}>
-                  <VAS />
-                </SettingsWrapper>
-              )}
+
               {tab === SettingsPageTab.Email && (
                 <SettingsWrapper
                   settings={[
@@ -319,7 +319,7 @@ const Settings = () => {
                 </SettingsWrapper>
               )}
               {tab === SettingsPageTab.Events && (
-                <SettingsWrapper settings={[]}>
+                <SettingsWrapper settings={["audit_enabled"]}>
                   <Events />
                 </SettingsWrapper>
               )}

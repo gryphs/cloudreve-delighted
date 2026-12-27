@@ -6,7 +6,7 @@ import { isTrueVal } from "../../../../session/utils.ts";
 import SizeInput from "../../../Common/SizeInput.tsx";
 import { DenseFilledTextField, DenseSelect } from "../../../Common/StyledComponents.tsx";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu.tsx";
-import SettingForm, { ProChip } from "../../../Pages/Setting/SettingForm.tsx";
+import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
 import { Code } from "../../../Common/Code.tsx";
 import GroupSelectionInput from "../../Common/GroupSelectionInput.tsx";
 import SharesInput from "../../Common/SharesInput.tsx";
@@ -127,9 +127,12 @@ const UserSession = () => {
                 <NoMarginHelperText>{t("settings.defaultGroupDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
-            <SettingForm title={t("settings.defaultSymbolics")} lgWidth={5} pro>
+            <SettingForm title={t("settings.defaultSymbolics")} lgWidth={5}>
               <FormControl>
-                <SharesInput />
+                <SharesInput
+                  ids={defaultSymbolics}
+                  change={(ids) => setSettings({ default_symbolics: JSON.stringify(ids) })}
+                />
                 <NoMarginHelperText>
                   <Trans
                     i18nKey="settings.defaultSymbolicsDes"
@@ -139,12 +142,15 @@ const UserSession = () => {
                 </NoMarginHelperText>
               </FormControl>
             </SettingForm>
-            <SettingForm title={t("vas.filterEmailProvider")} lgWidth={5} pro>
+            <SettingForm title={t("vas.filterEmailProvider")} lgWidth={5}>
               <FormControl>
-                <DenseSelect value={0}>
+                <DenseSelect
+                  value={values.filter_mode ?? "0"}
+                  onChange={(e) => setSettings({ filter_mode: String(e.target.value) })}
+                >
                   {["filterEmailProviderDisabled", "filterEmailProviderWhitelist", "filterEmailProviderBlacklist"].map(
                     (v, i) => (
-                      <SquareMenuItem value={i.toString()}>
+                      <SquareMenuItem key={i} value={i.toString()}>
                         <ListItemText
                           slotProps={{
                             primary: { variant: "body2" },
@@ -157,18 +163,28 @@ const UserSession = () => {
                   )}
                 </DenseSelect>
                 <NoMarginHelperText>{t("vas.filterEmailProviderDes")}</NoMarginHelperText>
+                {values.filter_mode !== "0" && (
+                  <DenseFilledTextField
+                    multiline
+                    minRows={3}
+                    label="邮箱过滤规则"
+                    helperText="多个域名请使用英文逗号分隔"
+                    value={values.filter_domains ?? ""}
+                    onChange={(e) => setSettings({ filter_domains: e.target.value })}
+                  />
+                )}
               </FormControl>
             </SettingForm>
-            <SettingForm lgWidth={5} pro>
+            <SettingForm lgWidth={5}>
               <FormControl fullWidth>
                 <FormControlLabel
-                  control={<Switch checked={false} />}
-                  label={
-                    <>
-                      {t("vas.disableSubAddressEmail")}
-                      <ProChip label="Pro" color="primary" size="small" />
-                    </>
+                  control={
+                    <Switch
+                      checked={values.filter_plus === "1"}
+                      onChange={(e) => setSettings({ filter_plus: e.target.checked ? "1" : "0" })}
+                    />
                   }
+                  label={<>{t("vas.disableSubAddressEmail")}</>}
                 />
                 <NoMarginHelperText>
                   <Trans i18nKey="vas.disableSubAddressEmailDes" ns={"dashboard"} components={[<Code />]} />
@@ -179,7 +195,7 @@ const UserSession = () => {
         </SettingSection>
         <SettingSection>
           <Typography variant="h6" gutterBottom sx={{ display: "flex", alignItems: "center" }}>
-            {t("settings.thirdPartySignIn")} <ProChip label="Pro" color="primary" size="small" />
+            {t("settings.thirdPartySignIn")}
           </Typography>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>

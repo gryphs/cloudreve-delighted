@@ -112,7 +112,6 @@
     "discordCommunity": "Discord 社群",
     "telegram": "Telegram 社群",
     "forum": "社区论坛",
-    "buyPro": "升级到 Pro",
     "publishedAt": "发表于 <0></0>",
     "licenseExpireAt": "授权有效期",
     "permanentLicense": "永久",
@@ -1233,7 +1232,6 @@
     "nameOfGroupDes": "用户组的名称，用于向用户展示。",
     "availablePolicies": "可用存储策略",
     "availablePoliciesDes": "指定用户组可用的存储策略，修改此设置不会影响用户已上传的文件。",
-    "availablePolicyDesPro": "可多选，用户可在选定范围内自由切换存储策略。",
     "initialStorageQuota": "初始容量",
     "initialStorageQuotaDes": "用户组下的用户初始可用最大容量。",
     "isAdmin": "管理员用户组",
@@ -1729,22 +1727,6 @@
     "appFeedback": "反馈页面 URL",
     "appForum": "用户论坛 URL",
     "appLinkDes": "用于在 App 设置页面展示，留空即不展示链接按钮，仅当 VOL 授权有效时此项设置才会生效。"
-  },
-  "pro": {
-    "title": "Pro 版本专属功能",
-    "description": "您尝试访问的功能仅在 Cloudreve Pro 版本中可用，升级以解锁所有高级功能。",
-    "proInclude": "Pro 版本包含：",
-    "shareLinkCollabration": "分享链接协同编辑",
-    "filePermission": "文件权限管理",
-    "multipleStoragePolicy": "多存储策略和目录存储策略切换",
-    "auditAndActivity": "文件和系统活动日志",
-    "vasService": "增值服务和积分系统",
-    "sso": "SSO 单点登录",
-    "more": "......",
-    "later": "稍后再说",
-    "learnMore": "了解 Pro 版本详情",
-    "promotionTitle": "社区版升级特别优惠",
-    "promotion": "购买时使用优惠码 <0>{{code}}</0>，获得 <1>-{{discount}}%</1> 折扣。"
   },
   "abuseReport": {
     "deleteXAbuseReports": "删除 {{num}} 个举报",

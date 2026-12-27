@@ -1,3 +1,4 @@
+import Access from "../../Access";
 import {
   Autocomplete,
   Checkbox,
@@ -76,6 +77,8 @@ const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
 const StyledListItemButton = styled(ListItemButton)(() => ({}));
 
 export interface ShareSetting {
+  access?: Record<string, number>;
+  price?: number;
   is_private?: boolean;
   use_custom_password?: boolean;
   password?: string;
@@ -151,6 +154,30 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
         padding: 0,
       }}
     >
+      <Access
+        single={file?.type === FileType.file}
+        value={setting.access}
+        change={(access) => onSettingChange({ ...setting, access })}
+      />
+      <ListItemButton onClick={() => onSettingChange({ ...setting, price: setting.price ? 0 : 1 })}>
+        <ListItemText primary="付费下载" />
+        <Checkbox checked={!!setting.price} />
+      </ListItemButton>
+      {!!setting.price && (
+        <TextField
+          fullWidth
+          variant="filled"
+          type="number"
+          label="需要支付的积分"
+          value={setting.price}
+          onChange={(e) =>
+            onSettingChange({
+              ...setting,
+              price: Math.min(1000000000, Math.max(1, Math.floor(Number(e.target.value)))),
+            })
+          }
+        />
+      )}
       <Accordion expanded={expanded === "is_private"} onChange={handleExpand("is_private")}>
         <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
           <StyledListItemButton>

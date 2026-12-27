@@ -36,6 +36,7 @@ export interface TaskSummary {
     dst?: string;
     src_multiple?: string[];
     dst_policy_id?: string;
+    policy_name?: string;
     failed?: number;
     total?: number;
     download?: DownloadTaskStatus;
@@ -125,6 +126,7 @@ export enum ListTaskCategory {
 }
 
 export enum TaskType {
+  relocate = "relocate",
   create_archive = "create_archive",
   extract_archive = "extract_archive",
   remote_download = "remote_download",

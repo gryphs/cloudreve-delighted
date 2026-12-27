@@ -16,7 +16,6 @@ export interface MetricsSummary {
 
 export interface Version {
   version: string;
-  pro: boolean;
   commit: string;
 }
 
@@ -53,6 +52,10 @@ export interface GroupEnt extends CommonMixin {
 }
 
 export interface GroupSetting {
+  free_shares?: boolean;
+  restrict_guests?: boolean;
+  disable_relocation?: boolean;
+  policy_ids?: number[];
   compress_size?: number;
   decompress_size?: number;
   remote_download_options?: Record<string, any>;
@@ -212,6 +215,7 @@ export enum NodeStatus {
 }
 
 export interface PolicySetting {
+  children?: { id: number; weight: number }[];
   token?: string;
   file_type?: string[];
   is_file_type_deny_list?: boolean;
@@ -247,6 +251,7 @@ export interface PolicySetting {
 }
 
 export interface User extends CommonMixin {
+  credits?: number;
   email: string;
   nick: string;
   password?: string;
@@ -551,6 +556,7 @@ export interface Share extends CommonMixin {
   expires?: string;
   remain_downloads?: number;
   props?: {
+    price?: number;
     share_view?: boolean;
     show_read_me?: boolean;
     note?: string;

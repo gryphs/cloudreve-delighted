@@ -31,6 +31,8 @@ export function createOrUpdateShareLink(
       is_private: setting.is_private,
       password: setting.password,
       share_view: setting.share_view,
+      access: setting.access,
+      price: setting.price,
       show_readme: setting.show_readme,
       downloads: setting.downloads && setting.downloads_val.value > 0 ? setting.downloads_val.value : undefined,
       expire: setting.expires && setting.expires_val.value > 0 ? setting.expires_val.value : undefined,

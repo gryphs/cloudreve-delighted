@@ -1,3 +1,5 @@
+import Accounts from "../Accounts";
+import SSO from "../SSO";
 import { ArrowBackIos } from "@mui/icons-material";
 import { LoadingButton } from "@mui/lab";
 import { Box, Button, Typography } from "@mui/material";
@@ -88,7 +90,7 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
   const app = useAppSelector((state) => state.globalState.oauthApp);
 
   const [phase, setPhase] = useState<EmailLoginPhase>(EmailLoginPhase.CollectEmail);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(new URLSearchParams(location.search).get("email") ?? "");
   const [pwd, setPwd] = useState("");
   const [otp, setOTP] = useState("");
   const [captchaGen, setCaptchaGen] = useState(0);
@@ -427,6 +429,24 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
     return phaseSetting;
   }, [phase, t, loading, sendConsent]);
 
+  const [choose, setChoose] = useState(
+    () => !isOAuthFlow && !query.has("add") && !query.has("state") && SessionManager.savedAccounts().length > 0,
+  );
+  if (choose)
+    return (
+      <>
+        <Typography variant="h6" sx={{ mb: 2 }}>
+          选择要使用的账号
+        </Typography>
+        <Accounts
+          login={(address) => {
+            setEmail(address);
+            setChoose(false);
+          }}
+        />
+      </>
+    );
+
   // Render OAuth error state
   if (oauthError) {
     return (
@@ -489,12 +509,22 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
                 />
               )}
               {phase === EmailLoginPhase.CollectEmail && (
-                <PhaseCollectEmail
-                  email={email}
-                  setEmail={setEmail}
-                  control={phaseConfig.control}
-                  onOAuthPasskeyLogin={isOAuthFlow ? handleOAuthSessionSwitch : undefined}
-                />
+                <>
+                  <PhaseCollectEmail
+                    email={email}
+                    setEmail={setEmail}
+                    control={phaseConfig.control}
+                    onOAuthPasskeyLogin={isOAuthFlow ? handleOAuthSessionSwitch : undefined}
+                  />
+                  {!isOAuthFlow && (
+                    <SSO
+                      onChallenge={(id) => {
+                        twoFaSession.current = id;
+                        setPhase(EmailLoginPhase.Collect2FA);
+                      }}
+                    />
+                  )}
+                </>
               )}
               {phase === EmailLoginPhase.Consent && app && (
                 <PhaseConsent

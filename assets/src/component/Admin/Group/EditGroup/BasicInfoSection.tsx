@@ -7,7 +7,7 @@ import Boolset from "../../../../util/boolset";
 import SizeInput from "../../../Common/SizeInput";
 import { DenseFilledTextField } from "../../../Common/StyledComponents";
 import InPrivate from "../../../Icons/InPrivate";
-import SettingForm, { ProChip } from "../../../Pages/Setting/SettingForm";
+import SettingForm from "../../../Pages/Setting/SettingForm";
 import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { AnonymousGroupID } from "../GroupRow";
 import { GroupSettingContext } from "./GroupSettingWrapper";
@@ -28,10 +28,11 @@ const BasicInfoSection = () => {
   );
 
   const onPolicyChange = useCallback(
-    (value: number) => {
+    (ids: number[]) => {
       setGroup((p: GroupEnt) => ({
         ...p,
-        edges: { ...p.edges, storage_policies: { id: value } as StoragePolicy },
+        settings: { ...p.settings, policy_ids: ids },
+        edges: { ...p.edges, storage_policies: { id: ids[0] } as StoragePolicy },
       }));
     },
     [setGroup],
@@ -79,11 +80,17 @@ const BasicInfoSection = () => {
         {values?.id != AnonymousGroupID && (
           <>
             <SettingForm title={t("group.availablePolicies")} lgWidth={5}>
-              <PolicySelectionInput value={values.edges.storage_policies?.id ?? 0} onChange={onPolicyChange} />
-              <NoMarginHelperText>{t("group.availablePoliciesDes")}</NoMarginHelperText>
-              <NoMarginHelperText>
-                <ProChip size="small" label="Pro" sx={{ ml: 0 }} /> {t("group.availablePolicyDesPro")}
-              </NoMarginHelperText>
+              <PolicySelectionInput
+                value={
+                  values.settings?.policy_ids?.length
+                    ? values.settings.policy_ids
+                    : values.edges.storage_policies
+                      ? [values.edges.storage_policies.id]
+                      : []
+                }
+                onChange={onPolicyChange}
+              />
+              <NoMarginHelperText>第一项为默认策略，用户可在各目录中切换策略。</NoMarginHelperText>
             </SettingForm>
             <SettingForm title={t("group.initialStorageQuota")} lgWidth={5}>
               <FormControl fullWidth>

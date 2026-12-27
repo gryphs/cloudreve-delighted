@@ -264,6 +264,14 @@ export class Manager {
     this.syncToStore();
   };
 
+  public savedAccounts() {
+    return Object.values(this.state.sessions).filter((s) => s.user.id !== this.state.current);
+  }
+  public selectAccount(id?: string) {
+    this.state.current = id;
+    this.syncToStore();
+  }
+
   public removeSession(uid: string) {
     delete this.state.sessions[uid];
     this.syncToStore();

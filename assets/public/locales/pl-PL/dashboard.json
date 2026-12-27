@@ -112,7 +112,6 @@
     "discordCommunity": "Społeczność Discord",
     "telegram": "Grupa Telegram",
     "forum": "Dyskusje GitHub",
-    "buyPro": "Ulepsz do Pro",
     "publishedAt": "opublikowano <0></0>",
     "licenseExpireAt": "Data wygaśnięcia licencji",
     "permanentLicense": "Licencja stała",
@@ -1233,7 +1232,6 @@
     "nameOfGroupDes": "Nazwa grupy, używana do wyświetlania użytkownikom.",
     "availablePolicies": "Dostępne polityki przechowywania",
     "availablePoliciesDes": "Wybierz polityki przechowywania, których ta grupa może używać. Modyfikacja tego ustawienia nie wpłynie na pliki przesłane przez użytkowników.",
-    "availablePolicyDesPro": "Wielokrotny wybór, użytkownicy mogą swobodnie przełączać polityki przechowywania w wybranym zakresie.",
     "initialStorageQuota": "Początkowy limit pamięci",
     "initialStorageQuotaDes": "Maksymalna pamięć, którą może wykorzystać pojedynczy użytkownik w tej grupie.",
     "isAdmin": "Grupa administratorów",
@@ -1730,22 +1728,6 @@
     "appFeedback": "URL opinii",
     "appForum": "URL forum użytkowników",
     "appLinkDes": "Zostanie wyświetlony w kliencie mobilnym, pozostaw puste, aby ukryć element menu. To ustawienie zadziała tylko, jeśli licencja VOL jest ważna."
-  },
-  "pro": {
-    "title": "Ekskluzywne funkcje edycji Pro",
-    "description": "Funkcja, do której próbujesz uzyskać dostęp, jest dostępna tylko w edycji Cloudreve Pro, ulepsz, aby odblokować wszystkie zaawansowane funkcje.",
-    "proInclude": "Edycja Pro zawiera:",
-    "shareLinkCollabration": "Współpraca przez linki udostępniania",
-    "filePermission": "Zarządzanie uprawnieniami do plików",
-    "multipleStoragePolicy": "Wiele polityk przechowywania i przełączanie polityk katalogów",
-    "auditAndActivity": "Dzienniki aktywności plików i systemu",
-    "vasService": "Usługa VAS i system kredytowy",
-    "sso": "Logowanie jednokrotne SSO",
-    "more": "......",
-    "later": "Może później",
-    "learnMore": "Dowiedz się więcej",
-    "promotionTitle": "Specjalna zniżka na ulepszenie edycji Community",
-    "promotion": "Użyj kodu promocyjnego <0>{{code}}</0> podczas zakupu, aby uzyskać zniżkę <1>-{{discount}}%</1>."
   },
   "abuseReport": {
     "deleteXAbuseReports": "Usuń {{num}} zgłoszeń nadużyć",

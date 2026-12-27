@@ -43,7 +43,6 @@ import SparkleFilled from "../../Icons/SparkleFilled.tsx";
 import Telegram from "../../Icons/Telegram.tsx";
 import PageContainer from "../../Pages/PageContainer.tsx";
 import PageHeader from "../../Pages/PageHeader.tsx";
-import ProDialog from "../Common/ProDialog.tsx";
 import SiteUrlWarning from "./SiteUrlWarning.tsx";
 import CommentMultiple from "../../Icons/CommentMultiple.tsx";
 
@@ -64,7 +63,6 @@ const Home = () => {
   const [summary, setSummary] = useState<HomepageSummary | undefined>();
   const [chartLoading, setChartLoading] = useState(false);
   const [siteUrlWarning, setSiteUrlWarning] = useState(false);
-  const [proDialogOpen, setProDialogOpen] = useState(false);
   useEffect(() => {
     loadSummary(false);
   }, []);
@@ -90,7 +88,6 @@ const Home = () => {
 
   return (
     <PageContainer>
-      <ProDialog open={proDialogOpen} onClose={() => setProDialogOpen(false)} />
       <SiteUrlWarning
         open={siteUrlWarning}
         onClose={() => setSiteUrlWarning(false)}
@@ -312,10 +309,7 @@ const Home = () => {
                 <Box component={"img"} sx={{ width: 70 }} alt="cloudreve" src={"/static/img/cloudreve.svg"} />
                 <Box sx={{ ml: 2 }}>
                   <Typography variant={"h5"} fontWeight={600}>
-                    Cloudreve
-                    {summary && summary.version.pro && (
-                      <SquareChip sx={{ ml: 1, height: "initial" }} size={"small"} color={"primary"} label={"Pro"} />
-                    )}
+                    Cloudreve Delighted
                   </Typography>
                   <Typography variant={"subtitle2"} color={"text.secondary"}>
                     {summary ? summary.version.version : <Skeleton variant={"text"} width={70} />}
@@ -383,14 +377,6 @@ const Home = () => {
                     <OpenFilled />
                   </StyledListItemIcon>
                 </ListItemButton>
-                {summary && !summary.version.pro && (
-                  <ListItemButton onClick={() => setProDialogOpen(true)}>
-                    <ListItemIcon>
-                      <SparkleFilled color={"primary"} />
-                    </ListItemIcon>
-                    <ListItemText primary={t("summary.buyPro")} />
-                  </ListItemButton>
-                )}
               </List>
               <Divider />
             </StyledPaper>

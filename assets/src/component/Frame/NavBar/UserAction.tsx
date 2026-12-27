@@ -1,3 +1,4 @@
+import Accounts from "../../Pages/Login/Accounts";
 import {
   Box,
   Divider,
@@ -112,6 +113,8 @@ const UserPopover = ({ open, onClose, ...rest }: PopoverProps) => {
           {user.email}
         </StyledTypography>
       </Box>
+      <Divider />
+      <Accounts />
       <Divider />
       <MenuList dense sx={{ mx: 0.5 }}>
         {isAdmin && (

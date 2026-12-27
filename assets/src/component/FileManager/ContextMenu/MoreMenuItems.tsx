@@ -1,3 +1,6 @@
+import SessionManager from "../../../session";
+import { showControl } from "../Controls";
+import { ManageAccountsOutlined, History, StorageOutlined } from "@mui/icons-material";
 import { ListItemIcon, ListItemText } from "@mui/material";
 import { useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,6 +59,19 @@ const MoreMenuItems = ({ displayOpt, targets }: SubMenuItemsProps) => {
           <ListItemText>{t("application:fileManager.manageVersions")}</ListItemText>
         </CascadingMenuItem>
       )}
+      {targets.length > 0 &&
+        targets.every((f) => f.owned) &&
+        [
+          ...(targets.length === 1 ? ["权限", "活动"] : []),
+          ...(SessionManager.currentUserGroup()?.disable_relocation ? [] : ["转移存储策略"]),
+        ].map((title) => (
+          <CascadingMenuItem key={title} onClick={onClick(() => showControl(targets, title))}>
+            <ListItemIcon>
+              {title === "权限" ? <ManageAccountsOutlined /> : title === "活动" ? <History /> : <StorageOutlined />}
+            </ListItemIcon>
+            <ListItemText>{title}</ListItemText>
+          </CascadingMenuItem>
+        ))}
       {displayOpt.showManageShares && (
         <CascadingMenuItem
           onClick={onClick(() =>

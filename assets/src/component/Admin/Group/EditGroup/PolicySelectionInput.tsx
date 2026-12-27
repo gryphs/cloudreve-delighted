@@ -8,8 +8,8 @@ import FacebookCircularProgress from "../../../Common/CircularProgress";
 import { DenseSelect, SquareChip } from "../../../Common/StyledComponents";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu";
 export interface PolicySelectionInputProps {
-  value: number;
-  onChange: (value: number) => void;
+  value: number[];
+  onChange: (value: number[]) => void;
 }
 
 const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) => {
@@ -23,7 +23,7 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
     const {
       target: { value },
     } = event;
-    onChange(value as number);
+    if (Array.isArray(value) && value.length) onChange(value);
   };
 
   useEffect(() => {
@@ -49,6 +49,7 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
   return (
     <FormControl fullWidth>
       <DenseSelect
+        multiple
         value={value}
         required
         onChange={handleChange}
@@ -66,10 +67,10 @@ const PolicySelectionInput = ({ value, onChange }: PolicySelectionInputProps) =>
             },
           },
         }}
-        renderValue={(selected: number) => (
+        renderValue={(selected: unknown) => (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
             {!loading ? (
-              <SquareChip size="small" key={selected} label={policyMap[selected]?.name} />
+              (selected as number[]).map((id) => <SquareChip size="small" key={id} label={policyMap[id]?.name} />)
             ) : (
               <FacebookCircularProgress size={20} sx={{ mt: "1px" }} />
             )}
