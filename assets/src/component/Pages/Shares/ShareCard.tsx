@@ -154,6 +154,8 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
   }, [inView]);
 
   const user = SessionManager.currentLoginOrNull();
+  const locked = share?.password_protected && !share.unlocked && share.owner.id !== user?.user.id;
+  const displayName = locked ? t("workspace.protectedShare") : share?.name;
 
   return (
     <>
@@ -189,7 +191,9 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
                 p: 1.5,
               }}
             >
-              {share ? (
+              {locked ? (
+                <LockClosedOutlined sx={{ fontSize: 32 }} />
+              ) : share ? (
                 <FileTypeIcon
                   sx={{
                     fontSize: 32,
@@ -209,10 +213,10 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
                 }}
               >
                 <NoWrapBox sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
-                  {share && share?.password_protected && <LockClosedOutlined sx={{ fontSize: "16px" }} />}
-                  <Tooltip title={share?.name ?? ""}>
+                  {!locked && share?.password_protected && <LockClosedOutlined sx={{ fontSize: "16px" }} />}
+                  <Tooltip title={displayName ?? ""}>
                     <Typography variant={"body2"} fontWeight={500} noWrap>
-                      {loading ? <Skeleton variant={"text"} width={200} /> : share?.name}
+                      {loading ? <Skeleton variant={"text"} width={200} /> : displayName}
                     </Typography>
                   </Tooltip>
                 </NoWrapBox>

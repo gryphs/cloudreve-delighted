@@ -1,11 +1,16 @@
-import { Box, Stack, useMediaQuery, useTheme } from "@mui/material";
+import PeopleOutlineRounded from "@mui/icons-material/PeopleOutlineRounded";
+import { Box, Button, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useEffect } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import useNavigation from "../../hooks/useNavigation.tsx";
 import { clearSelected } from "../../redux/fileManagerSlice.ts";
 import { resetDialogs } from "../../redux/globalStateSlice.ts";
-import { useAppDispatch } from "../../redux/hooks.ts";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks.ts";
 import { resetFm, selectAll, shortCutDelete } from "../../redux/thunks/filemanager.ts";
+import SessionManager from "../../session";
+import { Filesystem } from "../../util/uri.ts";
 import ImageViewer from "../Viewers/ImageViewer/ImageViewer.tsx";
 import Explorer from "./Explorer/Explorer.tsx";
 import { FmIndexContext } from "./FmIndexContext.tsx";
@@ -24,6 +29,28 @@ export interface FileManagerProps {
   index?: number;
   initialPath?: string;
   skipRender?: boolean;
+}
+
+function SharedShortcutsHeader() {
+  const { t } = useTranslation();
+  const fs = useAppSelector((state) => state.fileManager[FileManagerIndex.main].current_fs);
+  if (fs !== Filesystem.shared_with_me || !SessionManager.currentLoginOrNull()) return null;
+
+  return (
+    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1} px={1.5}>
+      <Typography variant="body2" color="text.secondary">
+        {t("workspace.savedShortcuts")}
+      </Typography>
+      <Button
+        component={Link}
+        to="/workspace?view=shared"
+        startIcon={<PeopleOutlineRounded />}
+        sx={{ ml: "auto", textTransform: "none" }}
+      >
+        {t("workspace.shared")}
+      </Button>
+    </Stack>
+  );
 }
 
 export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerProps) => {
@@ -95,6 +122,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
         spacing={1}
       >
         <NavHeader />
+        {index === FileManagerIndex.main && <SharedShortcutsHeader />}
         <Box sx={{ display: "flex", flexGrow: 1, overflowY: "auto" }}>
           <Explorer />
           {index == FileManagerIndex.main && (isTablet ? <SidebarDialog /> : <Sidebar />)}

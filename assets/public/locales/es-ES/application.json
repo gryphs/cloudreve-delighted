@@ -123,7 +123,18 @@
     "allowSelected": "Solo los destinatarios autorizados pueden ver el contenido y encontrarlo en su espacio de trabajo.",
     "ownerOnly": "Solo tú puedes ver el contenido.",
     "accessHint": "Las reglas de usuario prevalecen sobre las de grupo y estas sobre las generales. Se mantienen los permisos de archivo, las contraseñas y los pagos.",
-    "restrict": "Limitar a usuarios y grupos seleccionados"
+    "restrict": "Limitar a usuarios y grupos seleccionados",
+    "shared": "Recibidos",
+    "sharedAt": "Compartido",
+    "viaUser": "Contigo directamente",
+    "viaGroup": "A través de tu grupo",
+    "protectedShare": "Enlace protegido con contraseña",
+    "sharedHint": "Incluye lo compartido contigo o con tu grupo. Los nombres protegidos por contraseña se ocultan y se excluyen del filtro.",
+    "emptyShared": "No has recibido archivos compartidos",
+    "emptySharedHint": "Cuando alguien te dé acceso a ti o a tu grupo, podrás abrir el contenido aquí.",
+    "savedShortcuts": "Accesos directos guardados",
+    "emptyShortcuts": "No hay accesos directos guardados",
+    "emptyShortcutsHint": "Abre un enlace compartido y elige «$t(fileManager.saveShortcut)» en el menú superior derecho para verlo aquí."
   },
   "navbar": {
     "notBefore": "No antes de",

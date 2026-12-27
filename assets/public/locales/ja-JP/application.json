@@ -126,7 +126,18 @@
     "allowSelected": "許可されたユーザーとグループだけが閲覧でき、ワークスペースから開けます。",
     "ownerOnly": "現在、閲覧できるのは自分だけです。",
     "accessHint": "ユーザー、グループ、一般設定の順に優先されます。ファイル権限、パスワード、支払いの条件も適用されます。",
-    "restrict": "指定のユーザーとグループに限定"
+    "restrict": "指定のユーザーとグループに限定",
+    "shared": "受信した共有",
+    "sharedAt": "共有日時",
+    "viaUser": "あなた宛て",
+    "viaGroup": "グループ経由",
+    "protectedShare": "パスワード付きの共有",
+    "sharedHint": "自分または所属グループ宛ての共有です。パスワード付きの共有は名前が非表示になり、絞り込みの対象外です。",
+    "emptyShared": "受信した共有はありません",
+    "emptySharedHint": "あなたや所属グループに共有へのアクセス権が付与されると、ここから開けます。",
+    "savedShortcuts": "保存済みショートカット",
+    "emptyShortcuts": "保存済みショートカットはありません",
+    "emptyShortcutsHint": "共有を開き、右上のメニューで「$t(fileManager.saveShortcut)」を選択すると、ここに表示されます。"
   },
   "navbar": {
     "notBefore": "～より前",

@@ -123,7 +123,18 @@
     "allowSelected": "只有獲准的使用者和群組能查看，並可在工作區找到此分享。",
     "ownerOnly": "目前只有你可以查看。",
     "accessHint": "使用者規則優先於群組規則，群組規則優先於一般規則。檔案權限、密碼與付費限制仍適用。",
-    "restrict": "僅限指定使用者和群組"
+    "restrict": "僅限指定使用者和群組",
+    "shared": "收到的分享",
+    "sharedAt": "分享時間",
+    "viaUser": "直接分享給你",
+    "viaGroup": "透過群組",
+    "protectedShare": "受密碼保護的分享",
+    "sharedHint": "這裡列出明確分享給你或你所在群組的項目。受密碼保護的項目會隱藏名稱，且不會出現在篩選結果中。",
+    "emptyShared": "尚未收到分享",
+    "emptySharedHint": "當有人在分享權限中指定你或你的群組時，就可以從這裡開啟分享。",
+    "savedShortcuts": "已儲存的捷徑",
+    "emptyShortcuts": "尚無分享捷徑",
+    "emptyShortcutsHint": "開啟分享後，在右上角選擇「$t(fileManager.saveShortcut)」，即可從這裡存取。"
   },
   "navbar": {
     "notBefore": "不早於",

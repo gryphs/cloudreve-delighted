@@ -96,7 +96,7 @@
     "maxSelection": "Select up to {{max}} items at a time",
     "unavailable": "This item has moved or is unavailable. Refresh and try again.",
     "lastOpened": "Last opened",
-    "starredAt": "Starred on",
+    "starredAt": "Starred",
     "filter": "Filter by name",
     "clearFilter": "Clear filter",
     "selectLoaded": "Select loaded items",
@@ -119,7 +119,18 @@
     "allowSelected": "Only the selected recipients with access can view this share and find it in Workspace.",
     "ownerOnly": "Only you can view this share.",
     "accessHint": "User rules override group rules, which override general access. File permissions, passwords and payment requirements still apply.",
-    "restrict": "Restrict to selected users and groups"
+    "restrict": "Restrict to selected users and groups",
+    "shared": "Received",
+    "sharedAt": "Shared",
+    "viaUser": "Directly with you",
+    "viaGroup": "Via your group",
+    "protectedShare": "Password-protected share",
+    "sharedHint": "Includes shares sent to you or your group. Password-protected names are hidden and excluded from filtering.",
+    "emptyShared": "No shares received",
+    "emptySharedHint": "When someone grants you or your group access to a share, you can open it here.",
+    "savedShortcuts": "Saved shortcuts",
+    "emptyShortcuts": "No saved shortcuts",
+    "emptyShortcutsHint": "Open a share and choose “$t(fileManager.saveShortcut)” in the upper-right menu to find it here."
   },
   "navbar": {
     "notBefore": "Not before",

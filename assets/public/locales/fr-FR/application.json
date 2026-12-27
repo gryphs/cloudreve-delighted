@@ -126,7 +126,18 @@
     "allowSelected": "Seuls les destinataires autorisés peuvent consulter le partage et le retrouver dans leur espace de travail.",
     "ownerOnly": "Vous seul pouvez consulter ce partage.",
     "accessHint": "Les règles individuelles priment sur celles du groupe, puis sur les règles générales. Les droits des fichiers, mots de passe et paiements restent applicables.",
-    "restrict": "Limiter aux utilisateurs et groupes choisis"
+    "restrict": "Limiter aux utilisateurs et groupes choisis",
+    "shared": "Reçus",
+    "sharedAt": "Partagé",
+    "viaUser": "Avec vous directement",
+    "viaGroup": "Via votre groupe",
+    "protectedShare": "Partage protégé par mot de passe",
+    "sharedHint": "Partages destinés à vous ou à votre groupe. Les noms protégés par mot de passe sont masqués et exclus du filtrage.",
+    "emptyShared": "Aucun partage reçu",
+    "emptySharedHint": "Vous pourrez ouvrir ici les partages auxquels vous ou votre groupe avez accès.",
+    "savedShortcuts": "Raccourcis enregistrés",
+    "emptyShortcuts": "Aucun raccourci enregistré",
+    "emptyShortcutsHint": "Ouvrez un partage, puis choisissez « $t(fileManager.saveShortcut) » dans le menu en haut à droite pour le retrouver ici."
   },
   "navbar": {
     "notBefore": "Pas avant",

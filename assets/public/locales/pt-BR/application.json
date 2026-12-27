@@ -100,7 +100,7 @@
     "maxSelection": "Selecione até {{max}} itens por vez",
     "unavailable": "Este item foi movido ou está indisponível. Atualize a página e tente novamente.",
     "lastOpened": "Última abertura",
-    "starredAt": "Estrela adicionada em",
+    "starredAt": "Estrela adicionada",
     "filter": "Filtrar por nome",
     "clearFilter": "Limpar filtro",
     "selectLoaded": "Selecionar itens carregados",
@@ -123,7 +123,18 @@
     "allowSelected": "Somente os destinatários autorizados podem visualizar e encontrar este compartilhamento na área de trabalho.",
     "ownerOnly": "Só você pode visualizar este compartilhamento.",
     "accessHint": "As regras pessoais têm prioridade sobre as do grupo, que têm prioridade sobre as gerais. Permissões de arquivos, senhas e pagamentos ainda se aplicam.",
-    "restrict": "Limitar aos usuários e grupos selecionados"
+    "restrict": "Limitar aos usuários e grupos selecionados",
+    "shared": "Recebidos",
+    "sharedAt": "Compartilhado",
+    "viaUser": "Diretamente com você",
+    "viaGroup": "Pelo seu grupo",
+    "protectedShare": "Compartilhamento protegido por senha",
+    "sharedHint": "Inclui os itens compartilhados com você ou seu grupo. Nomes protegidos por senha ficam ocultos e são excluídos do filtro.",
+    "emptyShared": "Nenhum compartilhamento recebido",
+    "emptySharedHint": "Quando alguém conceder acesso a você ou ao seu grupo, você poderá abrir o compartilhamento aqui.",
+    "savedShortcuts": "Atalhos salvos",
+    "emptyShortcuts": "Nenhum atalho salvo",
+    "emptyShortcutsHint": "Abra o compartilhamento e escolha “$t(fileManager.saveShortcut)” no menu superior direito para encontrá-lo aqui."
   },
   "navbar": {
     "notBefore": "Não antes de",
