@@ -116,7 +116,14 @@
     "emptyStarred": "Keine markierten Elemente",
     "emptyStarredHint": "Wähle unter „Meine Dateien“ eine Datei oder einen Ordner aus und klicke im Menü auf „Stern hinzufügen“.",
     "noMatches": "Keine passenden Elemente",
-    "loadError": "Der Arbeitsbereich konnte nicht geladen werden. Versuche es erneut."
+    "loadError": "Der Arbeitsbereich konnte nicht geladen werden. Versuche es erneut.",
+    "allowBoth": "Die allgemeine Freigabe erlaubt Gästen und anderen angemeldeten Personen das Ansehen.",
+    "allowGuests": "Die allgemeine Freigabe erlaubt Gästen das Ansehen und schließt andere angemeldete Personen aus.",
+    "allowMembers": "Die allgemeine Freigabe erlaubt anderen angemeldeten Personen das Ansehen und schließt Gäste aus.",
+    "allowSelected": "Nur ausgewählte Personen und Gruppen mit Zugriff können die Freigabe sehen und im Arbeitsbereich finden.",
+    "ownerOnly": "Nur du kannst die Freigabe sehen.",
+    "accessHint": "Persönliche Regeln haben Vorrang vor Gruppenregeln, diese vor allgemeinen Regeln. Dateirechte, Passwörter und Zahlungen gelten weiterhin.",
+    "restrict": "Auf ausgewählte Personen und Gruppen beschränken"
   },
   "navbar": {
     "notBefore": "Nicht vor",

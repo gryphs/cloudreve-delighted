@@ -119,7 +119,14 @@
     "emptyStarred": "Nessun preferito",
     "emptyStarredHint": "Seleziona un file o una cartella in «I miei file» e scegli «Aggiungi ai preferiti» dal menu.",
     "noMatches": "Nessun elemento corrispondente",
-    "loadError": "Impossibile caricare l’area di lavoro. Riprova."
+    "loadError": "Impossibile caricare l’area di lavoro. Riprova.",
+    "allowBoth": "Le regole generali consentono la visualizzazione agli ospiti e agli altri utenti connessi.",
+    "allowGuests": "Le regole generali consentono la visualizzazione agli ospiti e la negano agli altri utenti connessi.",
+    "allowMembers": "Le regole generali consentono la visualizzazione agli altri utenti connessi e la negano agli ospiti.",
+    "allowSelected": "Solo i destinatari autorizzati possono vedere questa condivisione e trovarla nell’area di lavoro.",
+    "ownerOnly": "Solo tu puoi vedere questa condivisione.",
+    "accessHint": "Le regole personali prevalgono su quelle dei gruppi, che prevalgono su quelle generali. Restano validi i permessi dei file, le password e i pagamenti.",
+    "restrict": "Limita a utenti e gruppi selezionati"
   },
   "navbar": {
     "notBefore": "Non prima di",

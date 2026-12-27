@@ -119,7 +119,14 @@
     "emptyStarred": "Aucun favori",
     "emptyStarredHint": "Sélectionnez un fichier ou un dossier dans « Mes fichiers », puis choisissez « Ajouter aux favoris » dans le menu.",
     "noMatches": "Aucun élément correspondant",
-    "loadError": "Impossible de charger votre espace de travail. Réessayez."
+    "loadError": "Impossible de charger votre espace de travail. Réessayez.",
+    "allowBoth": "Les invités et les autres utilisateurs connectés peuvent consulter le partage selon les règles générales.",
+    "allowGuests": "Les règles générales permettent la consultation aux invités et l’interdisent aux autres utilisateurs connectés.",
+    "allowMembers": "Les règles générales permettent la consultation aux autres utilisateurs connectés et l’interdisent aux invités.",
+    "allowSelected": "Seuls les destinataires autorisés peuvent consulter le partage et le retrouver dans leur espace de travail.",
+    "ownerOnly": "Vous seul pouvez consulter ce partage.",
+    "accessHint": "Les règles individuelles priment sur celles du groupe, puis sur les règles générales. Les droits des fichiers, mots de passe et paiements restent applicables.",
+    "restrict": "Limiter aux utilisateurs et groupes choisis"
   },
   "navbar": {
     "notBefore": "Pas avant",

@@ -116,7 +116,14 @@
     "emptyStarred": "No hay elementos destacados",
     "emptyStarredHint": "Selecciona un archivo o una carpeta en Mis archivos y elige «Destacar» en el menú.",
     "noMatches": "No hay coincidencias",
-    "loadError": "No se pudo cargar tu espacio de trabajo. Vuelve a intentarlo."
+    "loadError": "No se pudo cargar tu espacio de trabajo. Vuelve a intentarlo.",
+    "allowBoth": "El acceso general permite ver el contenido a los visitantes y a los demás usuarios registrados.",
+    "allowGuests": "El acceso general permite la consulta a los visitantes y la impide a los demás usuarios con sesión iniciada.",
+    "allowMembers": "El acceso general permite la consulta a los demás usuarios con sesión iniciada y la impide a los visitantes.",
+    "allowSelected": "Solo los destinatarios autorizados pueden ver el contenido y encontrarlo en su espacio de trabajo.",
+    "ownerOnly": "Solo tú puedes ver el contenido.",
+    "accessHint": "Las reglas de usuario prevalecen sobre las de grupo y estas sobre las generales. Se mantienen los permisos de archivo, las contraseñas y los pagos.",
+    "restrict": "Limitar a usuarios y grupos seleccionados"
   },
   "navbar": {
     "notBefore": "No antes de",

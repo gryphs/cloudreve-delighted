@@ -116,7 +116,14 @@
     "emptyStarred": "Nenhum item com estrela",
     "emptyStarredHint": "Selecione um arquivo ou uma pasta em Meus arquivos e escolha Adicionar estrela no menu.",
     "noMatches": "Nenhum item correspondente",
-    "loadError": "Não foi possível carregar sua área de trabalho. Tente novamente."
+    "loadError": "Não foi possível carregar sua área de trabalho. Tente novamente.",
+    "allowBoth": "O acesso geral permite a visualização por visitantes e outros usuários conectados.",
+    "allowGuests": "O acesso geral permite a visualização por visitantes e exclui os outros usuários conectados.",
+    "allowMembers": "O acesso geral permite a visualização por outros usuários conectados e exclui os visitantes.",
+    "allowSelected": "Somente os destinatários autorizados podem visualizar e encontrar este compartilhamento na área de trabalho.",
+    "ownerOnly": "Só você pode visualizar este compartilhamento.",
+    "accessHint": "As regras pessoais têm prioridade sobre as do grupo, que têm prioridade sobre as gerais. Permissões de arquivos, senhas e pagamentos ainda se aplicam.",
+    "restrict": "Limitar aos usuários e grupos selecionados"
   },
   "navbar": {
     "notBefore": "Não antes de",

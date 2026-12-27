@@ -112,7 +112,14 @@
     "emptyStarred": "No starred items",
     "emptyStarredHint": "Select a file or folder in My Files and choose Add star from its menu.",
     "noMatches": "No matching items",
-    "loadError": "Couldn’t load your workspace. Try again."
+    "loadError": "Couldn’t load your workspace. Try again.",
+    "allowBoth": "General access allows guests and other signed-in users to view.",
+    "allowGuests": "General access allows guests to view and excludes other signed-in users.",
+    "allowMembers": "General access allows other signed-in users to view and excludes guests.",
+    "allowSelected": "Only the selected recipients with access can view this share and find it in Workspace.",
+    "ownerOnly": "Only you can view this share.",
+    "accessHint": "User rules override group rules, which override general access. File permissions, passwords and payment requirements still apply.",
+    "restrict": "Restrict to selected users and groups"
   },
   "navbar": {
     "notBefore": "Not before",
