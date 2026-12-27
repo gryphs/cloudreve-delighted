@@ -320,3 +320,139 @@ func TestGetChildFilesDoesNotHideBatchErrors(t *testing.T) {
 	require.ErrorIs(t, err, f.driver.failErr)
 	require.Nil(t, result)
 }
+
+func TestSearchCombinesIndependentNameGroupsAndBounds(t *testing.T) {
+	ctx := t.Context()
+	f := newFileSearchFixture(t)
+	root := f.roots[0]
+	folder := f.client.File.Create().SetName("Search cases").SetParent(root).SetOwnerID(f.owner).SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	sec := time.Date(2026, 8, 24, 16, 0, 0, 0, time.UTC)
+	docs := []string{"budget.txt", "statement.txt", "budget.png", "BUDGET2.TXT", "budget.txt.bak", "empty.txt"}
+	for i, size := range []int64{13, 6, 4, 1, 0, 0} {
+		stamp := sec.Add(time.Duration(i) * time.Second)
+		if i == 0 {
+			stamp = sec.Add(999999 * time.Microsecond)
+		}
+		f.client.File.Create().SetName(docs[i]).SetOwnerID(f.owner).SetParent(folder).SetType(int(types.FileTypeFile)).
+			SetSize(size).SetUpdatedAt(stamp).SetCreatedAt(stamp).SaveX(ctx)
+	}
+	f.client.File.Create().SetName("budget-folder.txt").SetParent(folder).SetOwnerID(f.owner).SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	kind, directory := types.FileTypeFile, types.FileTypeFolder
+	preset := &SearchFileParameters{Name: []string{"*.txt", "*.csv"}, NameOperatorOr: true, CaseFolding: true, Type: &kind}
+	check := func(search SearchFileParameters, names ...string) {
+		t.Helper()
+		res, err := f.files.GetChildFiles(ctx, &ListFileParameters{MixedType: true,
+			PaginationArgs: &PaginationArgs{PageSize: 10}, Search: &search}, f.owner, folder)
+		require.NoError(t, err)
+		var got []string
+		for _, file := range res.Files {
+			got = append(got, file.Name)
+		}
+		require.ElementsMatch(t, names, got)
+	}
+	check(SearchFileParameters{Preset: preset}, docs[0], docs[1], docs[3], docs[5])
+	check(SearchFileParameters{Preset: preset, Name: []string{"budget"}, CaseFolding: true}, docs[0], docs[3])
+	check(SearchFileParameters{Preset: preset, Name: []string{"budget"}}, docs[0])
+	check(SearchFileParameters{Preset: preset, Name: []string{"budget", "2"}, CaseFolding: true}, docs[3])
+	check(SearchFileParameters{Preset: preset, Name: []string{"budget", "state"}, NameOperatorOr: true}, docs[0], docs[1])
+	check(SearchFileParameters{Preset: preset, Type: &directory})
+	check(SearchFileParameters{SizeGte: 7}, docs[0])
+	check(SearchFileParameters{SizeLte: 1, Type: &kind}, docs[3], docs[4], docs[5])
+	check(SearchFileParameters{SizeGte: 1, SizeLte: 4, Type: &kind}, docs[2], docs[3])
+	check(SearchFileParameters{SizeGte: 2, SizeLte: 1})
+	check(SearchFileParameters{SizeGte: 0, SizeLte: 0, Type: &kind}, docs...)
+	check(SearchFileParameters{Preset: preset, CreatedAtGte: &sec, CreatedAtLte: &sec}, docs[0])
+	check(SearchFileParameters{Preset: preset, UpdatedAtGte: &sec, UpdatedAtLte: &sec}, docs[0])
+	past := time.Unix(1, 0)
+	check(SearchFileParameters{Preset: preset, UpdatedAtLte: &past})
+}
+
+func TestSearchEscapesLiteralTextAndRejectsHiddenMetadata(t *testing.T) {
+	ctx := context.WithValue(t.Context(), LoadFilePublicMetadata{}, true)
+	f := newFileSearchFixture(t)
+	dir := f.client.File.Create().SetName("Special").SetParent(f.roots[0]).SetOwnerID(f.owner).SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	add := func(name string) *ent.File {
+		return f.client.File.Create().SetOwnerID(f.owner).SetParent(dir).SetName(name).SetType(int(types.FileTypeFile)).SaveX(ctx)
+	}
+	literal := add("a100%_B![?]*.PDF")
+	add("a100XYB![?]X.PDF")
+	add("xa100%_B![?]X.PDF.tmp")
+	add("other.pdf")
+	check := func(search SearchFileParameters, names ...string) {
+		t.Helper()
+		res, err := f.files.GetChildFiles(ctx, &ListFileParameters{MixedType: true,
+			PaginationArgs: &PaginationArgs{PageSize: 10}, Search: &search}, f.owner, dir)
+		require.NoError(t, err)
+		var got []string
+		for _, item := range res.Files {
+			got = append(got, item.Name)
+			for _, m := range item.Edges.Metadata {
+				require.True(t, m.IsPublic)
+				require.Nil(t, m.DeletedAt)
+			}
+		}
+		require.ElementsMatch(t, names, got)
+	}
+	check(SearchFileParameters{Name: []string{"a100%_B!*"}}, literal.Name)
+	check(SearchFileParameters{Name: []string{"a100%_b!*"}, CaseFolding: true}, literal.Name)
+	check(SearchFileParameters{Name: []string{"*%_B![?]*.PDF"}, CaseFolding: false}, literal.Name)
+	check(SearchFileParameters{Name: []string{"\"[?]*\""}}, literal.Name)
+	check(SearchFileParameters{Name: []string{"*.pdf"}}, "other.pdf")
+	check(SearchFileParameters{Name: []string{"*.pdf"}, CaseFolding: true}, "other.pdf", literal.Name, "a100XYB![?]X.PDF")
+	check(SearchFileParameters{Name: []string{"%_", ".PDF"}}, literal.Name, "xa100%_B![?]X.PDF.tmp")
+	check(SearchFileParameters{Name: []string{"*%_B!*.pdf"}, CaseFolding: true}, literal.Name)
+	addMeta := func(key string, public bool) *ent.Metadata {
+		return f.client.Metadata.Create().SetFile(literal).SetName(key).SetValue("Tax%_!").SetIsPublic(public).SaveX(ctx)
+	}
+	addMeta("visible", true)
+	addMeta("private", false)
+	stale := addMeta("deleted", true)
+	f.client.Metadata.UpdateOne(stale).SetDeletedAt(time.Now()).SaveX(ctx)
+	for _, key := range []string{"private", "deleted"} {
+		for _, exact := range []bool{false, true} {
+			check(SearchFileParameters{Metadata: []MetadataFilter{{Key: key, Exact: exact, Value: "Tax%_!"}}})
+			check(SearchFileParameters{Preset: &SearchFileParameters{Metadata: []MetadataFilter{{Key: key, Exact: exact, Value: "Tax%_!"}}}})
+		}
+		check(SearchFileParameters{Metadata: []MetadataFilter{{Key: key}}})
+	}
+	check(SearchFileParameters{Metadata: []MetadataFilter{{Key: "visible", Value: "tax%_"}}}, literal.Name)
+	check(SearchFileParameters{Metadata: []MetadataFilter{{Key: "visible", Exact: true, Value: "Tax%_!"}}}, literal.Name)
+	check(SearchFileParameters{Metadata: []MetadataFilter{{Key: "visible", Exact: true, Value: "Tax"}}})
+	check(SearchFileParameters{Metadata: []MetadataFilter{{Key: "visible", Value: "Tax_"}}})
+}
+
+func TestSearchReservesBothPresetAndRequestParameters(t *testing.T) {
+	for _, d := range []string{dialect.SQLite, dialect.Postgres, dialect.MySQL} {
+		t.Run(d, func(t *testing.T) {
+			driver := &fileSearchDriver{kind: d, limit: 32}
+			encoder, err := hashid.New("combined-search")
+			require.NoError(t, err)
+			client := NewFileClient(ent.NewClient(ent.Driver(driver)), conf.SQLiteDB, encoder).(*fileClient)
+			client.maxSQlParam = driver.limit
+			search := &SearchFileParameters{
+				Name: []string{"*.txt", "foo_%*"}, Metadata: []MetadataFilter{{Key: "color", Value: "red_%!"}}, SizeLte: 100,
+				Preset: &SearchFileParameters{Name: []string{"*.txt", "*.docx", "*.md"}, NameOperatorOr: true, CaseFolding: true,
+					Metadata: []MetadataFilter{{Key: "tag", Exact: true, Value: "yes"}}, SizeGte: 3},
+			}
+			roots := make([]*ent.File, 24)
+			for i := range roots {
+				roots[i] = &ent.File{ID: i + 1}
+			}
+			token, err := (&PageToken{ID: 1, String: "page"}).Encode(encoder, hashid.EncodeFileID)
+			require.NoError(t, err)
+			args := &ListFileParameters{PaginationArgs: &PaginationArgs{PageSize: 2, PageToken: token, OrderBy: file.FieldName},
+				MixedType: true, Search: search}
+			_, err = client.GetChildFiles(t.Context(), args, 1, roots...)
+			require.NoError(t, err)
+			require.Greater(t, len(driver.args), 1)
+			driver.args = nil
+			search.Preset.Name = make([]string, 17)
+			_, err = client.GetChildFiles(t.Context(), args, 1, roots...)
+			require.ErrorIs(t, err, ErrTooManyArguments)
+			require.Empty(t, driver.args)
+			search.Preset.Preset = &SearchFileParameters{}
+			_, err = client.GetChildFiles(t.Context(), args, 1, roots...)
+			require.ErrorIs(t, err, ErrInvalidSearch)
+		})
+	}
+}

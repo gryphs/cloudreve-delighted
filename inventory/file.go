@@ -49,6 +49,8 @@ type (
 		FolderOnly bool
 		// SharedWithMe indicates whether to list files shared with the user
 		SharedWithMe bool
+		// SingleFileID keeps a single-file share inside its one authorized row.
+		SingleFileID int
 		Search       *SearchFileParameters
 	}
 
@@ -77,12 +79,15 @@ type (
 		UseFullText    bool
 		CaseFolding    bool
 		Category       string
-		SizeGte        int64
-		SizeLte        int64
-		CreatedAtGte   *time.Time
-		CreatedAtLte   *time.Time
-		UpdatedAtGte   *time.Time
-		UpdatedAtLte   *time.Time
+		// Preset is an independently parsed category. Its conditions are
+		// intersected with this request, preserving both groups' operators.
+		Preset       *SearchFileParameters
+		SizeGte      int64
+		SizeLte      int64
+		CreatedAtGte *time.Time
+		CreatedAtLte *time.Time
+		UpdatedAtGte *time.Time
+		UpdatedAtLte *time.Time
 	}
 
 	ListEntityParameters struct {
