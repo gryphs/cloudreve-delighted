@@ -8,6 +8,7 @@ import PaginationItem from "./PaginationItem.tsx";
 
 import { PaginationResults } from "../../../api/explorer.ts";
 import { FmIndexContext } from "../FmIndexContext.tsx";
+import PagePrompt, { useAutoPagination } from "./PagePrompt";
 
 const PaginationFrame = styled(RadiusFrame)(({ theme }) => ({
   padding: theme.spacing(0.5),
@@ -23,7 +24,7 @@ export interface PaginationState {
 }
 
 export const usePaginationState = (fmIndex: number) => {
-  const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
+  const pagination = useAutoPagination(fmIndex);
   return getPaginationState(pagination);
 };
 
@@ -51,6 +52,11 @@ const PaginationFooter = forwardRef((_props, ref) => {
   const dispatch = useAppDispatch();
   const fmIndex = useContext(FmIndexContext);
   const paginationState = usePaginationState(fmIndex);
+  const prompt = useAppSelector((state) => {
+    const manager = state.fileManager[fmIndex];
+    return !!manager.list?.files.length && !!manager.pagePrompt && !manager.showError;
+  });
+  if (prompt) return <PagePrompt />;
   const onPageChange = (_event: unknown, page: number) => {
     dispatch(changePage(fmIndex, page - 1));
   };

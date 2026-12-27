@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "../../../../redux/hooks.ts";
 import { mergeRefs } from "../../../../util";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
+import { useAutoPagination } from "../../Pagination/PagePrompt";
 import { FmFile, loadingPlaceHolderNumb } from "../GridView/GridView.tsx";
 import GalleryImage from "./GalleryImage.tsx";
 import { CrUriPrefix } from "../../../../util/uri.ts";
@@ -26,7 +27,7 @@ const GalleryView = React.forwardRef(
     const [col, setCol] = useState(0);
 
     const files = useAppSelector((state) => state.fileManager[fmIndex].list?.files);
-    const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
+    const pagination = useAutoPagination(fmIndex);
     const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
     const galleryWidth = useAppSelector((state) => state.fileManager[fmIndex].galleryWidth);
 

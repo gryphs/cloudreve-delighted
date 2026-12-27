@@ -151,6 +151,17 @@ describe("file search dialog", () => {
     expect(input().value).toBe("");
   });
 
+  it("clears only the keywords and restores focus without dismissing the dialog", async () => {
+    await render(directory + "?name=old&category=document");
+    await click(button("Clear keywords"));
+    expect(input().value).toBe("");
+    expect(document.activeElement).toBe(input());
+    expect(combo("Category").textContent).toBe("Documents");
+    expect(mocks.popup).not.toHaveBeenCalled();
+    await click(button(common.close));
+    expect(mocks.popup).toHaveBeenCalledWith(false);
+  });
+
   it("never commits an IME candidate or a search for the previous account", async () => {
     await render();
     await type("预算");

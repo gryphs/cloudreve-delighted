@@ -206,7 +206,8 @@
     "matchCase": "Case sensitive",
     "back": "Back",
     "invalidRange": "Check the date or size range. The lower limit must not exceed the upper limit.",
-    "invalidScope": "Select another location to search."
+    "invalidScope": "Select another location to search.",
+    "morePages": "No matches on this page. You can keep searching."
   },
   "navbar": {
     "notBefore": "Not before",

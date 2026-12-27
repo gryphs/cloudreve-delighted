@@ -213,7 +213,8 @@
     "matchCase": "Respecter la casse",
     "back": "Retour",
     "invalidRange": "Vérifiez les dates et les tailles. Le minimum ne doit pas dépasser le maximum.",
-    "invalidScope": "Choisissez un autre emplacement pour la recherche."
+    "invalidScope": "Choisissez un autre emplacement pour la recherche.",
+    "morePages": "Aucun résultat sur cette page. Vous pouvez poursuivre la recherche."
   },
   "navbar": {
     "notBefore": "Pas avant",
