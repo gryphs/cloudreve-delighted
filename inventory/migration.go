@@ -55,10 +55,31 @@ func migrate(l logging.Logger, client *ent.Client, ctx context.Context, kv cache
 		return fmt.Errorf("failed applying schema patches: %w", err)
 	}
 
-	if err := backfillShareRecipients(ctx, client); err != nil {
-		return fmt.Errorf("failed indexing share recipients: %w", err)
+	ready, err := client.Setting.Query().Where(setting.Name(shareRecipientIndexMark)).Exist(ctx)
+	if err != nil {
+		return fmt.Errorf("failed checking share recipient index: %w", err)
 	}
-	client.Setting.Create().SetName(DBVersionPrefix + requiredDbVersion).SetValue("installed").Save(ctx)
+	if !ready {
+		if err := backfillShareRecipients(ctx, client); err != nil {
+			return fmt.Errorf("failed indexing share recipients: %w", err)
+		}
+		if err := recordMigration(ctx, client, shareRecipientIndexMark); err != nil {
+			return err
+		}
+	}
+	return recordMigration(ctx, client, DBVersionPrefix+requiredDbVersion)
+}
+
+// Track the backfill separately from the schema version. An unrelated later
+// upgrade should not rebuild a populated index, even on an upstream database
+// whose version sorts after a Delighted prerelease in semver order.
+const shareRecipientIndexMark = "migration_share_recipients_v1"
+
+func recordMigration(ctx context.Context, db *ent.Client, name string) error {
+	if err := db.Setting.Create().SetName(name).SetValue("installed").
+		OnConflictColumns(setting.FieldName).Ignore().Exec(ctx); err != nil {
+		return fmt.Errorf("failed recording migration %s: %w", name, err)
+	}
 	return nil
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	entmigrate "github.com/cloudreve/Cloudreve/v4/ent/migrate"
 	entschema "github.com/cloudreve/Cloudreve/v4/ent/schema"
+	"github.com/cloudreve/Cloudreve/v4/ent/setting"
 	sr "github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
@@ -49,8 +50,18 @@ func TestShareRecipientUpgrade(t *testing.T) {
 	logger := logging.NewConsoleLogger(logging.LevelError)
 	kv := cache.NewMemoStore("", logger)
 	const version = "4.14.0-delighted.4"
+	_, err = db.Setting.ExecContext(ctx, "CREATE TRIGGER fail_version BEFORE INSERT ON settings WHEN NEW.name = '"+DBVersionPrefix+version+"' BEGIN SELECT RAISE(FAIL, 'version failed'); END")
+	require.NoError(t, err)
+	_, err = InitializeDBClient(logger, db, kv, version)
+	require.ErrorContains(t, err, "version failed")
+	require.True(t, needMigration(db, ctx, version))
+	require.True(t, db.Setting.Query().Where(setting.Name(shareRecipientIndexMark)).ExistX(ctx))
+	originalIndexID := db.ShareRecipient.Query().Order(ent.Asc(sr.FieldID)).FirstX(ctx).ID
+	_, err = db.Setting.ExecContext(ctx, "DROP TRIGGER fail_version")
+	require.NoError(t, err)
 	_, err = InitializeDBClient(logger, db, kv, version)
 	require.NoError(t, err)
+	require.Equal(t, originalIndexID, db.ShareRecipient.Query().Order(ent.Asc(sr.FieldID)).FirstX(ctx).ID)
 	require.False(t, needMigration(db, ctx, version))
 	require.Equal(t, 3*count, db.ShareRecipient.Query().CountX(ctx))
 	require.Equal(t, count, db.ShareRecipient.Query().Where(sr.Recipient([]byte("abcd"))).CountX(ctx))
