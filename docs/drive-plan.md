@@ -85,6 +85,19 @@
 - 删除有回复的原文时保留回复关系，避免作者误删他人意见。删除分享后不把原讨论转给新链接。永久删除文件时同时清理讨论。限制正文长度和空白输入，服务日志不写入正文、路径口令或支付凭据。
 - 在文件详情完成单文件评审后，复核所有者如何发现多个目录中待处理的反馈。若缺少可靠入口，优先把「待处理」接入工作台。只有当前能访问的文件才会显示，先支持文件所有者，避免绕开协作者的分享口令和付款条件。
 
+#### 评审接口约定
+
+仅供第一方已登录应用调用。所有请求在 JSON 正文发送 `uri` 和 `file_id`，避免把分享凭据写进查询字符串。以下路径相对于 `/api/v4`。读取要求文件读取范围，写入同时要求文件写入范围，分享路径还须有独立的评论能力。新权限位为 16，查看加评论为 17，导航能力在现有 0 至 24 位后追加第 25 位。
+
+| 请求 | 附加字段 | 正常响应的 data |
+| --- | --- | --- |
+| `POST /file/comments/list` | `status` 为 open、resolved 或 all，默认 open。传入 `parent_id` 时只取该话题回复。支持 `page_size`、`next_page_token` | `{comments, pagination}` |
+| `PUT /file/comments` | `body` 为 1 到 4000 个字符的非空文本。回复需加 `parent_id` | 新评论 |
+| `PATCH /file/comments` | `id`、`revision`，以及 `body` 和 `resolved` 两者之一 | 更新后的评论 |
+| `DELETE /file/comments` | `id`、`revision` | 空 |
+
+评论包含 `id`、可选的 `parent_id`、`body`、`author`（仅 id、nickname、可选 avatar，账号删除可为空）、`created_at`、`updated_at`、数值 `revision`、`scope`（private 或 shared）、可选的 `share_id`、`reply_count`、`resolved`、`deleted`、`can_edit`、`can_delete`、`can_resolve` 和 `can_reply`。所有可操作状态由服务器决定。话题从新到旧，回复从旧到新，回复只嵌套一层。客户端遇到版本冲突码 409 时应提示刷新并保留当前输入。
+
 ### 4. 统一检索与文件定位
 
 **需求**　用户通常只记得文件类型、部分名称和大概日期。筛选后可继续缩小范围，也应能带着原条件回到检索。
