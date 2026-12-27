@@ -56,6 +56,7 @@ import {
   FileUpdateService,
   FileURLResponse,
   FileURLService,
+  FullTextSearchResults,
   GetFileInfoService,
   ListFileService,
   ListResponse,
@@ -266,6 +267,8 @@ export function getFileList(req: ListFileService, skipSnackbar = true): ThunkRes
       send(
         "/file",
         {
+          // This caller expects a complete page, even on sites offering SSE search.
+          headers: { Accept: "application/json" },
           params: req,
           method: "GET",
         },
@@ -2155,7 +2158,11 @@ export function sendRevokeOAuthGrant(grant_id: string): ThunkResponse {
   };
 }
 
-export function sendFullTextSearch(query: string, offset?: number): ThunkResponse {
+export function sendFullTextSearch(
+  query: string,
+  offset?: number,
+  signal?: AbortSignal,
+): ThunkResponse<FullTextSearchResults> {
   const params = new URLSearchParams();
   params.set("query", query);
   if (offset) {
@@ -2168,9 +2175,12 @@ export function sendFullTextSearch(query: string, offset?: number): ThunkRespons
         {
           method: "GET",
           params,
+          signal,
         },
         {
           ...defaultOpts,
+          // Suggestions are optional. An old request must not interrupt a new search.
+          bypassSnackbar: () => true,
         },
       ),
     );

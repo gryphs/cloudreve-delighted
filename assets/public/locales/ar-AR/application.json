@@ -191,6 +191,27 @@
     "resolveSuccess": "تم حلّ النقاش",
     "reopenSuccess": "أُعيد فتح النقاش"
   },
+  "searchFilters": {
+    "search": "بحث",
+    "reset": "إعادة ضبط",
+    "edit": "تعديل عوامل التصفية",
+    "remove": "إزالة عامل التصفية",
+    "clearText": "مسح الكلمات المفتاحية",
+    "location": "البحث في",
+    "category": "الفئة",
+    "modified": "وقت التعديل",
+    "any": "الكل",
+    "today": "اليوم",
+    "lastDays": "آخر {{num}} يومًا",
+    "custom": "نطاق مخصص",
+    "currentFolder": "المجلد الحالي",
+    "currentShare": "هذه المشاركة",
+    "matchAny": "مطابقة أي كلمة مفتاحية",
+    "matchCase": "مراعاة حالة الأحرف",
+    "back": "رجوع",
+    "invalidRange": "تحقق من نطاق التاريخ أو الحجم. يجب ألا يتجاوز الحد الأدنى الحد الأقصى.",
+    "invalidScope": "اختر موقعًا آخر للبحث."
+  },
   "navbar": {
     "notBefore": "ليس قبل",
     "notAfter": "ليس بعد",

@@ -15,6 +15,7 @@ export const SizeCondition = ({
     <Box
       sx={{
         display: "flex",
+        flexDirection: { xs: "column", sm: "row" },
         gap: 1,
       }}
     >

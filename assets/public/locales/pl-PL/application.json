@@ -191,6 +191,27 @@
     "resolveSuccess": "Rozwiązano dyskusję",
     "reopenSuccess": "Ponownie otwarto dyskusję"
   },
+  "searchFilters": {
+    "search": "Szukaj",
+    "reset": "Resetuj",
+    "edit": "Edytuj filtry",
+    "remove": "Usuń filtr",
+    "clearText": "Wyczyść słowa kluczowe",
+    "location": "Szukaj w",
+    "category": "Kategoria",
+    "modified": "Data zmiany",
+    "any": "Dowolna",
+    "today": "Dzisiaj",
+    "lastDays": "Ostatnie {{num}} dni",
+    "custom": "Własny zakres",
+    "currentFolder": "Bieżący folder",
+    "currentShare": "To udostępnienie",
+    "matchAny": "Dowolne słowo kluczowe",
+    "matchCase": "Rozróżniaj wielkość liter",
+    "back": "Wstecz",
+    "invalidRange": "Sprawdź zakres dat lub rozmiarów. Dolna granica nie może przekraczać górnej.",
+    "invalidScope": "Wybierz inne miejsce wyszukiwania."
+  },
   "navbar": {
     "notBefore": "Nie wcześniej niż",
     "notAfter": "Nie później niż",

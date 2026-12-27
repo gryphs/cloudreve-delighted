@@ -194,6 +194,27 @@
     "resolveSuccess": "Discussion résolue",
     "reopenSuccess": "Discussion rouverte"
   },
+  "searchFilters": {
+    "search": "Rechercher",
+    "reset": "Réinitialiser",
+    "edit": "Modifier les filtres",
+    "remove": "Retirer le filtre",
+    "clearText": "Effacer les mots-clés",
+    "location": "Rechercher dans",
+    "category": "Catégorie",
+    "modified": "Modification",
+    "any": "Tous",
+    "today": "Aujourd’hui",
+    "lastDays": "{{num}} derniers jours",
+    "custom": "Période personnalisée",
+    "currentFolder": "Dossier actuel",
+    "currentShare": "Ce partage",
+    "matchAny": "Au moins un mot-clé",
+    "matchCase": "Respecter la casse",
+    "back": "Retour",
+    "invalidRange": "Vérifiez les dates et les tailles. Le minimum ne doit pas dépasser le maximum.",
+    "invalidScope": "Choisissez un autre emplacement pour la recherche."
+  },
   "navbar": {
     "notBefore": "Pas avant",
     "notAfter": "Pas après",

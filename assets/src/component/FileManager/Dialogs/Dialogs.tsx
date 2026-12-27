@@ -29,7 +29,6 @@ import { useAppSelector } from "../../../redux/hooks.ts";
 import CreateArchive from "./CreateArchive.tsx";
 import ExtractArchive from "./ExtractArchive.tsx";
 import CreateRemoteDownload from "./CreateRemoteDownload.tsx";
-import AdvanceSearch from "../Search/AdvanceSearch/AdvanceSearch.tsx";
 import React from "react";
 import ColumnSetting from "../Explorer/ListView/ColumnSetting.tsx";
 import DirectLinks from "./DirectLinks/DirectLinks.tsx";
@@ -39,7 +38,6 @@ const Dialogs = () => {
   const showCreateArchive = useAppSelector((state) => state.globalState.createArchiveDialogOpen);
   const showExtractArchive = useAppSelector((state) => state.globalState.extractArchiveDialogOpen);
   const showRemoteDownload = useAppSelector((state) => state.globalState.remoteDownloadDialogOpen);
-  const showAdvancedSearch = useAppSelector((state) => state.globalState.advanceSearchOpen);
   const showListViewColumnSetting = useAppSelector((state) => state.globalState.listViewColumnSettingDialogOpen);
   const directLink = useAppSelector((state) => state.globalState.directLinkDialogOpen);
   const excalidrawViewer = useAppSelector((state) => state.globalState.excalidrawViewer);
@@ -76,7 +74,6 @@ const Dialogs = () => {
       {showCreateArchive != undefined && <CreateArchive />}
       {showExtractArchive != undefined && <ExtractArchive />}
       {showRemoteDownload != undefined && <CreateRemoteDownload />}
-      {showAdvancedSearch != undefined && <AdvanceSearch />}
       {showListViewColumnSetting != undefined && <ColumnSetting />}
       {directLink != undefined && <DirectLinks />}
       {excalidrawViewer != undefined && <ExcalidrawViewer />}

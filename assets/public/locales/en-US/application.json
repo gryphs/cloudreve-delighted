@@ -187,6 +187,27 @@
     "resolveSuccess": "Discussion resolved",
     "reopenSuccess": "Discussion reopened"
   },
+  "searchFilters": {
+    "search": "Search",
+    "reset": "Reset",
+    "edit": "Edit filters",
+    "remove": "Remove filter",
+    "clearText": "Clear keywords",
+    "location": "Search in",
+    "category": "Category",
+    "modified": "Modified",
+    "any": "Any",
+    "today": "Today",
+    "lastDays": "Last {{num}} days",
+    "custom": "Custom range",
+    "currentFolder": "Current folder",
+    "currentShare": "This share",
+    "matchAny": "Match any keyword",
+    "matchCase": "Case sensitive",
+    "back": "Back",
+    "invalidRange": "Check the date or size range. The lower limit must not exceed the upper limit.",
+    "invalidScope": "Select another location to search."
+  },
   "navbar": {
     "notBefore": "Not before",
     "notAfter": "Not after",

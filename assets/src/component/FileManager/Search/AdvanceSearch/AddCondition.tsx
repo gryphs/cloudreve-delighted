@@ -19,7 +19,7 @@ import TextCaseTitle from "../../../Icons/TextCaseTitle.tsx";
 import { CascadingSubmenu } from "../../ContextMenu/CascadingMenu.tsx";
 import { DenseDivider, SquareMenuItem } from "../../ContextMenu/ContextMenu.tsx";
 import { customPropsMetadataPrefix } from "../../Sidebar/CustomProps/CustomProps.tsx";
-import { Condition, ConditionType } from "./ConditionBox.tsx";
+import { Condition, ConditionType } from "../../../../util/search";
 
 export interface AddConditionProps {
   onConditionAdd: (condition: Condition) => void;
@@ -36,6 +36,11 @@ const options: ConditionOption[] = [
     name: "application:modals.fileName",
     icon: <TextCaseTitle fontSize={"small"} />,
     condition: { type: ConditionType.name, case_folding: true },
+  },
+  {
+    name: "searchFilters.category",
+    icon: <FolderOutlined fontSize={"small"} />,
+    condition: { type: ConditionType.category, category: "document" },
   },
   {
     name: "application:navbar.fileType",
@@ -60,20 +65,12 @@ const options: ConditionOption[] = [
   {
     name: "application:fileManager.createDate",
     icon: <CalendarClock fontSize={"small"} />,
-    condition: {
-      type: ConditionType.created,
-      created_gte: dayjs().subtract(7, "d").unix(),
-      created_lte: dayjs().unix(),
-    },
+    condition: { type: ConditionType.created },
   },
   {
     name: "application:fileManager.updatedDate",
     icon: <CalendarClock fontSize={"small"} />,
-    condition: {
-      type: ConditionType.modified,
-      updated_gte: dayjs().subtract(7, "d").unix(),
-      updated_lte: dayjs().unix(),
-    },
+    condition: { type: ConditionType.modified },
   },
 ];
 
@@ -208,8 +205,13 @@ const AddCondition = (props: AddConditionProps) => {
   });
   const { onClose, ...menuProps } = bindMenu(conditionPopupState);
   const onConditionAdd = (condition: Condition) => {
+    const now = dayjs();
+    const start = now.subtract(6, "day").startOf("day").unix();
+    const end = now.endOf("day").unix();
     props.onConditionAdd({
       ...condition,
+      ...(condition.type === ConditionType.modified ? { updated_gte: start, updated_lte: end } : {}),
+      ...(condition.type === ConditionType.created ? { created_gte: start, created_lte: end } : {}),
       id: condition.type == ConditionType.metadata && !condition.id ? Math.random().toString() : condition.id,
     });
     onClose();
@@ -254,7 +256,7 @@ const AddCondition = (props: AddConditionProps) => {
                 </ListItemText>
               </SquareMenuItem>
             ) : (
-              <DenseDivider />
+              <DenseDivider key={index} />
             ),
           )}
         </CascadingSubmenu>

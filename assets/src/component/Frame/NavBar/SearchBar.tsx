@@ -43,7 +43,7 @@ const SearchBar = () => {
 
   if (isMobile) {
     return (
-      <IconButton onClick={() => dispatch(setSearchPopup(true))}>
+      <IconButton aria-label={t("navbar.searchFilesTitle")} onClick={() => dispatch(setSearchPopup(true))}>
         <Search />
       </IconButton>
     );
@@ -51,6 +51,7 @@ const SearchBar = () => {
 
   return (
     <SearchButton
+      aria-label={t("navbar.searchFilesTitle")}
       sx={(theme) => ({
         backgroundColor: theme.palette.background.default,
         color: theme.palette.text.disabled,

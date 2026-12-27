@@ -44,6 +44,7 @@ export const FileNameCondition = ({
               },
             }}
             variant="filled"
+            label={t("navbar.keywords")}
             autoFocus
             helperText={t("application:navbar.fileNameKeywordsHelp")}
             margin="dense"
@@ -71,7 +72,7 @@ export const FileNameCondition = ({
                 });
               }}
               disableRipple
-              checked={condition.case_folding}
+              checked={!!condition.case_folding}
               size="small"
             />
           }

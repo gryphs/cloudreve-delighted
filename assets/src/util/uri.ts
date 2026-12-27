@@ -16,6 +16,7 @@ export const Filesystem = {
 export const UriQuery = {
   name: "name",
   name_op_or: "name_op_or",
+  use_or: "use_or",
   metadata_prefix: "meta_",
   metadata_strong_match: "exact_meta_",
   case_folding: "case_folding",
@@ -92,21 +93,13 @@ export default class CrUri {
   }
 
   public setSearchParam(param: SearchParam): this {
-    this.url.searchParams.forEach((_, k) => {
-      this.url.searchParams.delete(k);
-    });
-    if (param.name) {
-      if (this.fs() == Filesystem.trash) {
-        this.addQuery(UriQuery.metadata_prefix + Metadata.restore_uri, encodeURI(param.name.join(" ")));
-      } else {
-        param.name.forEach((name) => this.addQuery(UriQuery.name, name));
-      }
-    }
-    if (param.name_op_or) {
-      this.addQuery(UriQuery.name_op_or, "");
-    }
-    if (param.case_folding) {
-      this.addQuery(UriQuery.case_folding, "");
+    // URLSearchParams is live. Deleting while iterating skips adjacent keys.
+    this.url.search = "";
+    const names = param.name?.filter((name) => name.trim());
+    if (names?.length) {
+      names.forEach((name) => this.addQuery(UriQuery.name, name));
+      if (param.name_op_or) this.addQuery(UriQuery.name_op_or, "");
+      if (param.case_folding) this.addQuery(UriQuery.case_folding, "");
     }
     if (param.category) {
       this.addQuery(UriQuery.category, param.category);
@@ -124,22 +117,22 @@ export default class CrUri {
         this.addQuery(UriQuery.metadata_strong_match + k, v);
       });
     }
-    if (param.size_gte) {
+    if (param.size_gte && param.size_gte > 0) {
       this.addQuery(UriQuery.size_gte, param.size_gte.toString());
     }
-    if (param.size_lte) {
+    if (param.size_lte && param.size_lte > 0) {
       this.addQuery(UriQuery.size_lte, param.size_lte.toString());
     }
-    if (param.created_at_gte) {
+    if (param.created_at_gte !== undefined) {
       this.addQuery(UriQuery.created_gte, param.created_at_gte.toString());
     }
-    if (param.created_at_lte) {
+    if (param.created_at_lte !== undefined) {
       this.addQuery(UriQuery.created_lte, param.created_at_lte.toString());
     }
-    if (param.updated_at_gte) {
+    if (param.updated_at_gte !== undefined) {
       this.addQuery(UriQuery.updated_gte, param.updated_at_gte.toString());
     }
-    if (param.updated_at_lte) {
+    if (param.updated_at_lte !== undefined) {
       this.addQuery(UriQuery.updated_lte, param.updated_at_lte.toString());
     }
     return this;
@@ -151,12 +144,19 @@ export default class CrUri {
     }
 
     const res: SearchParam = {};
+    const seen = new Set<string>();
     this.url.searchParams.forEach((v, k) => {
+      // Repeated names are intentional. The server takes the first value
+      // of every other key, including metadata and category.
+      if (seen.has(k)) return;
+      seen.add(k);
+      const integer = /^-?\d+$/.test(v) && Number.isSafeInteger(Number(v)) ? Number(v) : undefined;
       switch (k) {
         case UriQuery.name:
           res.name = this.url.searchParams.getAll(k);
           break;
         case UriQuery.name_op_or:
+        case UriQuery.use_or:
           res.name_op_or = true;
           break;
         case UriQuery.case_folding:
@@ -168,30 +168,41 @@ export default class CrUri {
         case UriQuery.type:
           if (v === "file") {
             res.type = FileType.file;
-          } else {
+          } else if (v === "folder") {
             res.type = FileType.folder;
           }
           break;
         case UriQuery.size_gte:
-          res.size_gte = parseInt(v);
+          if (integer && integer > 0) res.size_gte = integer;
           break;
         case UriQuery.size_lte:
-          res.size_lte = parseInt(v);
+          if (integer && integer > 0) res.size_lte = integer;
           break;
         case UriQuery.created_gte:
-          res.created_at_gte = parseInt(v);
+          res.created_at_gte = integer;
           break;
         case UriQuery.created_lte:
-          res.created_at_lte = parseInt(v);
+          res.created_at_lte = integer;
           break;
         case UriQuery.updated_gte:
-          res.updated_at_gte = parseInt(v);
+          res.updated_at_gte = integer;
           break;
         case UriQuery.updated_lte:
-          res.updated_at_lte = parseInt(v);
+          res.updated_at_lte = integer;
           break;
         default:
-          if (k.startsWith(UriQuery.metadata_prefix)) {
+          if (
+            this.fs() === Filesystem.trash &&
+            k === UriQuery.metadata_prefix + Metadata.restore_uri &&
+            !this.url.searchParams.has(UriQuery.name)
+          ) {
+            // Older clients encoded the original name twice in recycle-bin links.
+            try {
+              res.name = [decodeURI(v)];
+            } catch {
+              res.name = [v];
+            }
+          } else if (k.startsWith(UriQuery.metadata_prefix)) {
             if (!res.metadata) {
               res.metadata = {};
             }
@@ -289,16 +300,9 @@ export default class CrUri {
   // pure_uri returns the uri without searching query string, with exceptions.
   public pure_uri(...exceptions: string[]): CrUri {
     const newUri = new CrUri(this.toString());
-    let keysForDel: string[] = [];
-    newUri.url.searchParams.forEach((_v, k) => {
-      if (exceptions && exceptions.includes(k)) {
-        return;
-      }
-      keysForDel.push(k);
-    });
-    keysForDel.forEach((k) => {
-      newUri.url.searchParams.delete(k);
-    });
+    for (const key of new Set(newUri.url.searchParams.keys())) {
+      if (!exceptions.includes(key)) newUri.url.searchParams.delete(key);
+    }
 
     return newUri;
   }

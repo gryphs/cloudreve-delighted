@@ -191,6 +191,27 @@
     "resolveSuccess": "Discusión resuelta",
     "reopenSuccess": "Discusión reabierta"
   },
+  "searchFilters": {
+    "search": "Buscar",
+    "reset": "Restablecer",
+    "edit": "Editar filtros",
+    "remove": "Quitar filtro",
+    "clearText": "Borrar palabras clave",
+    "location": "Buscar en",
+    "category": "Categoría",
+    "modified": "Modificación",
+    "any": "Cualquiera",
+    "today": "Hoy",
+    "lastDays": "Últimos {{num}} días",
+    "custom": "Intervalo personalizado",
+    "currentFolder": "Carpeta actual",
+    "currentShare": "Este enlace compartido",
+    "matchAny": "Cualquier palabra clave",
+    "matchCase": "Distinguir mayúsculas y minúsculas",
+    "back": "Volver",
+    "invalidRange": "Comprueba las fechas y los tamaños. El límite inferior no puede superar el superior.",
+    "invalidScope": "Elige otra ubicación para la búsqueda."
+  },
   "navbar": {
     "notBefore": "No antes de",
     "notAfter": "No después de",

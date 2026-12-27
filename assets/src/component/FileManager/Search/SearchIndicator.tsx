@@ -1,89 +1,150 @@
-import { alpha, Button, ButtonGroup, Grow, styled, useMediaQuery, useTheme } from "@mui/material";
-import { useContext, useMemo } from "react";
+import ClearRounded from "@mui/icons-material/ClearRounded";
+import TuneRounded from "@mui/icons-material/TuneRounded";
+import { Box, Button, IconButton, Stack, Tooltip } from "@mui/material";
+import dayjs from "dayjs";
+import type { TFunction } from "i18next";
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
-import { clearSearch, openAdvancedSearch } from "../../../redux/thunks/filemanager.ts";
-import Dismiss from "../../Icons/Dismiss.tsx";
-import Search from "../../Icons/Search.tsx";
-import { FileManagerIndex } from "../FileManager.tsx";
-import { FmIndexContext } from "../FmIndexContext.tsx";
+import { FileType } from "../../../api/explorer";
+import { setSearchPopup } from "../../../redux/globalStateSlice";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
+import { clearSearch, navigateToPath } from "../../../redux/thunks/filemanager";
+import { sizeToString } from "../../../util";
+import {
+  categoryLabels,
+  Condition,
+  ConditionType,
+  currentPeriod,
+  searchConditions,
+  searchParams,
+  searchPath,
+} from "../../../util/search";
+import type { SearchParam } from "../../../util/uri";
+import { FileManagerIndex } from "../FileManager";
+import { FmIndexContext } from "../FmIndexContext";
 
-export const StyledButtonGroup = styled(ButtonGroup)(() => ({
-  "& .MuiButtonGroup-firstButton, .MuiButtonGroup-lastButton": {
-    "&:hover": {
-      border: "none",
-    },
-  },
-}));
-export const StyledButton = styled(Button)(({ theme }) => ({
-  border: "none",
-  backgroundColor: alpha(theme.palette.primary.main, 0.1),
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.primary.main, 0.2),
-  },
-  fontSize: theme.typography.caption.fontSize,
-  minWidth: 0,
-  "& .MuiButton-startIcon": {},
-}));
+function range(lower: number | undefined, upper: number | undefined, format: (value: number) => string) {
+  if (lower === undefined) return "≤ " + format(upper!);
+  if (upper === undefined) return "≥ " + format(lower);
+  return format(lower) + " – " + format(upper);
+}
 
-export const SearchIndicator = () => {
+const time = (value: number) => dayjs.unix(value).format("YYYY-MM-DD HH:mm:ss");
+
+function summary(condition: Condition, t: TFunction) {
+  switch (condition.type) {
+    case ConditionType.name:
+      return condition.names!.join(" ");
+    case ConditionType.category: {
+      const match = Object.entries(categoryLabels).find(([key]) => key === condition.category);
+      return match ? t(match[1]) : condition.category;
+    }
+    case ConditionType.type:
+      return t(condition.file_type === FileType.file ? "fileManager.file" : "fileManager.folder");
+    case ConditionType.modified: {
+      const days = currentPeriod(searchParams([condition]));
+      if (days === 1) return t("searchFilters.today");
+      if (typeof days === "number") return t("searchFilters.lastDays", { num: days });
+      return t("searchFilters.modified") + " · " + range(condition.updated_gte, condition.updated_lte, time);
+    }
+    case ConditionType.created:
+      return t("fileManager.createDate") + " · " + range(condition.created_gte, condition.created_lte, time);
+    case ConditionType.size:
+      return t("navbar.fileSize") + " · " + range(condition.size_gte, condition.size_lte, sizeToString);
+    case ConditionType.metadata:
+      return (
+        condition.metadata_key +
+        (condition.metadata_value ? (condition.metadata_strong_match ? " = " : " ≈ ") + condition.metadata_value : "")
+      );
+    case ConditionType.tag:
+      return t("fileManager.tags") + " · " + condition.tags!.join(", ");
+  }
+}
+
+interface AppliedFiltersProps {
+  params: SearchParam;
+  onChange: (params: SearchParam) => void;
+  advancedOnly?: boolean;
+}
+
+export function AppliedFilters({ params, onChange, advancedOnly }: AppliedFiltersProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const dispatch = useAppDispatch();
-  const fmIndex = useContext(FmIndexContext);
-
-  const search_params = useAppSelector((state) => state.fileManager[fmIndex].search_params);
-
-  const searchConditionsCount = useMemo(() => {
-    if (!search_params) {
-      return 0;
-    }
-
-    let count = 0;
-    if (search_params.name) {
-      count++;
-    }
-    if (search_params.metadata) {
-      count += Object.keys(search_params.metadata).length;
-    }
-    if (search_params.type != undefined) {
-      count++;
-    }
-    if (search_params.size_gte || search_params.size_lte) {
-      count++;
-    }
-    if (search_params.created_at_gte || search_params.created_at_lte) {
-      count++;
-    }
-    if (search_params.updated_at_gte || search_params.updated_at_lte) {
-      count++;
-    }
-    if (search_params.metadata_strong_match) {
-      count += Object.keys(search_params.metadata_strong_match).length;
-    }
-    return count;
-  }, [search_params]);
-
+  const conditions = searchConditions(params);
+  const chips = conditions.flatMap((condition) => {
+    const { type, names, tags } = condition;
+    if (
+      advancedOnly &&
+      (type === ConditionType.name ||
+        type === ConditionType.category ||
+        type === ConditionType.type ||
+        (type === ConditionType.modified && currentPeriod(params) !== "custom"))
+    )
+      return [];
+    const others = conditions.filter((item) => item !== condition);
+    const values = names ?? tags;
+    if (values)
+      return values.map((value, index) => {
+        const field = names ? "names" : "tags";
+        const rest = values.filter((_, i) => i !== index);
+        return {
+          label: summary({ ...condition, [field]: [value] }, t),
+          remove: () => onChange(searchParams(rest.length ? [...others, { ...condition, [field]: rest }] : others)),
+        };
+      });
+    return [{ label: summary(condition, t), remove: () => onChange(searchParams(others)) }];
+  });
+  if (!chips.length) return null;
   return (
-    <Grow unmountOnExit in={searchConditionsCount > 0}>
-      <StyledButtonGroup>
-        <StyledButton
-          disabled={fmIndex != FileManagerIndex.main}
-          size={"small"}
-          startIcon={<Search fontSize={"small"} />}
-          onClick={() => dispatch(openAdvancedSearch(fmIndex))}
-        >
-          {isMobile
-            ? searchConditionsCount
-            : t("fileManager.searchConditions", {
-                num: searchConditionsCount,
-              })}
-        </StyledButton>
-        <StyledButton size={"small"} onClick={() => dispatch(clearSearch(fmIndex))}>
-          <Dismiss fontSize={"small"} sx={{ width: 16, height: 16 }} />
-        </StyledButton>
-      </StyledButtonGroup>
-    </Grow>
+    <Stack direction="row" spacing={0.75} sx={{ minWidth: 0, overflowX: "auto", px: 0.25, py: 0.5 }}>
+      {chips.map(({ label, remove }, index) => (
+        <Tooltip key={index} title={label}>
+          <Button
+            size="small"
+            variant="outlined"
+            aria-label={t("searchFilters.remove") + " · " + label}
+            onClick={remove}
+            endIcon={<ClearRounded />}
+            sx={{ flexShrink: 0, borderRadius: 4, textTransform: "none", maxWidth: 260 }}
+          >
+            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {label}
+            </Box>
+          </Button>
+        </Tooltip>
+      ))}
+    </Stack>
   );
-};
+}
+
+export function SearchIndicator() {
+  const { t } = useTranslation();
+  const dispatch = useAppDispatch();
+  const index = useContext(FmIndexContext);
+  const params = useAppSelector((state) => state.fileManager[index].search_params);
+  const base = useAppSelector((state) => state.fileManager[index].pure_path);
+  if (!params || !base) return null;
+  const edit = t("searchFilters.edit");
+  const clear = t("workspace.clearFilter");
+  return (
+    <Stack direction="row" alignItems="center" spacing={0.75} sx={{ px: { xs: 1, sm: 0 }, minWidth: 0 }}>
+      {index === FileManagerIndex.main && (
+        <>
+          <Tooltip title={edit}>
+            <IconButton aria-label={edit} onClick={() => dispatch(setSearchPopup(true))}>
+              <TuneRounded fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <AppliedFilters
+            params={params}
+            onChange={(params) => dispatch(navigateToPath(index, searchPath({ base, params })))}
+          />
+        </>
+      )}
+      <Tooltip title={clear}>
+        <IconButton aria-label={clear} onClick={() => dispatch(clearSearch(index))}>
+          <ClearRounded fontSize="small" />
+        </IconButton>
+      </Tooltip>
+    </Stack>
+  );
+}

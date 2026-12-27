@@ -191,6 +191,27 @@
     "resolveSuccess": "已解決討論",
     "reopenSuccess": "已重新開啟討論"
   },
+  "searchFilters": {
+    "search": "搜尋",
+    "reset": "重設",
+    "edit": "編輯篩選",
+    "remove": "移除篩選",
+    "clearText": "清除關鍵字",
+    "location": "搜尋位置",
+    "category": "類別",
+    "modified": "修改時間",
+    "any": "不限",
+    "today": "今天",
+    "lastDays": "最近 {{num}} 天",
+    "custom": "自訂範圍",
+    "currentFolder": "目前資料夾",
+    "currentShare": "目前分享",
+    "matchAny": "符合任一關鍵字",
+    "matchCase": "區分大小寫",
+    "back": "返回",
+    "invalidRange": "請檢查時間或大小範圍。下限不能大於上限。",
+    "invalidScope": "此位置無法用於目前的搜尋，請選擇其他位置。"
+  },
   "navbar": {
     "notBefore": "不早於",
     "notAfter": "不晚於",

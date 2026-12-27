@@ -191,6 +191,27 @@
     "resolveSuccess": "Diskussion erledigt",
     "reopenSuccess": "Diskussion wieder geöffnet"
   },
+  "searchFilters": {
+    "search": "Suchen",
+    "reset": "Zurücksetzen",
+    "edit": "Filter bearbeiten",
+    "remove": "Filter entfernen",
+    "clearText": "Suchbegriffe löschen",
+    "location": "Suchen in",
+    "category": "Kategorie",
+    "modified": "Geändert",
+    "any": "Alle",
+    "today": "Heute",
+    "lastDays": "Letzte {{num}} Tage",
+    "custom": "Eigener Zeitraum",
+    "currentFolder": "Aktueller Ordner",
+    "currentShare": "Diese Freigabe",
+    "matchAny": "Beliebiger Suchbegriff",
+    "matchCase": "Groß-/Kleinschreibung beachten",
+    "back": "Zurück",
+    "invalidRange": "Prüfe Datum und Größe. Die Untergrenze darf die Obergrenze nicht überschreiten.",
+    "invalidScope": "Wähle einen anderen Ort für die Suche."
+  },
   "navbar": {
     "notBefore": "Nicht vor",
     "notAfter": "Nicht nach",

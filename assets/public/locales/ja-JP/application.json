@@ -194,6 +194,27 @@
     "resolveSuccess": "トピックを解決しました",
     "reopenSuccess": "トピックを再開しました"
   },
+  "searchFilters": {
+    "search": "検索",
+    "reset": "リセット",
+    "edit": "フィルターを編集",
+    "remove": "フィルターを削除",
+    "clearText": "キーワードをクリア",
+    "location": "検索場所",
+    "category": "カテゴリ",
+    "modified": "更新日時",
+    "any": "指定なし",
+    "today": "今日",
+    "lastDays": "過去 {{num}} 日間",
+    "custom": "期間を指定",
+    "currentFolder": "現在のフォルダー",
+    "currentShare": "現在の共有リンク",
+    "matchAny": "いずれかのキーワードに一致",
+    "matchCase": "大文字と小文字を区別",
+    "back": "戻る",
+    "invalidRange": "日時またはサイズの範囲を確認してください。下限は上限以下にしてください。",
+    "invalidScope": "別の検索場所を選択してください。"
+  },
   "navbar": {
     "notBefore": "～より前",
     "notAfter": "～より後",

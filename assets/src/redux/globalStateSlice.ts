@@ -277,11 +277,6 @@ export interface GlobalStateSlice {
   // Search popup
   searchPopupOpen?: boolean;
 
-  // Advance search
-  advanceSearchOpen?: boolean;
-  advanceSearchBasePath?: string;
-  advanceSearchInitialNameCondition?: string[];
-
   // Share README
   shareReadmeDetect?: number;
   shareReadmeOpen?: boolean;
@@ -378,21 +373,6 @@ export const globalStateSlice = createSlice({
     },
     setListViewColumnSettingDialog: (state, action: PayloadAction<boolean>) => {
       state.listViewColumnSettingDialogOpen = action.payload;
-    },
-    setAdvanceSearch: (
-      state,
-      action: PayloadAction<{
-        open: boolean;
-        basePath?: string;
-        nameCondition?: string[];
-      }>,
-    ) => {
-      state.advanceSearchOpen = action.payload.open;
-      state.advanceSearchBasePath = action.payload.basePath;
-      state.advanceSearchInitialNameCondition = action.payload.nameCondition;
-    },
-    closeAdvanceSearch: (state) => {
-      state.advanceSearchOpen = false;
     },
     setSearchPopup: (state, action: PayloadAction<boolean>) => {
       state.searchPopupOpen = action.payload;
@@ -885,8 +865,6 @@ export const {
   setDirectLinkDialog,
   closeDirectLinkDialog,
   setListViewColumnSettingDialog,
-  closeAdvanceSearch,
-  setAdvanceSearch,
   setRemoteDownloadDialog,
   closeRemoteDownloadDialog,
   setExtractArchiveDialog,

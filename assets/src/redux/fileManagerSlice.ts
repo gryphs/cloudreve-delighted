@@ -258,6 +258,11 @@ export const fileManagerSlice = createSlice({
     ) => {
       if (state[action.payload.index].path != action.payload.value.path) {
         state[action.payload.index].previous_path = state[action.payload.index].path;
+        // A new query must start at page one. Never reuse the previous
+        // search cursor or expose those rows when its replacement fails.
+        if (state[action.payload.index].search_params || action.payload.value.search_params) {
+          state[action.payload.index].list = undefined;
+        }
       }
       if (state[action.payload.index].workspaceTarget?.path !== action.payload.value.path) {
         state[action.payload.index].workspaceTarget = undefined;

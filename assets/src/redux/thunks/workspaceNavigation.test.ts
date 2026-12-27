@@ -88,6 +88,24 @@ beforeEach(() => {
   mocks.sidebar.mockReturnValue({ type: "test/sidebar" });
 });
 
+describe("file manager search", () => {
+  it("drops the old page, cursor and files when the query changes", async () => {
+    const { dispatch, getState } = setup();
+    const first = folder.path + "?name=old";
+    const next = folder.path + "?name=new&category=document";
+    mocks.list.mockReturnValueOnce(() =>
+      Promise.resolve({ ...listing, pagination: { ...listing.pagination, page: 4, next_token: "older" } }),
+    );
+    await dispatch(setTargetPath(0, first));
+    await dispatch(navigateReconcile(0));
+    expect(getState().fileManager[0].list?.pagination.page).toBe(4);
+    await dispatch(setTargetPath(0, next));
+    expect(getState().fileManager[0].list).toBeUndefined();
+    await dispatch(navigateReconcile(0));
+    expect(mocks.list).toHaveBeenLastCalledWith({ uri: next, page: undefined, next_page_token: undefined });
+  });
+});
+
 describe("workspace navigation", () => {
   it("only records the explicit folder selection, after matching the loaded parent", async () => {
     const { dispatch, load } = setup();

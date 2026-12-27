@@ -6,7 +6,6 @@ import { FmIndexContext } from "../FmIndexContext";
 import TopActions from "./TopActions.tsx";
 import { RadiusFrame } from "../../Frame/RadiusFrame.tsx";
 import TopActionsSecondary from "./TopActionsSecondary.tsx";
-import { SearchIndicator } from "../Search/SearchIndicator.tsx";
 
 const NavHeader = () => {
   const theme = useTheme();
@@ -30,7 +29,6 @@ const NavHeader = () => {
         withBorder
       >
         <Breadcrumb />
-        <SearchIndicator />
       </RadiusFrame>
       {!isMobile && (
         <RadiusFrame>
