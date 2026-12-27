@@ -1,5 +1,6 @@
 """Capacity, version usage and recovery scenarios for the disposable test deployment."""
 
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 
 from drive import HOME, WORKSPACE, pages, workspace
@@ -63,3 +64,70 @@ def verify_storage(owner, reader, guest):
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert len(rows("largest")) == 4 and len(rows("versions")) == 1
     print("Storage analysis, version ranking, shared byte references and trash accounting passed.")
+
+
+def verify_recovery(owner, reader, guest):
+    root = HOME + "TrashReview"
+    owner.create(root)
+    alt = HOME + "ManualRecovery"
+    owner.create(alt)
+    path = root + "/Review.txt"
+    part = root + "/Notes.txt"
+    owner.upload(path, b"old draft")
+    first = owner.info(path)
+    owner.call(WORKSPACE, {"ids": [first["id"]], "starred": True}, "PATCH")
+    owner.upload(part, b"summary")
+    note_id = owner.info(part)["id"]
+
+    def remove(*paths, client=owner, **extra):
+        return client.request("/file", {"uris": paths, "report": True, **extra}, "DELETE")
+
+    def restore(*paths, client=owner, **extra):
+        return client.request("/file/restore", {"uris": paths, "report": True, **extra})
+
+    def trash_paths():
+        return {f["id"]: f["path"] for f in pages(owner, "/file", "files", uri="cloudreve://trash")}
+
+    result = remove(path, root + "/NotFound.txt", part)
+    assert result["code"] and result.get("aggregated_error")
+    sent = result["data"]["trashed"]
+    assert len(sent) == 2 and all(r["path"] == trash_paths()[r["id"]] for r in sent)
+    old = next(r["path"] for r in sent if r["id"] == first["id"])
+    other = next(r["path"] for r in sent if r["id"] != first["id"])
+    assert restore(old, client=reader)["code"] and restore(old, client=guest)["code"]
+    owner.upload(path, b"new draft")
+    result = restore(old, other)
+    assert result["code"] and result["data"]["restored"] == [other]
+    assert owner.download(path) == b"new draft" and owner.download(part) == b"summary"
+    assert first["id"] in trash_paths()
+    new = remove(path)["data"]["trashed"][0]["path"]
+    assert new != old
+    assert restore(old)["data"]["restored"] == [old]
+    assert owner.download(path) == b"old draft" and owner.info(path)["id"] == first["id"]
+    assert restore(old)["code"]
+    assert restore(new, dst="cloudreve://trash/")["code"]
+    assert restore(new, dst="cloudreve://" + reader.id + "@my/")["code"]
+    assert restore(new, dst=alt)["data"]["restored"] == [new]
+    assert owner.download(alt + "/Review.txt") == b"new draft"
+    link = owner.share(root, access={reader.id: 9})
+    shared = "cloudreve://" + link + "@share/Notes.txt"
+    removed = remove(shared, client=reader)
+    assert not removed["code"] and not (removed.get("data") or {}).get("trashed")
+    assert "Notes.txt" not in [f["name"] for f in pages(owner, "/file", "files", uri=root)]
+    note_path = trash_paths()[note_id]
+    assert restore(note_path)["data"]["restored"] == [note_path]
+    assert owner.download(part) == b"summary"
+    entry = remove(path)["data"]["trashed"][0]["path"]
+    result = remove(root, skip_soft_delete=True)
+    assert not result["code"] and not (result.get("data") or {}).get("trashed")
+    assert restore(entry)["code"] and entry in trash_paths().values()
+    assert restore(entry, dst=alt)["code"] and owner.download(alt + "/Review.txt") == b"new draft"
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(lambda _: restore(entry, dst=HOME), range(2)))
+    assert sum(r["code"] == 0 for r in results) == 1
+    assert [uri for r in results for uri in (r.get("data") or {}).get("restored", [])] == [entry]
+    assert owner.download(HOME + "Review.txt") == b"old draft"
+    restored = owner.info(HOME + "Review.txt")
+    assert restored["id"] == first["id"] and restored["starred"]
+    owner.call(WORKSPACE, {"ids": [first["id"]], "starred": False}, "PATCH")
+    print("Precise trash receipts, partial restores, conflicts, alternate locations and recipient isolation passed.")
