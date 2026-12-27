@@ -131,3 +131,66 @@ def verify_recovery(owner, reader, guest):
     assert restored["id"] == first["id"] and restored["starred"]
     owner.call(WORKSPACE, {"ids": [first["id"]], "starred": False}, "PATCH")
     print("Precise trash receipts, partial restores, conflicts, alternate locations and recipient isolation passed.")
+
+
+def verify_file_identity(owner, reader, guest):
+    root = HOME + "IdentityCheck"
+    copies = root + "/Copies"
+    owner.create(root)
+    owner.create(copies)
+    src = root + "/records.txt"
+    owner.upload(src, b"before")
+    old = owner.info(src)
+    args = {"uri": src, "previous": old["primary_entity"], "file_id": old["id"]}
+    owner.call("/file/content?" + urlencode(args), b"after", "PUT")
+    current = owner.info(src)
+    owner.move(src, copies, copy=True)
+    owner.call("/file/rename", {"uri": src, "new_name": "original.txt"})
+    renamed = root + "/original.txt"
+    owner.move(copies + "/records.txt", root)
+    replacement = owner.info(src)
+    assert replacement["id"] != current["id"]
+    assert replacement["primary_entity"] == current["primary_entity"]
+    used = owner.call("/user/capacity")["used"]
+
+    # A previous entity alone cannot distinguish the two files.
+    stale = {"uri": src, "file_id": current["id"], "version": old["primary_entity"]}
+    assert owner.call("/file/version/current", stale, deny=True) == 409
+    assert owner.call("/file/version", stale, "DELETE", deny=True) == 409
+    update = {**args, "previous": current["primary_entity"]}
+    for uri in (src, root + "/missing.txt"):
+        for edit in (update, {"file_id": current["id"]}):
+            endpoint = "/file/content?" + urlencode({**edit, "uri": uri})
+            assert owner.call(endpoint, b"wrong object", "PUT", deny=True) == 409
+    for uri in (src, renamed):
+        assert owner.download(uri) == b"after"
+        versions = owner.info(uri)["extended_info"]["entities"]
+        assert {v["id"] for v in versions} == {old["primary_entity"], current["primary_entity"]}
+    assert owner.call("/user/capacity")["used"] == used
+    assert owner.request("/file/info?" + urlencode({"uri": root + "/missing.txt"}))["code"]
+
+    # Clearing a stale version check is allowed only on the same file.
+    shared = owner.share(root, access={reader.id: 21})
+    uri = "cloudreve://" + shared + "@share/records.txt"
+    correct = {**args, "uri": uri, "file_id": replacement["id"]}
+    assert reader.call("/file/content?" + urlencode(correct), b"stale", "PUT", deny=True) == 40076
+    correct.pop("previous")
+    reader.call("/file/content?" + urlencode(correct), b"collaborator", "PUT")
+    assert owner.download(src) == b"collaborator" and owner.download(renamed) == b"after"
+    swap = {**stale, "uri": renamed}
+    owner.call("/file/version/current", swap)
+    assert owner.download(renamed) == b"before"
+    owner.call("/file/version", {**swap, "version": current["primary_entity"]}, "DELETE")
+    assert owner.download(src) == b"collaborator"
+
+    preserved = {"uris": [src], "file_ids": [current["id"]]}
+    for permanent in (True, False):
+        owner.call("/file", {**preserved, "skip_soft_delete": permanent}, "DELETE", deny=True)
+        assert owner.info(src)["id"] == replacement["id"]
+    other = owner.create(root + "/Folder")
+    owner.call("/file", {**preserved, "uris": [src, other["path"]]}, "DELETE", deny=True)
+    result = owner.request("/file", {"uris": [src, other["path"]], "file_ids": [current["id"], other["id"]],
+                                     "report": True}, "DELETE")
+    assert result["code"] and [f["id"] for f in result["data"]["trashed"]] == [other["id"]]
+    assert owner.info(src)["id"] == replacement["id"]
+    print("Stale paths cannot edit, change versions or delete a copy with the same entities.")

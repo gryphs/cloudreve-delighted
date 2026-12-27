@@ -27,7 +27,7 @@ from drive import (
     verify_workspace,
     verify_workspace_restart,
 )
-from storage import verify_recovery, verify_storage
+from storage import verify_file_identity, verify_recovery, verify_storage
 
 
 class Client:
@@ -575,6 +575,7 @@ def verify(base):
     verify_search(admin, member, guest)
     verify_storage(admin, member, guest)
     verify_recovery(admin, member, guest)
+    verify_file_identity(admin, member, guest)
     return admin, member, path
 
 
