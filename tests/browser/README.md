@@ -32,6 +32,7 @@ UI_CASES=lowbalance,payment,guestpayment npm run test:flows
 UI_CASES=picker-create,report-recovery,reset npm run test:flows
 UI_CASES=protected-share,revoke-access,child-access,default-shortcuts npm run test:flows
 UI_CASES=english-compact,expired-account npm run test:flows
+UI_CASES=activity,events,audit-table,resolve,report-table npm run test:flows
 ```
 
 其他镜像标签可以通过 `UI_IMAGE` 指定。测试只接受已存在于本地的镜像。复用本机已安装的 Chromium 时，设置 `CHROMIUM_PATH` 为可执行文件的绝对路径。
@@ -39,6 +40,7 @@ UI_CASES=english-compact,expired-account npm run test:flows
 ## 检查内容
 
 - 页面巡检覆盖简体中文桌面和手机界面，以及英文平板界面。检查空白页、异常跳转、未翻译文案、脚本异常、HTTP 错误、横向溢出和控件截断。页面包含个人文件、回收站、分享、任务、连接、个人设置、用户资料、登录注册及管理控制台。
+- 操作日志和举报表格检查中英文搜索、组合筛选、日期校验、按列排序、翻页期间新增事件、重新打开链接、查看原始记录和 CSV 内容。测试会模拟读取日志和处理举报失败，重试后检查处理人、处理时间和最后一页的页码。
 - 个人设置检查旧链接是否回到个人资料，再通过桌面选项卡或手机的“更多”菜单进入存储空间，同时验证容量进度条的百分比和读屏文本。另有一组测试会实际上传文件并调整用户组容量，核对使用一半、超额、零配额时设置页与侧栏的进度。
 - 单独检查密码不一致的提示、注册表单的键盘提交、支付弹窗打开后余额变化，以及复制过程中在个人目录新建文件夹时原分享列表是否保持不变。举报测试还会模拟一次验证码加载失败，再连接容器检查重新加载和输入错误后的恢复。
 - 分享检查包含积分价格上下限、自定义口令、付费链接改价及撤销、操作途中撤回修改权限、用户与组权限优先级、初始化分享快捷方式。还会在同一分享中分别检查被拒绝、只读、可编辑三个子目录的可见性与右键菜单。负载均衡检查将策略池保留一个子策略，再上传文件核对后端实际选择的策略，避免随机权重影响断言。

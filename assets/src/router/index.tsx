@@ -192,11 +192,11 @@ export const router = createBrowserRouter([
               },
               {
                 path: "event",
-                lazy: async () => ({ Component: (await import("../component/FileManager/Activity")).default }),
+                lazy: async () => ({ Component: (await import("../component/Admin/Audit/AuditViewer")).Events }),
               },
               {
                 path: "abuse",
-                lazy: async () => ({ Component: (await import("../component/FileManager/Activity")).default }),
+                lazy: async () => ({ Component: (await import("../component/Admin/Audit/AuditViewer")).Reports }),
               },
               {
                 path: "task",

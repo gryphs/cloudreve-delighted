@@ -47,6 +47,7 @@ type Event struct {
 type Report struct {
 	*ent.AbuseReport
 	ActorUser  *actor   `json:"actor_user,omitempty"`
+	Resolver   *actor   `json:"resolver,omitempty"`
 	TargetHash string   `json:"target_hash"`
 	TargetUser *actor   `json:"target_user,omitempty"`
 	File       *fileRef `json:"file,omitempty"`
@@ -132,6 +133,10 @@ func Events(c *gin.Context) ([]Event, error) {
 	if err != nil {
 		return nil, err
 	}
+	return enrichEvents(c, d, rows, personal)
+}
+
+func enrichEvents(c context.Context, d dependency.Dep, rows []*ent.Activity, personal bool) ([]Event, error) {
 	var uids, files []int
 	for _, row := range rows {
 		if row.Actor > 0 {
@@ -218,10 +223,17 @@ func Reports(c *gin.Context) ([]Report, error) {
 	if err != nil {
 		return nil, err
 	}
+	return enrichReports(c, d, rows)
+}
+
+func enrichReports(c context.Context, d dependency.Dep, rows []*ent.AbuseReport) ([]Report, error) {
 	var uids, links []int
 	for _, r := range rows {
 		if r.Actor > 0 {
 			uids = append(uids, r.Actor)
+		}
+		if r.ResolvedBy > 0 {
+			uids = append(uids, r.ResolvedBy)
 		}
 		if r.Kind == "user" {
 			uids = append(uids, r.Target)
@@ -235,7 +247,7 @@ func Reports(c *gin.Context) ([]Report, error) {
 	}
 	shares := map[int]*fileRef{}
 	if len(links) > 0 {
-		found, err := db.Share.Query().Where(share.IDIn(links...)).Select(share.FieldID).WithFile(func(q *ent.FileQuery) {
+		found, err := d.DBClient().Share.Query().Where(share.IDIn(links...)).Select(share.FieldID).WithFile(func(q *ent.FileQuery) {
 			q.Select(file.FieldID, file.FieldName, file.FieldType)
 		}).All(c)
 		if err != nil {
@@ -247,7 +259,7 @@ func Reports(c *gin.Context) ([]Report, error) {
 	}
 	result := make([]Report, 0, len(rows))
 	for _, r := range rows {
-		entry := Report{AbuseReport: r, ActorUser: users[r.Actor]}
+		entry := Report{AbuseReport: r, ActorUser: users[r.Actor], Resolver: users[r.ResolvedBy]}
 		if r.Kind == "user" {
 			entry.TargetHash = hashid.EncodeUserID(d.HashIDEncoder(), r.Target)
 			entry.TargetUser = users[r.Target]

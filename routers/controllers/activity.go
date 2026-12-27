@@ -25,6 +25,11 @@ func Report(c *gin.Context) {
 }
 
 func Reports(c *gin.Context) {
+	if _, paged := c.GetQuery("page"); paged {
+		result, err := activity.ReportPage(c)
+		respond(c, result, err)
+		return
+	}
 	rows, err := activity.Reports(c)
 	respond(c, rows, err)
 }
@@ -41,6 +46,17 @@ func RecentLogins(c *gin.Context) {
 func Activities(c *gin.Context) {
 	rows, err := activity.Events(c)
 	respond(c, rows, err)
+}
+
+// Keep the cursor API for existing clients. File history always uses Activities
+// and its per-file permission checks and restricted selection.
+func AdminActivities(c *gin.Context) {
+	if _, paged := c.GetQuery("page"); paged {
+		result, err := activity.EventPage(c)
+		respond(c, result, err)
+		return
+	}
+	Activities(c)
 }
 
 func Relocate(c *gin.Context) {

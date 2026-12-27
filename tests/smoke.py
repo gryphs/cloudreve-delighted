@@ -160,9 +160,27 @@ def abuse_and_activity(admin, member, guest, folder, root, link, shared):
     assert admin.credentials["password"] not in json.dumps(events)
     assert member.token not in json.dumps(events)
     member.call("/admin/activity", deny=True)
+    member.call("/admin/activity?page=1", deny=True)
+    audit = admin.call("/admin/activity?page=1&page_size=5")
+    assert len(audit["items"]) == 5
+    counts = audit["counts"]
+    assert counts["failed"] and counts["all"] == counts["failed"] + counts["success"]
+    assert counts["all"] == audit["pagination"]["total_items"]
+    empty = admin.call("/admin/activity?page=1&action=absent-action")
+    assert empty["items"] == [] and empty["counts"] == {"all": 0, "success": 0, "failed": 0}
+    assert admin.credentials["password"] not in json.dumps(audit) and member.token not in json.dumps(audit)
+    failures = admin.call("/admin/activity?page=1&status=failed")
+    assert all(r["status"] for r in failures["items"]) and failures["counts"] == counts
+    traced = admin.call("/admin/activity?page=1&" + urlencode({
+        "correlation_id": events[0]["correlation_id"], "ip": events[0]["ip"], "code": events[0].get("status", 0)
+    }))
+    assert traced["items"][0]["id"] == events[0]["id"]
+    named = admin.call("/admin/activity?page=1&" + urlencode({"q": folder["name"]}))
+    assert any(r.get("file", {}).get("id") == folder["id"] for r in named["items"])
     url = "/file/activity/" + folder["id"]
     personal = admin.call(url)
     assert personal and not any(e.get("ip") or e.get("agent") or e.get("actor") or e.get("target") for e in personal)
+    assert admin.call(url + "?page=1&q=ignored") == personal
     member.call(url, deny=True)
     uri = shared + "visible"
     activity = "/file/activity/" + admin.info(root + "/visible")["id"] + "?" + urlencode({"uri": uri})
@@ -183,6 +201,7 @@ def abuse_and_activity(admin, member, guest, folder, root, link, shared):
     guest.call("/abuse", report)
     member.call("/abuse", {**report, "kind": "user", "id": admin.id})
     member.call("/admin/abuse", deny=True)
+    member.call("/admin/abuse?page=1", deny=True)
     rows = admin.call("/admin/abuse")
     assert len(rows) == 2
     user, share = rows
@@ -198,6 +217,14 @@ def abuse_and_activity(admin, member, guest, folder, root, link, shared):
     assert resolved["resolved"] and resolved["resolved_by"] == 1 and resolved["resolved_at"]
     admin.call(resolve, {}, "PATCH")
     assert admin.call("/admin/abuse?offset=1")[0]["resolved_at"] == resolved["resolved_at"]
+    reports = admin.call("/admin/abuse?page=1&status=pending&q=SPAM")
+    assert reports["counts"] == {"all": 2, "pending": 1, "resolved": 1}
+    assert reports["items"] == [share]
+    assert admin.call("/admin/abuse?page=1&kind=share&" + urlencode({"q": folder["name"]}))["items"] == [share]
+    assert admin.call("/admin/abuse?page=2&page_size=1")["items"] == [resolved]
+    review = admin.call("/admin/abuse?page=1&kind=user&resolved_by=1&q=test")
+    assert review["items"][0]["resolver"]["id"] == admin.id
+    assert "email" not in json.dumps(review)
     admin.settings(abuse_captcha="1")
     guest.call("/abuse", report, deny=True)
     print("Activity filtering, privacy, CAPTCHA, abuse reports and idempotent resolution passed.")

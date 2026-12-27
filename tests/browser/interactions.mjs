@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 
 const exact = (node, text) => node.getByText(text, { exact: true });
+const fileEntry = (page, name) => exact(page.locator("[data-rect-id]"), name);
 const button = (node, name) => node.getByRole("button", { name, exact: true });
 const dialog = (page) => page.getByRole("dialog").last();
 const navigate = (ctx, page, path) =>
@@ -198,7 +200,7 @@ async function activity(ctx, page) {
   await button(dialog(page), "关闭").click();
 }
 async function events(ctx, page) {
-  // Ensure the compact layout still allows cursor pagination past the first 50 entries.
+  // Exercise numbered pagination on a compact screen with more than 50 events.
   const seeded = await ctx.asAdmin("/admin/activity");
   await ctx.asAdmin("/file/create", {
     uri: "cloudreve://my/Audit",
@@ -212,19 +214,29 @@ async function events(ctx, page) {
       });
     }
   }
+  const table = page.getByRole("table");
   await navigate(ctx, page, "/admin/event");
-  await exact(page, "成功").first().waitFor();
+  await exact(table, "成功").first().waitFor();
   await capture(page, "event-page");
-  await exact(page, "成功").first().click();
+  await exact(table, "成功").first().click();
   await exact(dialog(page), "原始记录").waitFor();
   await capture(page, "event-details");
   await button(dialog(page), "关闭").click();
-  await button(page, "下一页").click();
-  await button(page, "上一页").waitFor();
-  await exact(page, "成功").first().waitFor();
+  const load = tableRequest(page, "/admin/activity");
+  const next = await load(() => button(page, "下一页").click());
+  assert.equal(next.pagination.page, 2);
   await capture(page, "event-page-two");
-  await button(page, "上一页").click();
-  await exact(page, "成功").first().waitFor();
+  const previous = await load(() => button(page, "上一页").click());
+  assert.equal(previous.pagination.page, 1);
+  await page.getByRole("combobox", { name: "每页行数" }).click();
+  await load(() => page.getByRole("option", { name: "每页 10 条" }).click());
+  const jump = page.getByRole("textbox", { name: "跳转到页码" });
+  await jump.fill("4");
+  assert.equal((await load(() => jump.press("Enter"))).pagination.page, 4);
+  const last = await load(() => button(page, "最后一页").click());
+  assert.equal(last.pagination.page, Math.ceil(last.pagination.total_items / 10));
+  assert(await button(page, "下一页").isDisabled());
+  await capture(page, "event-last-page");
   const filter = page.getByRole("textbox", { name: "事件" });
   await filter.fill("no-such-event");
   await exact(page, "暂无记录").waitFor();
@@ -237,6 +249,157 @@ async function events(ctx, page) {
     .waitFor();
   await filter.clear();
   await exact(page, "成功").first().waitFor();
+}
+
+function tableRequest(page, path) {
+  return async (trigger) => {
+    const [result] = await Promise.all([ok(page, path, "GET"), trigger()]);
+    await page.locator("table[aria-busy=false]").waitFor();
+    return result;
+  };
+}
+
+async function auditTable(ctx, page) {
+  const addFolder = (n) => ctx.asAdmin("/file/create", { type: "folder", uri: "cloudreve://my/AuditFixture-" + n });
+  for (let n = 1; n <= 12; n++) await addFolder(n);
+  const table = page.getByRole("table", { name: "Audit log" });
+  const search = page.getByRole("textbox", { name: "Search events" });
+  const load = tableRequest(page, "/admin/activity");
+  await page.route("**/api/v4/admin/activity?*", (route) => route.fulfill({ json: { code: 500, msg: "Offline" } }), {
+    times: 1,
+  });
+  await navigate(ctx, page, "/admin/event");
+  await exact(table, "Could not load records").waitFor();
+  await load(() => button(page, "Retry").click());
+  await page.getByRole("combobox", { name: "Rows per page" }).click();
+  await load(() => page.getByRole("option", { name: "10 per page" }).click());
+  const first = await load(() => search.fill("auditfixture-"));
+  assert.equal(first.pagination.total_items, 12);
+  assert.equal(await table.locator("tbody tr").count(), 10);
+  await capture(page, "audit-search");
+  await addFolder(13);
+  const second = await load(() => button(page, "Next").click());
+  assert.equal(second.snapshot, first.snapshot);
+  assert.equal(second.items.length, 2);
+  assert(first.items.at(-1).id > second.items[0].id);
+  const restored = await load(() => page.reload());
+  assert.deepEqual(restored.items, second.items);
+  assert.equal(await search.inputValue(), "auditfixture-");
+  const fresh = await load(() => button(page, "Refresh").click());
+  assert.equal(fresh.pagination.total_items, 13);
+  const sorted = await load(() => button(table, "ID").click());
+  assert.equal(sorted.pagination.page, 1);
+  assert.equal(sorted.items[0].id, second.items.at(-1).id);
+  const record = sorted.items[0];
+  await button(table, "View #" + record.id + " · File created").press("Enter");
+  const modal = dialog(page);
+  await button(modal, "Next record").click();
+  await modal.getByText("Event details #" + sorted.items[1].id).waitFor();
+  await button(modal, "Previous record").click();
+  await button(modal, "Raw content").click();
+  assert.equal(JSON.parse(await modal.locator("pre").innerText()).id, record.id);
+  await capture(page, "audit-record");
+  const traced = await load(() => button(modal, "Filter by Request ID").click());
+  assert.deepEqual(traced.items, [record]);
+  await load(() => button(page, "Clear filters").click());
+  const match = await load(() => search.fill("#" + record.id));
+  assert.deepEqual(match.items, [record]);
+  await load(() => button(page, "Clear search").click());
+  await page.getByRole("combobox", { name: "Type", exact: true }).click();
+  await load(() => page.getByRole("option", { name: /^File created/ }).click());
+  await button(page, "All time").click();
+  await modal.getByLabel("From", { exact: true }).fill("2025-03-10");
+  await modal.getByLabel("Through", { exact: true }).fill("2025-03-09");
+  assert(await button(modal, "Apply").isDisabled());
+  await load(() => button(modal, "Today").click());
+  await button(page, "Filters").click();
+  await modal.getByLabel("User ID", { exact: true }).fill(String(record.actor));
+  await modal.getByLabel("Result code", { exact: true }).fill("0");
+  const filtered = await load(() => button(modal, "Apply").click());
+  assert(filtered.items.length && filtered.items.every((r) => r.action === "create" && r.actor === record.actor));
+  assert.equal(filtered.counts.failed, 0);
+  await capture(page, "audit-filtered");
+  await load(() => page.getByRole("tab", { name: /^Failed/ }).click());
+  await exact(table, "No records").waitFor();
+  assert(await button(page, "Export this page as CSV").isDisabled());
+}
+
+async function reportTable(ctx, page) {
+  const detail = '=2+2, "Moderation fixture"\nSecond line';
+  const captcha = (value) => ctx.asAdmin("/admin/settings", { settings: { abuse_captcha: value } }, "PATCH");
+  await captcha("0");
+  try {
+    for (let i = 0; i < 11; i++) {
+      await ctx.asAdmin("/abuse", {
+        kind: i % 2 ? "share" : "user",
+        id: i % 2 ? ctx.shared.split("/")[2] : ctx.member.session.user.id,
+        reason: "Spam",
+        detail: i ? "Moderation fixture " + i : detail,
+      });
+    }
+  } finally {
+    await captcha("1");
+  }
+  const load = tableRequest(page, "/admin/abuse");
+  const table = page.getByRole("table", { name: "Abuse reports" });
+  await load(() => navigate(ctx, page, "/admin/abuse?page_size=10"));
+  const all = await load(() => page.getByRole("textbox", { name: "Search reports" }).fill("moderation fixture"));
+  assert.equal(all.counts.all, 11);
+  const kind = page.getByRole("combobox", { name: "Reported item type" });
+  await kind.click();
+  const shares = await load(() => page.getByRole("option", { name: "Share link" }).click());
+  assert.equal(shares.counts.all, 5);
+  assert(shares.items.every((r) => r.kind === "share"));
+  await kind.click();
+  await load(() => page.getByRole("option", { name: "All item types" }).click());
+  await load(() => page.getByRole("tab", { name: /^Pending/ }).click());
+  const last = await load(() => button(page, "Next").click());
+  assert.equal(last.items.length, 1);
+  const report = last.items[0];
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    button(page, "Export this page as CSV").click(),
+  ]);
+  assert.equal(download.suggestedFilename(), "abuse-reports-page-2.csv");
+  const csv = await readFile(await download.path(), "utf8");
+  assert(csv.includes(`"'=2+2, ""Moderation fixture""\nSecond line"`), "Escape formulas, quotes and multiline fields");
+  assert(!csv.includes(ctx.admin.info.email));
+  await button(table, "View #" + report.id + " · Spam").click();
+  const modal = dialog(page);
+  assert.equal(
+    await modal.locator('a[href^="/profile/"]').last().getAttribute("href"),
+    "/profile/" + report.target_hash,
+  );
+  await capture(page, "report-table-pending");
+  const path = "/admin/abuse/" + report.id;
+  await page.route("**/api/v4" + path, (route) => route.fulfill({ json: { code: 500, msg: "Try again" } }), {
+    times: 1,
+  });
+  const resolve = button(modal, "Mark as resolved");
+  await resolve.click();
+  await exact(modal.getByRole("alert"), "Try again").waitFor();
+  const statuses = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v4/admin/abuse" && request.method() === "GET") {
+      statuses.push(url.searchParams.get("status"));
+    }
+  });
+  const pending = await load(() => Promise.all([ok(page, path, "PATCH"), resolve.click()]));
+  assert.equal(pending.pagination.page, 1, "Resolving the last row returns to the preceding page");
+  assert.equal(pending.pagination.total_items, 10);
+  await page.waitForURL((url) => !url.searchParams.has("page"));
+  const resolved = await load(() => page.getByRole("tab", { name: /^Resolved/ }).click());
+  assert.deepEqual(statuses, ["pending", "resolved"], "Correcting the page in the URL should reuse the returned rows");
+  assert.equal(resolved.items.length, 1);
+  assert.equal(resolved.items[0].id, report.id);
+  await load(() => button(table, "Resolved at").click());
+  await page.waitForURL((url) => url.searchParams.get("order_by") === "resolved_at");
+  await button(table, "View #" + report.id + " · Spam").click();
+  await exact(modal, "Resolved by").waitFor();
+  await exact(modal, "Resolved at").waitFor();
+  assert.equal(await resolve.count(), 0);
+  await capture(page, "report-table-resolved");
 }
 async function recentLogins(ctx, page) {
   await navigate(ctx, page, "/settings?tab=security");
@@ -536,11 +699,11 @@ async function resolveReport(ctx, page) {
     await saveSettings(page);
   }
   await navigate(ctx, page, "/admin/abuse");
-  await exact(page, "待处理").first().click();
+  await exact(page.getByRole("table"), "待处理").first().click();
   await exact(dialog(page), "浏览器举报检查").waitFor();
   await capture(page, "admin-report-details");
   await Promise.all([ok(page, "/admin/abuse/1", "PATCH"), button(dialog(page), "标记为已处理").click()]);
-  await exact(page, "已处理").first().waitFor();
+  await exact(page.getByRole("table"), "已处理").first().waitFor();
   await capture(page, "admin-report-closed");
 }
 async function registrationPolicy(ctx, aliasesBlocked) {
@@ -740,7 +903,7 @@ async function collaboration(ctx, page) {
 
 async function createInPicker(ctx, page) {
   await navigate(ctx, page, ctx.shared);
-  await exact(page, "Sample").last().click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "复制").click();
   await exact(dialog(page), "复制到").waitFor();
   await exact(dialog(page), "我的文件").first().click();
@@ -866,7 +1029,7 @@ async function quota(ctx, page) {
 
 async function guestWrite(ctx, page) {
   await navigate(ctx, page, ctx.shared);
-  await exact(page, "Sample").last().click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "详情信息").or(exact(page, "详细信息")).first().waitFor();
   for (const forbidden of ["复制", "移动", "权限", "活动", "删除", "重命名", "整理"]) {
     assert.equal(await exact(page, forbidden).count(), 0, "guest should not see " + forbidden);
@@ -925,7 +1088,7 @@ async function darkMode(ctx, page) {
 async function readOnly(ctx, page) {
   const result = await ctx.asAdmin("/share", { uri: ctx.uri, access: { guest: 1, everyone: 1 } }, "PUT");
   await navigate(ctx, page, new URL(result).pathname);
-  await exact(page, "Sample").last().click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "复制").waitFor();
   for (const forbidden of ["重命名", "权限", "活动", "删除", "移动"]) {
     assert.equal(await exact(page, forbidden).count(), 0, "read-only collaborator should not see " + forbidden);
@@ -949,7 +1112,7 @@ async function revokeAccess(ctx, page) {
   const path = new URL(link).pathname;
   const update = (access) => ctx.asAdmin("/share/" + path.split("/")[2], { uri: ctx.uri, access }, "POST");
   await navigate(ctx, page, path);
-  await exact(page, "Sample").last().click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "重命名").click();
   await dialog(page).getByRole("textbox").fill("No longer allowed");
   // The dialog was opened while the permission still existed.
@@ -961,7 +1124,7 @@ async function revokeAccess(ctx, page) {
   assert.notEqual((await response.json()).code, 0);
   await capture(page, "permission-revoked");
   await page.reload();
-  await exact(page, "Sample").last().click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "复制").waitFor();
   for (const action of ["重命名", "删除", "活动", "移动"]) assert.equal(await exact(page, action).count(), 0);
   await capture(page, "group-read-only");
@@ -983,8 +1146,7 @@ async function childAccess(ctx, page) {
     await ctx.asAdmin("/file/controls", { uri, access: { everyone: 15, [member]: permissions } }, "PATCH");
   }
   await navigate(ctx, page, ctx.shared);
-  const grid = page.locator("[data-rect-id]");
-  await exact(grid, "Read-only folder").click({ button: "right" });
+  await fileEntry(page, "Read-only folder").click({ button: "right" });
   await exact(page, "复制").waitFor();
   assert.equal(await exact(page, "Hidden folder").count(), 0, "A denied child must not be listed");
   await exact(page, "整理").hover();
@@ -998,7 +1160,7 @@ async function childAccess(ctx, page) {
   await exact(page, "复制").waitFor();
   await page.keyboard.press("Escape");
   await exact(page, "复制").waitFor({ state: "hidden" });
-  await exact(grid, "Sample").click({ button: "right" });
+  await fileEntry(page, "Sample").click({ button: "right" });
   await exact(page, "重命名").waitFor();
   await exact(page, "删除").waitFor();
   await exact(page, "整理").hover();
@@ -1200,6 +1362,8 @@ export async function testUI(ctx, subset) {
     ["profile", (ctx, page) => report(ctx, page, true), [], 375],
     ["activity", activity, [admin]],
     ["events", events, [admin], 375],
+    ["audit-table", auditTable, [admin], 1360, "en-US"],
+    ["report-table", reportTable, [admin], 1360, "en-US"],
     ["audit-settings", auditSettings, [admin], 375],
     ["mobile-accounts", mobileAccounts, [admin, member], 375],
     ["english-compact", englishCompact, [admin, member], 375, "en-US"],

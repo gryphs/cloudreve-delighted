@@ -25,7 +25,7 @@ docker run -d --name cloudreve-delighted --restart unless-stopped \
 - **存储转移**　通过「更多操作 → 转移存储策略」为已有文件或目录创建后台任务。任务只转移当前版本，保留历史版本和其他文件引用。相同大小的版本替换不增加最终配额占用。转移期间目标存储需有可用物理空间。
 - **账号**　在头像菜单或登录页切换当前浏览器保存的账号，在安全设置查看最近登录。注册邮箱支持域名白名单、黑名单和禁用加号子地址。域名逐项精确匹配，支持逗号或换行分隔。过滤规则作用于本地邮箱注册。
 - **OpenID Connect**　先设置站点外部地址，在身份提供商注册精确回调地址 `https://你的站点/session`。在用户与会话设置中填写 HTTPS Issuer、客户端 ID、密钥和作用域，使用自动发现或导入发现文档。提供商需支持授权码和 PKCE。已有用户须在账号安全设置中主动绑定。开启自动创建账号时，要求提供商返回已验证的新邮箱。
-- **活动和举报**　文件详情提供活动记录，管理员可筛选站点操作日志、查看举报和标记处理结果。用户可对分享或个人主页发起举报，默认需要验证码。日志包含操作时间、操作者、IP 和浏览器信息，请按站点隐私要求控制访问和留存。
+- **活动和举报**　文件详情提供活动记录。管理员可在「操作日志」和「滥用举报」按时间、类型、状态和用户筛选记录，输入 `#123` 精确查找编号，点击行查看详情或处理举报。两张表都支持排序、翻页和导出当前页 CSV。用户可对分享或个人主页发起举报，默认需要验证码。日志包含操作时间、操作者、IP 和浏览器信息，请按站点隐私要求控制访问和留存。
 
 ### 付费分享
 
@@ -55,7 +55,7 @@ npm run test:oidc
 ```sh
 (cd assets && yarn install --frozen-lockfile && NODE_OPTIONS=--max-old-space-size=6144 yarn build)
 zip -qr - assets/build > application/statics/assets.zip
-go test ./service/share ./service/user ./pkg/filemanager/fs/dbfs
+go test ./service/activity ./service/share ./service/user ./pkg/filemanager/fs/dbfs
 CGO_ENABLED=0 go build -trimpath -o cloudreve .
 ./cloudreve
 ```

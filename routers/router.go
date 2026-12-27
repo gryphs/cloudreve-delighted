@@ -898,7 +898,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			// 管理
 			admin := auth.Group("admin", middleware.IsAdmin())
 			admin.Use(middleware.RequiredScopes(types.ScopeAdminRead))
-			admin.GET("activity", controllers.Activities)
+			admin.GET("activity", controllers.AdminActivities)
 			admin.GET("abuse", controllers.Reports)
 			admin.PATCH("abuse/:id", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.Resolve)
 			{
