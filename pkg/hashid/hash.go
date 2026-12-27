@@ -22,6 +22,7 @@ const (
 	TaskID
 	DavAccountID
 	PaymentID
+	ReceivedShareCursor
 )
 
 var (
@@ -144,6 +145,13 @@ func EncodeDavAccountID(encoder Encoder, id int) string {
 // EncodeSourceLinkID encode source link id to hash id
 func EncodeSourceLinkID(encoder Encoder, id int) string {
 	res, _ := encoder.Encode([]int{id, SourceLinkID})
+	return res
+}
+
+// EncodeReceivedShareCursor keeps a cursor over skipped links distinct from
+// the share IDs accepted by the public link and checkout routes.
+func EncodeReceivedShareCursor(encoder Encoder, id int) string {
+	res, _ := encoder.Encode([]int{id, ReceivedShareCursor})
 	return res
 }
 

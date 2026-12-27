@@ -56,6 +56,8 @@ type (
 		DeleteBatchByUserID(ctx context.Context, uid int, shareIds []int) error
 		// List returns a list of shares with the given args.
 		List(ctx context.Context, args *ListShareArgs) (*ListShareResult, error)
+		// ListReceived returns only explicit, currently effective grants.
+		ListReceived(ctx context.Context, uid int, name, cursor string, size int) ([]ReceivedShare, *PaginationResults, error)
 		// CountByTimeRange counts the number of shares created in the given time range.
 		CountByTimeRange(ctx context.Context, start, end *time.Time) (int, error)
 	}
