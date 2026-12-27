@@ -57,7 +57,7 @@ export async function capture(page, name) {
     }
     const body = document.body.innerText;
     if (
-      /(?:delighted|application|dashboard|audit|fileManager|settings|vas|workspace|discussion)[.:][a-zA-Z]+|\bPro\b|页面渲染出现错误/.test(
+      /(?:delighted|application|dashboard|audit|fileManager|settings|vas|workspace|discussion|searchFilters)[.:][a-zA-Z]+|\bPro\b|页面渲染出现错误/.test(
         body,
       )
     )

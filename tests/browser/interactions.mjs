@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
 import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
+import { searchFiles } from "./search.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -262,6 +263,7 @@ async function translationUpgrade(ctx, page) {
       [base.settings.event, translated.settings.event],
       [app.workspace, application.workspace],
       [app.discussion, application.discussion],
+      [app.searchFilters, application.searchFilters],
     ]) {
       for (const [key, text] of Object.entries(source)) {
         const label = locale.name + " " + key;
@@ -1357,6 +1359,7 @@ export async function testUI(ctx, subset) {
     ["received", receivedShares, [admin]],
     ["discussion", discuss, [admin]],
     ["reviews", reviewQueue, [admin]],
+    ["search", searchFiles, [admin]],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],
