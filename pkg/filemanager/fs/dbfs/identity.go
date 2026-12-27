@@ -94,15 +94,14 @@ func (f *DBFS) mutationTarget(ctx context.Context, navigator Navigator, p *fs.UR
 
 // refreshLockedFile also reloads the entities. A concurrent version change
 // on the same file between navigation and locking must honor "previous".
-func (f *DBFS) refreshLockedFile(ctx context.Context, p *fs.URI, target *File) error {
-	expected := expectedFileID(ctx, p)
+func (f *DBFS) refreshLockedFile(ctx context.Context, target *File, expected int) error {
 	if expected == 0 {
 		return nil
 	}
 	if target.ID() != expected {
 		return fs.ErrFileChanged
 	}
-	current, err := f.fileClient.GetByID(ctx, target.ID())
+	current, err := f.fileClient.GetByID(context.WithValue(ctx, inventory.LoadFileEntity{}, true), target.ID())
 	if ent.IsNotFound(err) {
 		return fs.ErrFileChanged
 	}

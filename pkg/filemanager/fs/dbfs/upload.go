@@ -136,7 +136,7 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 	}
 
 	if expected != 0 {
-		if err := f.refreshLockedFile(ctx, req.Props.Uri, ancestor); err != nil {
+		if err := f.refreshLockedFile(ctx, ancestor, expected); err != nil {
 			return nil, err
 		}
 		if !bypass && ancestor.OwnerID() != f.user.ID && !permitted(navigator, ancestor, right) {
@@ -439,15 +439,16 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 	return file, nil
 }
 
-// A revoked link cannot resolve the upload URI. Only the server-side session
-// may identify its placeholder for cleanup. The caller must still verify the
-// lock, entity ID and upload UUID before removing any storage or metadata.
-func (f *DBFS) revokedPlaceholder(ctx context.Context, session *fs.UploadSession) (*File, error) {
+// A revoked link or a moved placeholder can make the original URI unusable.
+// Only the server-side session may identify its placeholder for cleanup. The
+// caller must still verify the lock, entity ID and upload UUID.
+func (f *DBFS) uploadPlaceholderByID(ctx context.Context, session *fs.UploadSession) (*File, error) {
 	model, err := f.fileClient.GetByID(context.WithValue(ctx, inventory.LoadFileEntity{}, true), session.FileID)
 	if err != nil {
 		return nil, err
 	}
-	if model.Type != int(types.FileTypeFile) || model.IsSymbolic {
+	if model.Type != int(types.FileTypeFile) || model.IsSymbolic ||
+		session.Props.Uri.FileSystem() == constants.FileSystemMy && model.OwnerID != f.user.ID {
 		return nil, fs.ErrStaleVersion
 	}
 	owner, err := f.userClient.GetByID(context.WithValue(ctx, inventory.LoadUserGroup{}, true), model.OwnerID)
@@ -479,9 +480,12 @@ func (f *DBFS) CancelUploadSession(ctx context.Context, path *fs.URI, sessionID 
 		return nil, nil, serializer.NewError(serializer.CodeNotFound, "Upload session not found", nil)
 	}
 	file, err := f.Get(ctx, path, WithFileEntities(), WithNotRoot())
-	if err != nil && session != nil && path.FileSystem() == constants.FileSystemShare &&
-		session.Props.Uri != nil && session.Props.Uri.String() == path.String() {
-		file, err = f.revokedPlaceholder(ctx, session)
+	if session != nil && session.Props.Uri != nil && session.Props.Uri.String() == path.String() {
+		revoked := err != nil && path.FileSystem() == constants.FileSystemShare
+		moved := path.FileSystem() == constants.FileSystemMy && f.user.ID > 0 && (err != nil || file.ID() != session.FileID)
+		if revoked || moved {
+			file, err = f.uploadPlaceholderByID(ctx, session)
+		}
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to get placeholder file: %w", err)
@@ -516,6 +520,11 @@ func (f *DBFS) CancelUploadSession(ctx context.Context, path *fs.URI, sessionID 
 		return nil, nil, err
 	}
 
+	// Completion may have published this same file while cancellation waited
+	// for its lock. Only an entity still carrying this upload UUID is disposable.
+	if err := f.refreshLockedFile(ctx, filePrivate, file.ID()); err != nil {
+		return nil, nil, err
+	}
 	// Find placeholder entity
 	var entity fs.Entity
 	for _, model := range filePrivate.Model.Edges.Entities {

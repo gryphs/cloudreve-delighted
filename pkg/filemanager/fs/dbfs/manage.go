@@ -492,7 +492,7 @@ func (f *DBFS) VersionControl(ctx context.Context, path *fs.URI, versionId int, 
 		return nil, err
 	}
 
-	if err := f.refreshLockedFile(ctx, path, target); err != nil {
+	if err := f.refreshLockedFile(ctx, target, expectedFileID(ctx, path)); err != nil {
 		return nil, err
 	}
 

@@ -1037,7 +1037,7 @@ func (f *fileClient) CreateFile(ctx context.Context, root *ent.File, args *Creat
 
 	newFile, err := stm.Save(ctx)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("failed to create file: %v", err)
+		return nil, nil, nil, fmt.Errorf("failed to create file: %w", err)
 	}
 
 	// Create default primary file entity if needed
