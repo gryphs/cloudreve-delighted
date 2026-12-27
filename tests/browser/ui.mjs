@@ -5,6 +5,8 @@ import { testUI } from "./interactions.mjs";
 
 const pages = [
   "/home",
+  "/workspace",
+  "/workspace?view=starred",
   "/home?path=cloudreve%3A%2F%2Ftrash",
   "/home?path=cloudreve%3A%2F%2Fshared_with_me",
   "/shares",
@@ -81,7 +83,7 @@ async function layout(page) {
       wide,
       clipped,
       unresolved: [
-        ...(body.match(/\b(?:delighted|application|dashboard|audit|fileManager|settings|vas)[.:][a-zA-Z]+/g) || []),
+        ...(body.match(/\b(?:delighted|application|dashboard|audit|fileManager|settings|vas|workspace)[.:][a-zA-Z]+/g) || []),
         ...prompts,
       ],
       empty: body.length === 0,
@@ -97,6 +99,7 @@ async function inspect(ctx) {
   const profile = "/profile/" + ctx.member.session.user.id;
   const tablet = [
     "/home",
+    "/workspace",
     "/shares",
     "/settings?tab=security",
     "/admin/policy",
@@ -147,7 +150,10 @@ async function inspect(ctx) {
         const metrics = await layout(page);
         if (["/admin/event", "/admin/abuse"].includes(path) && metrics.title === "Cloudreve")
           issues.push("Missing document title");
-        if (path.startsWith("/admin") && new URL(page.url()).pathname !== path.split("?")[0])
+        if (
+          (path.startsWith("/admin") || path.startsWith("/workspace")) &&
+          new URL(page.url()).pathname !== path.split("?")[0]
+        )
           issues.push("Unexpected redirect");
         await screenshot(page, name);
         if (path === "/settings?tab=legacy") {

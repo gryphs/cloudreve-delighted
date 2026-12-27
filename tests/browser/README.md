@@ -34,7 +34,10 @@ UI_CASES=protected-share,revoke-access,child-access,default-shortcuts npm run te
 UI_CASES=english-compact,expired-account npm run test:flows
 UI_CASES=activity,events,audit-table,resolve,report-table npm run test:flows
 UI_CASES=translation-upgrade npm run test:flows
+UI_CASES=workspace npm run test:flows
 ```
+
+`workspace` 在桌面端添加星标和打开目录，再用英文手机界面从同一账号重试失败的工作台请求。目录被改名且原路径被占用后，旧列表仍应打开正确的文件夹。清空最近记录后星标应继续保留。
 
 其他镜像标签可以通过 `UI_IMAGE` 指定。测试只接受已存在于本地的镜像。复用本机已安装的 Chromium 时，设置 `CHROMIUM_PATH` 为可执行文件的绝对路径。
 
