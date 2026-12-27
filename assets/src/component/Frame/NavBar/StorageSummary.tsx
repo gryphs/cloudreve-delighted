@@ -3,6 +3,7 @@ import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
+import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
 import { RadiusFrame } from "../RadiusFrame.tsx";
 
@@ -35,13 +36,12 @@ const BorderLinearProgress = styled(LinearProgress, { shouldForwardProp: (key) =
 const StorageSummary = memo(() => {
   const { t } = useTranslation("application");
   const dispatch = useAppDispatch();
-  const capacity = useAppSelector((state) => state.fileManager[0].capacity);
+  const accountId = SessionManager.currentLoginOrNull()?.user.id;
+  const snapshot = useAppSelector((state) => state.fileManager[0].capacity);
+  const capacity = snapshot?.accountId === accountId ? snapshot?.data : undefined;
   useEffect(() => {
-    if (!capacity) {
-      dispatch(updateUserCapacity(0));
-      return;
-    }
-  }, [capacity]);
+    if (accountId && snapshot?.accountId !== accountId) dispatch(updateUserCapacity(0, true));
+  }, [accountId, dispatch, snapshot]);
   return (
     <StyledBox withBorder>
       <StorageHeaderContainer>

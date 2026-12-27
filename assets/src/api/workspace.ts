@@ -3,6 +3,14 @@ import { defaultOpts, send } from "./request.ts";
 import type { User } from "./user.ts";
 
 export type WorkspaceView = "recent" | "starred" | "reviews";
+export type StorageView = "largest" | "versions";
+
+export interface StorageUsage {
+  current_bytes: number;
+  history_bytes: number;
+  history_count: number;
+  auxiliary_bytes: number;
+}
 
 export interface WorkspacePage {
   files: FileResponse[];
@@ -34,12 +42,15 @@ type WorkspaceChange = { starred: boolean; opened?: never } | { opened: boolean;
 // Reads have an inline retry action. Recording an open must never interrupt the viewer.
 const silent = () => ({ ...defaultOpts, bypassSnackbar: () => true });
 
-export const getWorkspace = (view: WorkspaceView, query: string, token?: string, signal?: AbortSignal) =>
+export const getWorkspace = (view: WorkspaceView | StorageView, query: string, token?: string, signal?: AbortSignal) =>
   send<WorkspacePage>(
     "/file/workspace",
     { method: "GET", signal, params: { view, page_size: 30, next_page_token: token, q: query || undefined } },
     silent(),
   );
+
+export const getStorageUsage = (signal?: AbortSignal) =>
+  send<StorageUsage>("/file/workspace/storage", { method: "GET", signal }, silent());
 
 export const getWorkspaceItem = (id: string, signal?: AbortSignal) =>
   send<FileResponse>(`/file/workspace/${encodeURIComponent(id)}`, { method: "GET", signal }, silent());

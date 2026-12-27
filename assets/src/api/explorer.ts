@@ -35,6 +35,8 @@ export interface FileResponse {
   opened_at?: string;
   open_threads?: number;
   last_thread_at?: string;
+  history_bytes?: number;
+  history_count?: number;
   capability?: string;
   owned?: boolean;
   folder_summary?: FolderSummary;

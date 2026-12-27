@@ -14,6 +14,12 @@ export const ContextMenuTypes = {
   searchResult: "searchResult",
 };
 
+interface CapacitySnapshot {
+  accountId: string;
+  status: "loading" | "ready" | "failed";
+  data?: Capacity;
+}
+
 export interface SingleManager {
   // Consumed once after the matching folder loads. Never stored in URLs or
   // browser history, so a refresh or a back navigation cannot replay an open.
@@ -37,7 +43,7 @@ export interface SingleManager {
     [key: string]: FmTreeItem;
   };
   current_fs?: string;
-  capacity?: Capacity;
+  capacity?: CapacitySnapshot;
   selected: {
     [key: string]: FileResponse;
   };
@@ -81,7 +87,7 @@ export interface SingleManager {
   listViewColumns: ListViewColumnSetting[];
 }
 
-export type WorkspaceAction = "locate" | "open" | SidebarTab;
+export type WorkspaceAction = "locate" | "open" | "versions" | SidebarTab;
 
 export interface WorkspaceTarget {
   action: "enter" | WorkspaceAction;
@@ -352,7 +358,7 @@ export const fileManagerSlice = createSlice({
         }
       }
     },
-    setCapacity: (state, action: PayloadAction<FileManagerArgsBase<Capacity>>) => {
+    setCapacity: (state, action: PayloadAction<FileManagerArgsBase<CapacitySnapshot>>) => {
       const index = action.payload.index;
       state[index].capacity = action.payload.value;
     },

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Capacity, UserSettings } from "../../../api/user.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
+import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
 import SettingForm from "./SettingForm.tsx";
 
@@ -89,11 +90,13 @@ export const CapacityBar = ({ capacity, forceRow }: { capacity?: Capacity; force
 const StorageSetting = (_props: StorageSettingProps) => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const capacity = useAppSelector((state) => state.fileManager[0].capacity);
+  const accountId = SessionManager.currentLoginOrNull()?.user.id;
+  const snapshot = useAppSelector((state) => state.fileManager[0].capacity);
+  const capacity = snapshot?.accountId === accountId ? snapshot?.data : undefined;
 
   useEffect(() => {
-    dispatch(updateUserCapacity(0));
-  }, [dispatch]);
+    dispatch(updateUserCapacity(0, true));
+  }, [dispatch, accountId]);
 
   return (
     <Stack spacing={3}>
