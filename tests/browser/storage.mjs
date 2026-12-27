@@ -71,7 +71,12 @@ export async function inspectStorage(ctx, page) {
   );
   assert.equal(updated.id, source.id);
   assert.equal(updated.size, 8192);
-  assert.equal(updated.extended_info.entities.length, 1);
+  assert.equal(updated.primary_entity, changed.postDataJSON().version);
+  // The file can acquire a thumbnail while the version dialog is open.
+  // Check precisely which content version remains, independent of previews.
+  const entities = updated.extended_info.entities;
+  assert(!entities.some((entity) => entity.id === removed.postDataJSON().version));
+  assert.deepEqual(entities.filter((entity) => entity.type === 0).map((entity) => entity.id), [updated.primary_entity]);
   assert.equal((await ctx.asAdmin("/file/info?" + new URLSearchParams({ uri }))).size, 0);
   const phone = await ctx.open(360, 800, [ctx.admin]);
   const issues = [];
