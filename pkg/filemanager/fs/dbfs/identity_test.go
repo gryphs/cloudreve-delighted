@@ -11,6 +11,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/gofrs/uuid"
@@ -130,4 +131,142 @@ func TestIdentityMatchingUploadPreservesHistory(t *testing.T) {
 	require.Equal(t, 3, f.replacement.QueryEntities().CountX(ctx))
 	require.Equal(t, 2, f.original.QueryEntities().CountX(ctx))
 	require.EqualValues(t, 35, f.db.User.GetX(ctx, f.user.ID).Storage)
+}
+
+func TestIdentityDeleteBatchesIsolateChangedItems(t *testing.T) {
+	for _, hard := range []bool{false, true} {
+		t.Run(map[bool]string{false: "trash", true: "permanent"}[hard], func(t *testing.T) {
+			f := newIdentityFixture(t)
+			valid := newMyUri().Join(f.original.Name)
+			missing := newMyUri().Join("missing")
+			uris := []*fs.URI{f.uri, valid, missing, valid}
+			id := hashid.EncodeFileID(f.hasher, f.original.ID)
+			ctx, err := WithFileIDs(t.Context(), f.hasher, uris, []string{id, id, id, id})
+			require.NoError(t, err)
+			var received []int
+			ctx = WithTrashReceipt(ctx, func(id int, path string) { received = append(received, id) })
+			if hard {
+				_, _, err = f.Delete(ctx, uris, fs.WithUnlinkOnly(true))
+			} else {
+				err = f.SoftDelete(ctx, uris...)
+			}
+			require.Error(t, err)
+			res := serializer.Err(ctx, err)
+			require.Equal(t, serializer.CodeBatchOperationNotFullyCompleted, res.Code)
+			failures := res.AggregatedError.(map[string]serializer.Response)
+			require.Len(t, failures, 2)
+			require.Equal(t, serializer.CodeConflict, failures[f.uri.String()].Code)
+			require.Equal(t, serializer.CodeConflict, failures[missing.String()].Code)
+			unchanged := f.db.File.GetX(ctx, f.replacement.ID)
+			require.True(t, unchanged.UpdatedAt.Equal(f.replacement.UpdatedAt))
+			require.Equal(t, f.root.ID, unchanged.FileChildren)
+			require.Equal(t, 2, unchanged.QueryEntities().CountX(ctx))
+			require.Zero(t, unchanged.QueryMetadata().CountX(ctx))
+			if hard {
+				require.Empty(t, received)
+				_, err = f.db.File.Get(ctx, f.original.ID)
+				require.True(t, ent.IsNotFound(err))
+				require.EqualValues(t, 13, f.db.User.GetX(ctx, f.user.ID).Storage)
+				require.Equal(t, 1, f.db.Entity.GetX(ctx, f.current.ID).ReferenceCount)
+			} else {
+				require.Equal(t, []int{f.original.ID}, received)
+				require.Zero(t, f.db.File.GetX(ctx, f.original.ID).FileChildren)
+				require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+			}
+		})
+	}
+}
+
+func TestIdentityConflictingOrInvalidBindings(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+	id := hashid.EncodeFileID(f.hasher, f.original.ID)
+	other := hashid.EncodeFileID(f.hasher, f.replacement.ID)
+	alias := newMyIDUri(hashid.EncodeUserID(f.hasher, f.user.ID)).Join(f.uri.Name())
+	for _, ids := range [][]string{{}, {id}, {id, ""}, {id, "bad"}, {id, hashid.EncodeEntityID(f.hasher, 1)}, {id, other}, {id, id, id}} {
+		_, err := WithFileIDs(ctx, f.hasher, []*fs.URI{f.uri, alias}, ids)
+		require.Error(t, err)
+		require.Equal(t, serializer.CodeParamErr, serializer.Err(ctx, err).Code)
+	}
+	same, err := WithFileIDs(ctx, f.hasher, []*fs.URI{f.uri, alias}, []string{id, id})
+	require.NoError(t, err)
+	require.Equal(t, f.original.ID, expectedFileID(same, f.uri))
+	legacy, err := WithFileIDs(ctx, f.hasher, []*fs.URI{f.uri}, nil)
+	require.NoError(t, err)
+	require.Zero(t, expectedFileID(legacy, f.uri))
+}
+
+type beforeIdentityLock struct {
+	lock.LockSystem
+	before func()
+}
+
+func (l *beforeIdentityLock) Create(now time.Time, details ...lock.LockDetails) ([]string, error) {
+	if l.before != nil {
+		l.before()
+		l.before = nil
+	}
+	return l.LockSystem.Create(now, details...)
+}
+
+func TestIdentityRefreshesRevisionAndPathAfterLock(t *testing.T) {
+	f := newIdentityFixture(t)
+	ctx := f.bind(t, f.uri, f.replacement.ID)
+	f.ls = &beforeIdentityLock{LockSystem: f.ls, before: func() {
+		f.db.File.UpdateOne(f.replacement).SetPrimaryEntity(f.old.ID).SetSize(f.old.Size).ExecX(ctx)
+	}}
+	_, err := f.PrepareUpload(ctx, f.request(f.uri, hashid.EncodeEntityID(f.hasher, f.current.ID)))
+	require.ErrorIs(t, err, fs.ErrStaleVersion)
+	require.EqualValues(t, 26, f.db.User.GetX(ctx, f.user.ID).Storage)
+	f.ls = &beforeIdentityLock{LockSystem: f.ls, before: func() {
+		f.db.File.UpdateOne(f.replacement).SetName("moved.txt").ExecX(ctx)
+		f.db.File.UpdateOne(f.original).SetName(f.uri.Name()).ExecX(ctx)
+	}}
+	_, err = f.VersionControl(ctx, f.uri, f.current.ID, true)
+	require.Error(t, err)
+	require.Equal(t, serializer.CodeConflict, serializer.Err(ctx, err).Code)
+	require.Equal(t, 2, f.replacement.QueryEntities().CountX(ctx))
+	require.Equal(t, 2, f.original.QueryEntities().CountX(ctx))
+}
+
+func TestIdentitySharedAndPersonalDeleteAuthorizeBeforeDeduplication(t *testing.T) {
+	for _, first := range []string{"shared", "personal", "denied"} {
+		t.Run(first, func(t *testing.T) {
+			f := newRecoveryFixture(t)
+			ctx := context.WithValue(t.Context(), inventory.UserCtx{}, f.user)
+			dir := f.create(ctx, f.root, "folder", types.FileTypeFolder)
+			doc := f.create(ctx, dir, "doc", types.FileTypeFile)
+			link, err := f.shareClient.Upsert(ctx, &inventory.CreateShareParams{FileID: dir.ID, OwnerID: f.user.ID, Password: "key",
+				Props: &types.ShareProps{Access: types.AccessRules{"everyone": inventory.View | inventory.Remove}}})
+			require.NoError(t, err)
+			password := "key"
+			if first == "denied" {
+				password = "invalid"
+			}
+			root, err := fs.NewUriFromString(fs.NewShareUri(hashid.EncodeShareID(f.hasher, link.ID), password))
+			require.NoError(t, err)
+			paths := []*fs.URI{root.Join(doc.Name), newMyUri().Join(dir.Name, doc.Name)}
+			if first == "personal" {
+				paths[0], paths[1] = paths[1], paths[0]
+			}
+			encoded := hashid.EncodeFileID(f.hasher, doc.ID)
+			ctx, err = WithFileIDs(ctx, f.hasher, paths, []string{encoded, encoded})
+			require.NoError(t, err)
+			var received []int
+			ctx = WithTrashReceipt(ctx, func(id int, path string) { received = append(received, id) })
+			err = f.SoftDelete(ctx, paths...)
+			if first == "denied" {
+				require.Error(t, err)
+				require.Equal(t, serializer.CodeBatchOperationNotFullyCompleted, serializer.Err(ctx, err).Code)
+			} else {
+				require.NoError(t, err)
+			}
+			if first == "shared" {
+				require.Empty(t, received)
+			} else {
+				require.Equal(t, []int{doc.ID}, received)
+			}
+			require.Zero(t, f.db.File.GetX(ctx, doc.ID).FileChildren)
+		})
+	}
 }

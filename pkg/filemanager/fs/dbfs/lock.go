@@ -226,7 +226,15 @@ func (f *DBFS) ensureConsistency(ctx context.Context, files ...*File) error {
 
 	// Generate a list of unique files (include ancestors) to check
 	uniqueFiles := make(map[int]*File)
+	_, bound := ctx.Value(expectedFilesKey{}).(fileExpectations)
 	for _, file := range files {
+		// Check only direct selections, not incidental ancestors. The batched
+		// read below confirms each requested ID and path while locks are held.
+		if bound {
+			if err := checkFileID(ctx, file.Uri(false), file); err != nil {
+				return err
+			}
+		}
 		for root := file; root != nil; root = root.Parent {
 			if _, ok := uniqueFiles[root.Model.ID]; ok {
 				// This file and its ancestors are already included

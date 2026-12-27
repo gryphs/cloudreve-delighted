@@ -65,6 +65,13 @@ func expectedFileID(ctx context.Context, p *fs.URI) int {
 	return expected.ids[expected.location(p)]
 }
 
+func checkFileID(ctx context.Context, p *fs.URI, target *File) error {
+	if id := expectedFileID(ctx, p); id != 0 && (target == nil || target.ID() != id) {
+		return fs.ErrFileChanged
+	}
+	return nil
+}
+
 // An identity-bound operation may never initialize a missing filesystem or
 // turn a missing file into a request to create a new placeholder.
 func (f *DBFS) mutationTarget(ctx context.Context, navigator Navigator, p *fs.URI) (*File, error) {

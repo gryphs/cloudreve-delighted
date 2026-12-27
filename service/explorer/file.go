@@ -590,6 +590,7 @@ type (
 	DeleteFileParameterCtx struct{}
 	DeleteFileService      struct {
 		Uris           []string `json:"uris" binding:"required,min=1"`
+		FileIDs        []string `json:"file_ids" binding:"omitempty,min=1,dive,required,max=100"`
 		UnlinkOnly     bool     `json:"unlink"`
 		SkipSoftDelete bool     `json:"skip_soft_delete"`
 		Report         bool     `json:"report"`
@@ -628,8 +629,11 @@ func (s *DeleteFileService) Delete(c *gin.Context) ([]TrashedFile, error) {
 		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "advance delete permission is required", nil)
 	}
 
+	ctx, err := dbfs.WithFileIDs(c, dep.HashIDEncoder(), uris, s.FileIDs)
+	if err != nil {
+		return nil, err
+	}
 	var entries []TrashedFile
-	var ctx context.Context = c
 	if s.Report {
 		entries = make([]TrashedFile, 0, len(uris))
 		if !s.SkipSoftDelete {

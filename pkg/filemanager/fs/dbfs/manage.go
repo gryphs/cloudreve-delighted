@@ -261,7 +261,7 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 		}
 
 		// Get target file
-		target, err := f.getFileByPath(ctx, navigator, p)
+		target, err := f.mutationTarget(ctx, navigator, p)
 		if err != nil {
 			ae.Add(p.String(), fmt.Errorf("failed to get target file: %w", err))
 			continue
@@ -281,6 +281,13 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 				ae.Add(p.String(), err)
 				continue
 			}
+		}
+
+		// Exclude mismatches from the lock set so an obsolete selection
+		// cannot prevent unrelated valid items from being processed.
+		if err := checkFileID(ctx, p, target); err != nil {
+			ae.Add(p.String(), err)
+			continue
 		}
 
 		// Root folder cannot be deleted
@@ -371,7 +378,8 @@ func (f *DBFS) Delete(ctx context.Context, path []*fs.URI, opts ...fs.Option) ([
 	}
 
 	ae := serializer.NewAggregateError()
-	fileNavGroup := make(map[Navigator][]*File)
+	targets := make([]*File, 0, len(path))
+	seen := make(map[int]bool, len(path))
 
 	for _, p := range path {
 		// Get navigator
@@ -382,14 +390,25 @@ func (f *DBFS) Delete(ctx context.Context, path []*fs.URI, opts ...fs.Option) ([
 		}
 
 		// Get target file
-		target, err := f.getFileByPath(ctx, navigator, p)
+		target, err := f.mutationTarget(ctx, navigator, p)
 		if err != nil {
 			ae.Add(p.String(), fmt.Errorf("failed to get target file: %w", err))
 			continue
 		}
 
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !o.SysSkipSoftDelete && !ok && target.Owner().ID != f.user.ID {
+		if target == nil || target.Owner() == nil || target.Owner().ID != target.OwnerID() {
+			ae.Add(p.String(), fs.ErrPathNotExist)
+			continue
+		}
+		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !o.SysSkipSoftDelete && !ok && target.OwnerID() != f.user.ID {
 			ae.Add(p.String(), fs.ErrOwnerOnly)
+			continue
+		}
+
+		// Exclude mismatches from the lock set so an obsolete selection
+		// cannot prevent unrelated valid items from being processed.
+		if err := checkFileID(ctx, p, target); err != nil {
+			ae.Add(p.String(), err)
 			continue
 		}
 
@@ -399,13 +418,12 @@ func (f *DBFS) Delete(ctx context.Context, path []*fs.URI, opts ...fs.Option) ([
 			continue
 		}
 
-		if _, ok := fileNavGroup[navigator]; !ok {
-			fileNavGroup[navigator] = make([]*File, 0)
+		if !seen[target.ID()] {
+			seen[target.ID()] = true
+			targets = append(targets, target)
 		}
-		fileNavGroup[navigator] = append(fileNavGroup[navigator], target)
 	}
 
-	targets := lo.Flatten(lo.Values(fileNavGroup))
 	if len(targets) == 0 {
 		return nil, nil, ae.Aggregate()
 	}
@@ -458,8 +476,8 @@ func (f *DBFS) VersionControl(ctx context.Context, path *fs.URI, versionId int, 
 		return nil, fs.ErrOwnerOnly
 	}
 
-	if id := expectedFileID(ctx, path); id != 0 && target.ID() != id {
-		return nil, fs.ErrFileChanged
+	if err := checkFileID(ctx, path, target); err != nil {
+		return nil, err
 	}
 	// Target must be a file
 	if target.Type() != types.FileTypeFile {
