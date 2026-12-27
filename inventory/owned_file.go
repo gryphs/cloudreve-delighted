@@ -5,9 +5,12 @@ import (
 	"slices"
 	"strings"
 
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/file"
 	"github.com/cloudreve/Cloudreve/v4/ent/metadata"
+	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/samber/lo"
@@ -22,6 +25,31 @@ type OwnedFile struct {
 	Path []string
 }
 
+// Only use this predicate alongside a bounded file.IDIn lookup. Without
+// statistics SQLite may walk the entire (owner_id,type,size,id) index for
+// a handful of IDs. Unary + disqualifies that index term while retaining
+// the SQL ownership check on integer IDs. Other dialects use a normal IN.
+func lookupOwners(owners ...int) predicate.File {
+	return func(s *sql.Selector) {
+		column := s.C(file.FieldOwnerID)
+		if s.Dialect() == dialect.SQLite {
+			column = "+" + column
+		}
+		s.Where(sql.InInts(column, owners...))
+	}
+}
+
+// Probe metadata(file_id,name) once per candidate instead of materializing
+// a list of uploading file IDs from all accounts.
+func excludeUploadPlaceholder(s *sql.Selector) {
+	d := sql.Dialect(s.Dialect())
+	m := d.Table(metadata.Table)
+	s.Where(sql.NotExists(d.Select(m.C(metadata.FieldFileID)).From(m).
+		Where(sql.ColumnsEQ(m.C(metadata.FieldFileID), s.C(file.FieldID))).
+		Where(sql.EQ(m.C(metadata.FieldName), MetadataUploadSessionID)).
+		Where(sql.IsNull(m.C(metadata.FieldDeletedAt)))))
+}
+
 // ResolveOwnedFiles resolves one page of IDs. A detached folder keeps its
 // children on soft delete, so validating just the immediate parent is not
 // sufficient. Fetch missing ancestors once per level, never once per item.
@@ -30,9 +58,8 @@ func ResolveOwnedFiles(ctx context.Context, db *ent.Client, uid int, ids []int, 
 	if uid <= 0 || len(ids) == 0 {
 		return result, nil
 	}
-	query := db.File.Query().Where(file.IDIn(ids...), file.OwnerID(uid), file.FileChildrenNotNil(),
-		file.TypeIn(int(types.FileTypeFile), int(types.FileTypeFolder)), file.IsSymbolic(false),
-		file.Not(file.HasMetadataWith(metadata.Name(MetadataUploadSessionID), metadata.DeletedAtIsNil())))
+	query := db.File.Query().Where(file.IDIn(ids...), lookupOwners(uid), file.FileChildrenNotNil(),
+		file.TypeIn(int(types.FileTypeFile), int(types.FileTypeFolder)), file.IsSymbolic(false), excludeUploadPlaceholder)
 	if details {
 		query.WithMetadata(func(q *ent.MetadataQuery) { q.Where(metadata.IsPublic(true)) }).
 			WithShares(func(q *ent.ShareQuery) { q.Select(share.FieldID) })
@@ -82,7 +109,7 @@ func fileAncestry(ctx context.Context, db *ent.Client, items []*ent.File, withPa
 			fields = append(fields, file.FieldProps)
 			withParentACL = false
 		}
-		level, err = db.File.Query().Where(file.IDIn(missing...), file.OwnerIDIn(owners...),
+		level, err = db.File.Query().Where(file.IDIn(missing...), lookupOwners(owners...),
 			file.Type(int(types.FileTypeFolder)), file.IsSymbolic(false)).
 			Select(fields...).All(ctx)
 		if err != nil {

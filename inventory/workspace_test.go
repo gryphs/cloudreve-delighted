@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	we "github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
@@ -86,6 +87,12 @@ func TestWorkspaceRejectsUnavailableFilesAtomically(t *testing.T) {
 		SetType(int(types.FileTypeFolder)).SetIsSymbolic(true).SaveX(ctx)
 	upload := child(root, "unfinished")
 	db.Metadata.Create().SetFile(upload).SetName(MetadataUploadSessionID).SetValue("123").SaveX(ctx)
+	finished := child(root, "finished")
+	db.Metadata.Create().SetFile(finished).SetName(MetadataUploadSessionID).SetValue("old").SetDeletedAt(time.Now()).SaveX(ctx)
+	visible, lookupErr := ResolveOwnedFiles(ctx, db, w.uid, []int{foreignDoc.ID, upload.ID, finished.ID}, false)
+	require.NoError(t, lookupErr)
+	require.Len(t, visible, 1)
+	require.Contains(t, visible, finished.ID, "only live upload markers on the candidate itself can hide it")
 	cycle := db.File.Create().SetName("cycle").SetParent(root).SetOwnerID(w.uid).SetType(int(types.FileTypeFolder)).SaveX(ctx)
 	db.File.UpdateOne(cycle).SetParent(cycle).SaveX(ctx)
 	for _, id := range []int{0, 1000000, root.ID, foreignDoc.ID, child(foreign, "mixed-owner").ID, symlink.ID,

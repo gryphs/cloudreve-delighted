@@ -26,11 +26,13 @@ type FileHistory struct {
 	Count int64
 }
 
-func (w *Workspace) accountFiles() *ent.FileQuery {
-	return w.db.File.Query().Unique(false).Where(
-		file.OwnerID(w.uid), file.Type(int(types.FileTypeFile)),
-		file.HasOwnerWith(user.ID(w.uid), user.StatusEQ(user.StatusActive), user.DeletedAtIsNil()),
-	)
+func (w *Workspace) accountFiles(ids ...int) *ent.FileQuery {
+	q := w.db.File.Query().Unique(false).Where(file.Type(int(types.FileTypeFile)),
+		file.HasOwnerWith(user.ID(w.uid), user.StatusEQ(user.StatusActive), user.DeletedAtIsNil()))
+	if len(ids) > 0 {
+		return q.Where(file.IDIn(ids...), lookupOwners(w.uid))
+	}
+	return q.Where(file.OwnerID(w.uid))
 }
 
 // Join the same live references that CalculateStorage loads with WithEntities.
@@ -166,7 +168,7 @@ func (w *Workspace) storageFiles(ctx context.Context, view, name, key, cursor st
 	}
 	if !versions && len(items) > 0 {
 		ids := lo.Map(items, func(item WorkspaceItem, _ int) int { return item.File.ID })
-		history, err := fileHistory(ctx, w.accountFiles().Where(file.IDIn(ids...)))
+		history, err := fileHistory(ctx, w.accountFiles(ids...))
 		if err != nil {
 			return nil, nil, err
 		}
