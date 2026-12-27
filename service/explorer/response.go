@@ -277,6 +277,8 @@ type FileResponse struct {
 	Starred       *bool               `json:"starred,omitempty"`
 	StarredAt     *time.Time          `json:"starred_at,omitempty"`
 	OpenedAt      *time.Time          `json:"opened_at,omitempty"`
+	OpenThreads   int                 `json:"open_threads,omitempty"`
+	LastThreadAt  *time.Time          `json:"last_thread_at,omitempty"`
 
 	FolderSummary *fs.FolderSummary `json:"folder_summary,omitempty"`
 	ExtendedInfo  *ExtendedInfo     `json:"extended_info,omitempty"`
