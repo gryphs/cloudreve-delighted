@@ -28,7 +28,9 @@ type (
 		IsPrivate       bool                     `json:"is_private"`
 		Password        string                   `json:"password" binding:"omitempty,max=32,alphanum"`
 		RemainDownloads int                      `json:"downloads" binding:"min=0,max=2147483647"`
+		KeepDownloads   bool                     `json:"keep_downloads"`
 		Expire          int                      `json:"expire" binding:"min=0,max=9223372036"`
+		KeepExpire      bool                     `json:"keep_expire"`
 		ShareView       bool                     `json:"share_view"`
 		ShowReadMe      bool                     `json:"show_readme"`
 		Note            string                   `json:"note" binding:"omitempty,max=100"`
@@ -98,6 +100,8 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		IsPrivate:       service.IsPrivate,
 		Password:        service.Password,
 		RemainDownloads: service.RemainDownloads,
+		KeepDownloads:   service.KeepDownloads,
+		KeepExpire:      service.KeepExpire,
 		Expire:          expires,
 		ExistedShareID:  existed,
 		ShareView:       service.ShareView,

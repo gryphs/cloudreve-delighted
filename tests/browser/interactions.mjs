@@ -4,7 +4,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
-import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
+import { discuss, keepShareLimits, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
 import { searchContinuation, searchFiles } from "./search.mjs";
 import { inspectStorage } from "./storage.mjs";
 import { recoverDeleted, restoreElsewhere } from "./recovery.mjs";
@@ -1361,6 +1361,7 @@ export async function testUI(ctx, subset) {
   const scenarios = [
     ["workspace", personalWorkspace, [admin]],
     ["received", receivedShares, [admin]],
+    ["share-limits", keepShareLimits, [admin]],
     ["discussion", discuss, [admin]],
     ["reviews", reviewQueue, [admin]],
     ["search", searchFiles, [admin]],

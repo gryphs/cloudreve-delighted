@@ -100,6 +100,8 @@ export interface ShareSetting {
   show_readme?: boolean;
   downloads?: boolean;
   expires?: boolean;
+  keep_downloads?: boolean;
+  keep_expire?: boolean;
   note_enabled?: boolean;
   note?: string;
 
@@ -173,7 +175,10 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
         handleExpand(prop === "note_enabled" ? "note" : prop)(null, true);
       }
 
-      onSettingChange({ ...setting, [prop]: !setting[prop] });
+      const next = { ...setting, [prop]: !setting[prop] };
+      if (prop === "downloads") next.keep_downloads = false;
+      if (prop === "expires") next.keep_expire = false;
+      onSettingChange(next);
     };
 
   return (
@@ -327,6 +332,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
 
                 onSettingChange({
                   ...setting,
+                  keep_expire: false,
                   expires_val: { value: expiry, label },
                 });
               }}
@@ -397,6 +403,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
 
                   onSettingChange({
                     ...setting,
+                    keep_downloads: false,
                     downloads_val: { value: downloads, label },
                   });
                 }}

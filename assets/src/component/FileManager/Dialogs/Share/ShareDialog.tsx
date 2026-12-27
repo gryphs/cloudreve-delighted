@@ -61,6 +61,10 @@ const shareToSetting = (share: ShareModel, t: TFunction): ShareSetting => {
     price: share.price,
     show_readme: share.show_readme,
     downloads: share.remain_downloads != undefined && share.remain_downloads > 0,
+    // "Edit and reactivate" intentionally clears the exhausted limit. An
+    // ordinary edit must not refill it or extend the original deadline.
+    keep_downloads: !(share.expired && share.remain_downloads === 0),
+    keep_expire: true,
     note_enabled: !!share.note,
     note: share.note ?? "",
 
@@ -87,6 +91,7 @@ const shareToSetting = (share: ShareModel, t: TFunction): ShareSetting => {
       };
     } else {
       res.expires = false;
+      res.keep_expire = !share.expired;
     }
   }
 

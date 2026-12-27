@@ -337,6 +337,8 @@ export interface PatchMetadataService extends MultipleUriService {
 
 export interface ShareCreateService {
   file_id: string;
+  keep_downloads?: boolean;
+  keep_expire?: boolean;
   access?: Record<string, number>;
   price?: number;
   purchased?: boolean;

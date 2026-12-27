@@ -127,6 +127,8 @@ type (
 		IsPrivate       bool
 		Password        string
 		RemainDownloads int
+		KeepDownloads   bool
+		KeepExpire      bool
 		Expire          *time.Time
 		ShareView       bool
 		ShowReadMe      bool

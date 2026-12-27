@@ -165,7 +165,7 @@ def verify_inbox(owner, reader, guest):
     assert checked in received(reader)
     owner.call("/share/" + checked, method="DELETE")
     link = owner.share(src, access=explicit, note="Internal note")
-    group_link = owner.share(doc, access={group: 5}, downloads=1)
+    group_link = owner.share(doc, access={group: 5}, downloads=1, expire=3600)
     both = owner.share(src, access={group: 15, reader.id: 1})
     deny = owner.share(src, access={group: 1, reader.id: 0, "everyone": 1})
     public = owner.share(src, access={"guest": 1, "everyone": 1})
@@ -210,8 +210,24 @@ def verify_inbox(owner, reader, guest):
     set_child({reader.id: 0})
     assert not sample.intersection(received(reader))
     set_child({})
+    deadline = owner.call("/share/info/" + group_link)["expires"]
     assert reader.download("cloudreve://" + group_link + "@share/Budget.txt") == b"review"
     assert group_link not in received(reader)
+    # A permission edit from a form opened before the download must not
+    # reactivate the link or extend its deadline.
+    form = {"uri": doc, "access": {group: 17}, "downloads": 1, "expire": 7200,
+            "keep_downloads": True, "keep_expire": True}
+    owner.call("/share/" + group_link, form)
+    record = next(s for s in owner.info(doc)["extended_info"]["shares"] if s["id"] == group_link)
+    assert record["expired"] and record["remain_downloads"] == 0 and record["expires"] == deadline
+    assert group_link not in received(reader)
+    # Changing just one limit still works, including legacy whole-form edits.
+    owner.call("/share/" + group_link, {**form, "keep_downloads": False})
+    assert received(reader)[group_link]["access_mask"] == 17
+    assert owner.call("/share/info/" + group_link)["expires"] == deadline
+    owner.call("/share/" + group_link, {"uri": doc, "access": {group: 5}, "downloads": 1})
+    assert not owner.call("/share/info/" + group_link).get("expires")
+    assert reader.download("cloudreve://" + group_link + "@share/Budget.txt") == b"review"
     owner.call("/share/" + link, {"uri": src, "access": {"everyone": 1}})
     assert link not in received(reader)
     owner.call("/share/" + link, {"uri": src, "access": explicit})

@@ -37,6 +37,8 @@ export function createOrUpdateShareLink(
       show_readme: setting.show_readme,
       downloads: setting.downloads && setting.downloads_val.value > 0 ? setting.downloads_val.value : undefined,
       expire: setting.expires && setting.expires_val.value > 0 ? setting.expires_val.value : undefined,
+      keep_downloads: setting.keep_downloads,
+      keep_expire: setting.keep_expire,
       note: trimmedNote || undefined,
     };
 

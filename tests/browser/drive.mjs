@@ -141,6 +141,37 @@ export async function receivedShares(ctx, page) {
   }
 }
 
+export async function keepShareLimits(ctx, page) {
+  const name = "download-once.txt";
+  const uri = "cloudreve://my/" + name;
+  await ctx.upload(uri, "single download");
+  const access = { [ctx.member.session.user.id]: 1, everyone: 1 };
+  const url = await ctx.asAdmin("/share", { uri, access, downloads: 1, expire: 3600 }, "PUT");
+  const id = new URL(url).pathname.split("/")[2];
+  const original = await ctx.asAdmin("/share/info/" + id);
+  await navigate(ctx, page, "/shares");
+  await exact(page, name).first().click();
+  await exact(page, "编辑").click();
+  const modal = dialog(page);
+  await exact(modal, "编辑分享链接").waitFor();
+  await button(modal, "仅限指定用户和组").click();
+
+  // Spend the last download in another account before submitting the form.
+  const { urls } = await ctx.asMember("/file/url", { uris: ["cloudreve://" + id + "@share/" + name], download: true });
+  const resource = new URL(urls[0].url);
+  assert.equal(resource.origin, ctx.origin);
+  const response = await fetch(resource, { signal: AbortSignal.timeout(15000) });
+  assert.equal(await response.text(), "single download");
+  await Promise.all([ok(page, "/share/" + id, "POST"), button(modal, "确定").click()]);
+  const file = await ctx.asAdmin("/file/info?" + new URLSearchParams({ uri, extended: true }));
+  const link = file.extended_info.shares.find((item) => item.id === id);
+  assert.equal(link.access.everyone, 0);
+  assert.equal(link.expires, original.expires);
+  assert.equal(link.remain_downloads, 0);
+  assert.equal(link.expired, true);
+  assert(!(await ctx.asMember("/share/received")).shares.some((item) => item.id === id));
+}
+
 const comments = "/file/comments";
 const discussionPanel = (page) => page.getByRole("tabpanel", { name: "讨论" });
 

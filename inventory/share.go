@@ -66,6 +66,8 @@ type (
 		Existed         *ent.Share
 		Password        string
 		RemainDownloads int
+		KeepDownloads   bool
+		KeepExpire      bool
 		Expires         *time.Time
 		OwnerID         int
 		FileID          int
@@ -141,15 +143,21 @@ func (c *shareClient) saveShare(ctx context.Context, params *CreateShareParams) 
 	if params.Existed != nil {
 		createQuery := c.client.Share.
 			UpdateOne(params.Existed).Where(share.DeletedAtIsNil())
-		if params.RemainDownloads > 0 {
-			createQuery.SetRemainDownloads(params.RemainDownloads)
-		} else {
-			createQuery.ClearRemainDownloads()
+		// Omit untouched limits from the UPDATE. A download can consume
+		// the last allowance even after the caller has read the link.
+		if !params.KeepDownloads {
+			if params.RemainDownloads > 0 {
+				createQuery.SetRemainDownloads(params.RemainDownloads)
+			} else {
+				createQuery.ClearRemainDownloads()
+			}
 		}
-		if params.Expires != nil {
-			createQuery.SetNillableExpires(params.Expires)
-		} else {
-			createQuery.ClearExpires()
+		if !params.KeepExpire {
+			if params.Expires != nil {
+				createQuery.SetExpires(*params.Expires)
+			} else {
+				createQuery.ClearExpires()
+			}
 		}
 
 		if params.Props != nil {
