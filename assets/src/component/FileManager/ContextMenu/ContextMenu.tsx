@@ -1,4 +1,5 @@
-import { StarOutlineRounded, StarRounded } from "@mui/icons-material";
+import StarOutlineRounded from "@mui/icons-material/StarOutlineRounded";
+import StarRounded from "@mui/icons-material/StarRounded";
 import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, styled, Typography, useTheme } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { useCallback, useMemo, useState } from "react";

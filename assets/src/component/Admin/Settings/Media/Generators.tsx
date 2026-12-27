@@ -1,4 +1,4 @@
-import { ExpandMoreRounded } from "@mui/icons-material";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { LoadingButton } from "@mui/lab";
 import { AccordionDetails, Box, FormControl, FormControlLabel, InputAdornment, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";

@@ -1,5 +1,5 @@
 import DiscoveryDocument from "./DiscoveryDocument";
-import { ExpandMoreRounded } from "@mui/icons-material";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import {
   Accordion,
   AccordionDetails,

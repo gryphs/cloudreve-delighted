@@ -1,4 +1,4 @@
-import { BuildOutlined } from "@mui/icons-material";
+import BuildOutlined from "@mui/icons-material/BuildOutlined";
 import {
   Box,
   CircularProgress,

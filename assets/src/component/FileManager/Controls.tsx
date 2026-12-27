@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { DialogContent, IconButton, Menu, MenuItem, TextField, Tooltip } from "@mui/material";
-import { Check, CleaningServicesOutlined, StorageOutlined } from "@mui/icons-material";
+import Check from "@mui/icons-material/Check";
+import CleaningServicesOutlined from "@mui/icons-material/CleaningServicesOutlined";
+import StorageOutlined from "@mui/icons-material/StorageOutlined";
 import { useTranslation } from "react-i18next";
 import { enqueueSnackbar } from "notistack";
 import { send } from "../../api/request";

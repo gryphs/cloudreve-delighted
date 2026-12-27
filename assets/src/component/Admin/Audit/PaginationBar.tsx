@@ -1,4 +1,7 @@
-import { ChevronLeft, ChevronRight, FirstPage, LastPage } from "@mui/icons-material";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import FirstPage from "@mui/icons-material/FirstPage";
+import LastPage from "@mui/icons-material/LastPage";
 import { Box, IconButton, InputBase, MenuItem, Pagination, Select, Stack, Tooltip, Typography } from "@mui/material";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";

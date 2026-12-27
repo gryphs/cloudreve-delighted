@@ -1,11 +1,9 @@
-import {
-  FastForwardRounded,
-  FastRewindRounded,
-  PauseRounded,
-  PlayArrowRounded,
-  VolumeDownRounded,
-  VolumeUpRounded,
-} from "@mui/icons-material";
+import FastForwardRounded from "@mui/icons-material/FastForwardRounded";
+import FastRewindRounded from "@mui/icons-material/FastRewindRounded";
+import PauseRounded from "@mui/icons-material/PauseRounded";
+import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
+import VolumeDownRounded from "@mui/icons-material/VolumeDownRounded";
+import VolumeUpRounded from "@mui/icons-material/VolumeUpRounded";
 import {
   Box,
   IconButton,

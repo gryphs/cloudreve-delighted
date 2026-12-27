@@ -1,4 +1,7 @@
-import { DownloadOutlined, RefreshRounded, SearchOffRounded, TaskAltRounded } from "@mui/icons-material";
+import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
+import RefreshRounded from "@mui/icons-material/RefreshRounded";
+import SearchOffRounded from "@mui/icons-material/SearchOffRounded";
+import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
 import { Alert, Box, Button, Container, Stack, Tooltip, Typography } from "@mui/material";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";

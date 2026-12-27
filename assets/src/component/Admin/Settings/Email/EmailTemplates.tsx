@@ -1,4 +1,4 @@
-import { ExpandMoreRounded } from "@mui/icons-material";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { Box, Typography } from "@mui/material";
 import AccordionDetails from "@mui/material/AccordionDetails";
 import React, { useContext, useState } from "react";

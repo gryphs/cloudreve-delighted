@@ -1,4 +1,4 @@
-import { Add } from "@mui/icons-material";
+import Add from "@mui/icons-material/Add";
 import { Box, Container, Grid2 as Grid, IconButton, Stack, Typography } from "@mui/material";
 import { useQueryState } from "nuqs";
 import { useEffect, useState } from "react";

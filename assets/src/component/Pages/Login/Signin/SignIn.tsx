@@ -1,6 +1,6 @@
 import Accounts from "../Accounts";
 import SSO from "../SSO";
-import { ArrowBackIos } from "@mui/icons-material";
+import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
 import { LoadingButton } from "@mui/lab";
 import { Box, Button, Typography } from "@mui/material";
 import { enqueueSnackbar } from "notistack";

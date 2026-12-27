@@ -1,4 +1,6 @@
-import { ManageAccountsOutlined, History, StorageOutlined } from "@mui/icons-material";
+import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
+import History from "@mui/icons-material/History";
+import StorageOutlined from "@mui/icons-material/StorageOutlined";
 import { ListItemIcon, ListItemText } from "@mui/material";
 import { useCallback, useContext } from "react";
 import { useTranslation } from "react-i18next";

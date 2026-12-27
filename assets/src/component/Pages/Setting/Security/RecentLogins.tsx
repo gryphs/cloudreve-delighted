@@ -1,4 +1,4 @@
-import { HistoryOutlined } from "@mui/icons-material";
+import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
 import { DialogContent, List, ListItem, Stack, Typography } from "@mui/material";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

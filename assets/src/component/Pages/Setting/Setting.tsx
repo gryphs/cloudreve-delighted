@@ -1,4 +1,5 @@
-import { PersonOutline, StorageOutlined } from "@mui/icons-material";
+import PersonOutline from "@mui/icons-material/PersonOutline";
+import StorageOutlined from "@mui/icons-material/StorageOutlined";
 import { Box, Container } from "@mui/material";
 import { useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";

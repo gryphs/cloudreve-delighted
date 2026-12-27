@@ -12,7 +12,7 @@ import Boolset from "../../../util/boolset.ts";
 import { defaultPath } from "../../../hooks/useNavigation.tsx";
 import { useInView } from "react-intersection-observer";
 import Eye from "../../Icons/Eye.tsx";
-import { Edit } from "@mui/icons-material";
+import Edit from "@mui/icons-material/Edit";
 import CloudFilled from "../../Icons/CloudFilled.tsx";
 import { bindMenu, bindTrigger, usePopupState } from "material-ui-popup-state/hooks";
 import MoreVertical from "../../Icons/MoreVertical.tsx";

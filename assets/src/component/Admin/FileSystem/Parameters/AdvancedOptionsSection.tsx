@@ -1,4 +1,4 @@
-import { DeleteOutline } from "@mui/icons-material";
+import DeleteOutline from "@mui/icons-material/DeleteOutline";
 import { Box, FormControl, FormControlLabel, Link, Switch, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useContext, useState } from "react";

@@ -1,4 +1,7 @@
-import { ChevronRight, ContentCopyOutlined, LinkOutlined, PersonOutline } from "@mui/icons-material";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
+import LinkOutlined from "@mui/icons-material/LinkOutlined";
+import PersonOutline from "@mui/icons-material/PersonOutline";
 import {
   Box,
   ButtonBase,

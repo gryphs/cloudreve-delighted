@@ -1,12 +1,10 @@
-import {
-  CalendarTodayOutlined,
-  Check,
-  Close,
-  FilterListOffRounded,
-  KeyboardArrowDown,
-  SearchRounded,
-  TuneRounded,
-} from "@mui/icons-material";
+import CalendarTodayOutlined from "@mui/icons-material/CalendarTodayOutlined";
+import Check from "@mui/icons-material/Check";
+import Close from "@mui/icons-material/Close";
+import FilterListOffRounded from "@mui/icons-material/FilterListOffRounded";
+import KeyboardArrowDown from "@mui/icons-material/KeyboardArrowDown";
+import SearchRounded from "@mui/icons-material/SearchRounded";
+import TuneRounded from "@mui/icons-material/TuneRounded";
 import {
   Autocomplete,
   Badge,
