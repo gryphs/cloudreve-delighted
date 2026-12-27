@@ -38,6 +38,7 @@ import { AppThunk } from "../store.ts";
 import { askSaveAs, askStaleVersionAction } from "./dialog.ts";
 import { longRunningTaskWithSnackbar, refreshSingleFileSymbolicLinks } from "./file.ts";
 import { uploadRawFile } from "./filemanager.ts";
+import { recordWorkspaceOpen } from "./workspace.ts";
 
 export interface ExpandedViewerSetting {
   [key: string]: Viewer[];
@@ -83,7 +84,7 @@ export function openViewers(
 
     const viewerOptions = Viewers[ext];
 
-    if (!ignorePreference && viewerOptions.length == 1) {
+    if (!ignorePreference && viewerOptions?.length === 1) {
       dispatch(openViewer(file, viewerOptions[0], entitySize, preferredVersion));
       return;
     }
@@ -115,7 +116,13 @@ export function openViewer(
   forceNotOpenInNew?: boolean,
 ): AppThunk {
   return async (dispatch, getState) => {
-    if (!forceNotOpenInNew && viewer.type != ViewerType.custom && isTrueVal(viewer.props?.openInNew ?? "")) {
+    if (
+      !forceNotOpenInNew &&
+      viewer.type != ViewerType.custom &&
+      isTrueVal(viewer.props?.openInNew ?? "") &&
+      // The new tab can only resolve files in its initial directory listing.
+      getState().fileManager[FileManagerIndex.main].list?.files.some((f) => f.id === file.id)
+    ) {
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set("viewer", viewer.id ?? "");
       currentUrl.searchParams.set("version", preferredVersion ?? "");
@@ -155,7 +162,7 @@ export function openViewer(
         case builtInViewers.image: {
           // open image viewer
           const fm = getState().fileManager[FileManagerIndex.main];
-          const fileIndex = fm.list?.files?.findIndex((f) => f.id == originalFileId);
+          const fileIndex = fm.list?.files?.findIndex((f) => f.id == originalFileId) ?? -1;
           dispatch(setSearchPopup(false));
           dispatch(
             setImageViewer({
@@ -260,11 +267,10 @@ export function openViewer(
           );
           break;
         case builtInViewers.music: {
-          // open image viewer
           const fm = getState().fileManager[FileManagerIndex.main];
           let fileIndex = -1;
           let files: FileResponse[] = [];
-          if (preferredVersion) {
+          if (preferredVersion || !fm.list?.files.some((f) => f.id === originalFileId)) {
             fileIndex = 0;
             files = [file];
           } else {
@@ -290,7 +296,10 @@ export function openViewer(
           }
           break;
         }
+        default:
+          return;
       }
+      if (!isSharedFile) dispatch(recordWorkspaceOpen(file));
     } else if (viewer.type == ViewerType.wopi) {
       return dispatch(openWopiViewer(file, viewer, preferredVersion));
     } else if (viewer.type == ViewerType.custom) {
@@ -348,16 +357,18 @@ export function openCustomViewer(file: FileResponse, viewer: Viewer, preferredVe
     // if url matches custom scheme pattern like nplayer://xxx, use window.location.assign
     if (/^(?!https?:\/\/)[a-zA-Z0-9]+:\/\//.test(url)) {
       window.location.assign(url);
+      dispatch(recordWorkspaceOpen(file));
       return;
     }
 
     if (isTrueVal(viewer.props?.openInNew ?? "")) {
-      window.window.open(url);
+      if (window.open(url)) dispatch(recordWorkspaceOpen(file));
       return;
     }
 
     // open viewer
     dispatch(setCustomViewer({ open: true, url, file, version: preferredVersion }));
+    dispatch(recordWorkspaceOpen(file));
   };
 }
 
@@ -390,6 +401,7 @@ export function openWopiViewer(file: FileResponse, viewer: Viewer, preferredVers
         version: preferredVersion,
       }),
     );
+    dispatch(recordWorkspaceOpen(file));
   };
 }
 

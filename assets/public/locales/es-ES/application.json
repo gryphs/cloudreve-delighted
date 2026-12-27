@@ -97,7 +97,8 @@
     "removeStar": "Quitar de destacados",
     "added": "Se añadió a destacados",
     "removed": "Se quitó de destacados",
-    "maxSelection": "Selecciona hasta {{max}} elementos a la vez"
+    "maxSelection": "Selecciona hasta {{max}} elementos a la vez",
+    "unavailable": "El elemento se ha movido o no está disponible. Actualiza la página y vuelve a intentarlo."
   },
   "navbar": {
     "notBefore": "No antes de",

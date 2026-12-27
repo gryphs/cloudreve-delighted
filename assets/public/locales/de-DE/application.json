@@ -97,7 +97,8 @@
     "removeStar": "Stern entfernen",
     "added": "Mit Stern markiert",
     "removed": "Stern entfernt",
-    "maxSelection": "Höchstens {{max}} Elemente auf einmal auswählen"
+    "maxSelection": "Höchstens {{max}} Elemente auf einmal auswählen",
+    "unavailable": "Dieses Element wurde verschoben oder ist nicht verfügbar. Aktualisieren Sie die Seite und versuchen Sie es erneut."
   },
   "navbar": {
     "notBefore": "Nicht vor",

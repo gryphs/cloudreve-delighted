@@ -97,7 +97,8 @@
     "removeStar": "Remover estrela",
     "added": "Estrela adicionada",
     "removed": "Estrela removida",
-    "maxSelection": "Selecione até {{max}} itens por vez"
+    "maxSelection": "Selecione até {{max}} itens por vez",
+    "unavailable": "Este item foi movido ou está indisponível. Atualize a página e tente novamente."
   },
   "navbar": {
     "notBefore": "Não antes de",

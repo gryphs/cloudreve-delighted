@@ -100,7 +100,8 @@
     "removeStar": "Retirer des favoris",
     "added": "Ajout aux favoris effectué",
     "removed": "Retrait des favoris effectué",
-    "maxSelection": "Sélectionnez jusqu’à {{max}} éléments à la fois"
+    "maxSelection": "Sélectionnez jusqu’à {{max}} éléments à la fois",
+    "unavailable": "Cet élément a été déplacé ou n’est pas disponible. Actualisez la page et réessayez."
   },
   "navbar": {
     "notBefore": "Pas avant",

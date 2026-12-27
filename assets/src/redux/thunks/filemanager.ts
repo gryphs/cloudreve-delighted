@@ -1,6 +1,9 @@
 import dayjs from "dayjs";
+import i18next from "i18next";
+import { enqueueSnackbar } from "notistack";
 import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "../../api/api.ts";
 import { ExplorerView, FileResponse, FileType, ListResponse, Metadata } from "../../api/explorer.ts";
+import { getWorkspaceItem } from "../../api/workspace.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
 import { FileManagerIndex } from "../../component/FileManager/FileManager.tsx";
@@ -15,6 +18,7 @@ import { router } from "../../router";
 import SessionManager, { UserSettings } from "../../session";
 import { getFileLinkedUri, sleep } from "../../util";
 import CrUri, { Filesystem, SearchParam, UriQuery } from "../../util/uri.ts";
+import { isWorkspaceFile } from "../../util/workspace.ts";
 import {
   appendListResponse,
   appendTreeCache,
@@ -39,7 +43,9 @@ import {
   setSelected,
   setShowThumb,
   setSortOption,
+  setWorkspaceTarget,
   SingleManager,
+  WorkspaceTarget,
 } from "../fileManagerSlice.ts";
 import {
   closeAdvanceSearch,
@@ -56,9 +62,10 @@ import {
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
 import { AppThunk } from "../store.ts";
 import { promiseId } from "./dialog.ts";
-import { deleteFile, openFile, openFileContextMenu } from "./file.ts";
+import { deleteFile, openFile, openFileContextMenu, openSidebar } from "./file.ts";
 import { queueLoadShareInfo } from "./share.ts";
 import { openViewer } from "./viewer.ts";
+import { recordWorkspaceOpen } from "./workspace.ts";
 
 export function setTargetPath(index: number, path: string): AppThunk {
   return async (dispatch, _getState) => {
@@ -155,8 +162,6 @@ export function checkOpenViewerQuery(index: number): AppThunk {
 
     const { files: list, pagination } = getState().fileManager[index]?.list ?? {};
     if (list) {
-      debugger;
-      // Find readme file from highest to lowest priority
       const found = list.find((file) => file.id === fileId || file.path === fileId);
       if (found) {
         if (viewer && ViewersByID[viewer]) {
@@ -170,6 +175,52 @@ export function checkOpenViewerQuery(index: number): AppThunk {
   };
 }
 
+// This only runs after a successful, explicit navigation. Listing a folder for
+// the tree, a file picker, a search or a background refresh does not count.
+function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse): AppThunk {
+  return async (dispatch, getState) => {
+    const index = FileManagerIndex.main;
+    const isCurrent = () =>
+      getState().fileManager[index].list === list &&
+      getState().fileManager[index].path === target.path &&
+      SessionManager.currentLoginOrNull()?.user.id === target.accountId;
+    if (!isCurrent()) return;
+    if (target.action === "enter") {
+      if (list.parent?.id === target.id) dispatch(recordWorkspaceOpen(list.parent));
+      return;
+    }
+
+    // The target may be beyond the first page. Resolve it by ID rather than
+    // scanning the whole directory or falling back to a name that was reused.
+    let file = list.files.find((f) => f.id === target.id);
+    const inPage = !!file;
+    if (!file && (list.pagination.next_token || (list.pagination.total_items ?? 0) > list.files.length)) {
+      try {
+        file = await dispatch(getWorkspaceItem(target.id));
+      } catch {
+        // A missing file and one that became inaccessible have the same UI.
+      }
+      if (!isCurrent()) return;
+    }
+    if (
+      !file ||
+      file.id !== target.id ||
+      !isWorkspaceFile(file, target.accountId) ||
+      new CrUri(file.path).parent().pure_uri().toString() !== target.path
+    ) {
+      enqueueSnackbar(i18next.t("application:workspace.unavailable"), { variant: "warning" });
+      return;
+    }
+    if (target.action === "open") {
+      dispatch(openFile(index, file));
+    } else if (inPage) {
+      dispatch(setSelected({ index, value: [file] }));
+    } else {
+      dispatch(openSidebar(index, file));
+    }
+  };
+}
+
 export function navigateReconcile(index: number, opt?: NavigateReconcileOptions): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     const timeNow = dayjs().valueOf();
@@ -177,7 +228,7 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
       fileManager,
       globalState: { sidebarOpen, imageViewer },
     } = getState();
-    const { path, list, pure_path } = fileManager[index];
+    const { path, list, pure_path, workspaceTarget } = fileManager[index];
     if (!path) {
       return;
     }
@@ -224,6 +275,9 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
       }
     } catch (e) {
       if (currentGeneration == generation) {
+        if (workspaceTarget && getState().fileManager[index].workspaceTarget === workspaceTarget) {
+          dispatch(setWorkspaceTarget(undefined));
+        }
         dispatch(
           setFmError({
             index,
@@ -305,7 +359,12 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         if (timeDiff > 0 && timeDiff < 140) {
           await sleep(140 - timeDiff);
         }
+        if (currentGeneration !== generation || getState().fileManager[index].path !== path) return;
         dispatch(applyListResponse({ index, value: listRes }));
+        if (workspaceTarget && getState().fileManager[index].workspaceTarget === workspaceTarget) {
+          dispatch(setWorkspaceTarget(undefined));
+          dispatch(completeWorkspaceNavigation(workspaceTarget, listRes));
+        }
       }
     }
   };
@@ -453,13 +512,27 @@ export function pinCurrentView(index: number): AppThunk {
   };
 }
 
+export function navigateFromWorkspace(file: FileResponse, locate: boolean): AppThunk {
+  return (dispatch) => {
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    if (!accountId || !isWorkspaceFile(file, accountId)) return;
+    if (!locate && file.type === FileType.folder) {
+      dispatch(openFile(FileManagerIndex.main, file));
+      return;
+    }
+    const path = new CrUri(file.path).parent().pure_uri().toString();
+    dispatch(setWorkspaceTarget({ action: locate ? "locate" : "open", id: file.id, accountId, path }));
+    dispatch(navigateToPath(FileManagerIndex.main, path));
+  };
+}
+
 export function navigateToPath(
   index: number,
   path: string,
   file: FileResponse | undefined = undefined,
   newTab: boolean = false,
 ): AppThunk {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
     if (file) {
       path = getFileLinkedUri(file);
     }
@@ -483,6 +556,15 @@ export function navigateToPath(
       // Open in new tab
       window.open(uri, "_blank");
       return;
+    }
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    if (
+      accountId &&
+      file?.type === FileType.folder &&
+      path !== getState().fileManager[index].path &&
+      isWorkspaceFile(file, accountId)
+    ) {
+      dispatch(setWorkspaceTarget({ action: "enter", id: file.id, accountId, path }));
     }
     router.navigate(uri);
   };

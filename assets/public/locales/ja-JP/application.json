@@ -100,7 +100,8 @@
     "removeStar": "スターを外す",
     "added": "スターを付けました",
     "removed": "スターを外しました",
-    "maxSelection": "一度に選択できるのは {{max}} 件までです"
+    "maxSelection": "一度に選択できるのは {{max}} 件までです",
+    "unavailable": "項目が移動されたか、利用できません。更新してからもう一度お試しください。"
   },
   "navbar": {
     "notBefore": "～より前",

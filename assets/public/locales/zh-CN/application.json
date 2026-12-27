@@ -93,7 +93,8 @@
     "removeStar": "取消星标",
     "added": "已添加星标",
     "removed": "已取消星标",
-    "maxSelection": "一次最多选择 {{max}} 项"
+    "maxSelection": "一次最多选择 {{max}} 项",
+    "unavailable": "此项目已移动或暂时无法访问，请刷新后重试。"
   },
   "navbar": {
     "notBefore": "不早于",

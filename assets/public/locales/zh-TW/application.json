@@ -97,7 +97,8 @@
     "removeStar": "移除星號",
     "added": "已加上星號",
     "removed": "已移除星號",
-    "maxSelection": "一次最多選取 {{max}} 個項目"
+    "maxSelection": "一次最多選取 {{max}} 個項目",
+    "unavailable": "這個項目已移動或暫時無法存取，請重新整理後再試。"
   },
   "navbar": {
     "notBefore": "不早於",

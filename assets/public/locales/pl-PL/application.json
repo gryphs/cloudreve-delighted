@@ -97,7 +97,8 @@
     "removeStar": "Usuń gwiazdkę",
     "added": "Dodano gwiazdkę",
     "removed": "Usunięto gwiazdkę",
-    "maxSelection": "Wybierz maksymalnie {{max}} elementów naraz"
+    "maxSelection": "Wybierz maksymalnie {{max}} elementów naraz",
+    "unavailable": "Ten element został przeniesiony lub jest niedostępny. Odśwież stronę i spróbuj ponownie."
   },
   "navbar": {
     "notBefore": "Nie wcześniej niż",

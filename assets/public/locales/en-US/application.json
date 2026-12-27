@@ -93,7 +93,8 @@
     "removeStar": "Remove star",
     "added": "Added to Starred",
     "removed": "Removed from Starred",
-    "maxSelection": "Select up to {{max}} items at a time"
+    "maxSelection": "Select up to {{max}} items at a time",
+    "unavailable": "This item has moved or is unavailable. Refresh and try again."
   },
   "navbar": {
     "notBefore": "Not before",

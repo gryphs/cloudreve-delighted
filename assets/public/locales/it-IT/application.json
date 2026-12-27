@@ -100,7 +100,8 @@
     "removeStar": "Rimuovi dai preferiti",
     "added": "Aggiunto ai preferiti",
     "removed": "Rimosso dai preferiti",
-    "maxSelection": "Seleziona al massimo {{max}} elementi per volta"
+    "maxSelection": "Seleziona al massimo {{max}} elementi per volta",
+    "unavailable": "L’elemento è stato spostato o non è disponibile. Aggiorna la pagina e riprova."
   },
   "navbar": {
     "notBefore": "Non prima di",
