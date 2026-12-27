@@ -279,6 +279,8 @@ type FileResponse struct {
 	OpenedAt      *time.Time          `json:"opened_at,omitempty"`
 	OpenThreads   int                 `json:"open_threads,omitempty"`
 	LastThreadAt  *time.Time          `json:"last_thread_at,omitempty"`
+	HistoryBytes  *int64              `json:"history_bytes,omitempty"`
+	HistoryCount  *int64              `json:"history_count,omitempty"`
 
 	FolderSummary *fs.FolderSummary `json:"folder_summary,omitempty"`
 	ExtendedInfo  *ExtendedInfo     `json:"extended_info,omitempty"`

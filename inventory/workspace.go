@@ -20,6 +20,8 @@ const (
 	WorkspaceRecent    = "recent"
 	WorkspaceStarred   = "starred"
 	WorkspaceReviews   = "reviews"
+	WorkspaceLargest   = "largest"
+	WorkspaceVersions  = "versions"
 	WorkspaceLimit     = 100
 	workspaceScanLimit = 5 * WorkspaceLimit
 )
@@ -45,6 +47,7 @@ type WorkspaceItem struct {
 	OpenedAt     int64
 	OpenThreads  int
 	LastThreadAt int64
+	History      *FileHistory
 }
 
 func (w *Workspace) Get(ctx context.Context, id int) (*WorkspaceItem, error) {
@@ -77,10 +80,17 @@ func beforeWorkspaceItem(view string, at int64, id int) predicate.WorkspaceEntry
 // List uses the file ID as a deterministic tie breaker, including when a
 // single operation marks a whole batch with the same timestamp.
 func (w *Workspace) List(ctx context.Context, view, name, cursor string, size int) ([]WorkspaceItem, *PaginationResults, error) {
-	if w.uid <= 0 || size < 1 || size > WorkspaceLimit || view != WorkspaceRecent && view != WorkspaceStarred && view != WorkspaceReviews {
+	if w.uid <= 0 || size < 1 || size > WorkspaceLimit {
 		return nil, nil, ErrWorkspaceRequest
 	}
 	key := view + "/" + hashid.EncodeUserID(w.hasher, w.uid)
+	switch view {
+	case WorkspaceLargest, WorkspaceVersions:
+		return w.storageFiles(ctx, view, name, key, cursor, size)
+	case WorkspaceRecent, WorkspaceStarred, WorkspaceReviews:
+	default:
+		return nil, nil, ErrWorkspaceRequest
+	}
 	var afterID int
 	var afterTime int64
 	if cursor != "" {

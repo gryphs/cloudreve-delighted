@@ -22,7 +22,7 @@ import (
 )
 
 type WorkspaceListService struct {
-	View     string `form:"view" binding:"required,oneof=recent starred reviews"`
+	View     string `form:"view" binding:"required,oneof=recent starred reviews largest versions"`
 	PageSize int    `form:"page_size,default=30" binding:"min=1,max=100"`
 	Cursor   string `form:"next_page_token" binding:"max=512"`
 	Query    string `form:"q" binding:"max=255"`
@@ -65,6 +65,10 @@ func workspaceFileResponse(ctx context.Context, user *ent.User, h hashid.Encoder
 		response.OpenThreads = item.OpenThreads
 		response.LastThreadAt = util.ToPtr(time.UnixMicro(item.LastThreadAt).UTC())
 	}
+	if item.History != nil {
+		response.HistoryBytes = &item.History.Bytes
+		response.HistoryCount = &item.History.Count
+	}
 	return response
 }
 
@@ -84,6 +88,13 @@ func (s *WorkspaceListService) List(c *gin.Context) (*WorkspaceListResponse, err
 		res.Files = append(res.Files, *workspaceFileResponse(c, u, d.HashIDEncoder(), item))
 	}
 	return res, nil
+}
+
+func WorkspaceStorage(c *gin.Context) (*inventory.StorageSummary, error) {
+	d := dependency.FromContext(c)
+	u := inventory.UserFromContext(c)
+	result, err := inventory.NewWorkspace(d.DBClient(), u.ID, d.HashIDEncoder()).Storage(c)
+	return result, workspaceError(err)
 }
 
 func WorkspaceFile(c *gin.Context) (*FileResponse, error) {

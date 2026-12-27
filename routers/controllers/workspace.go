@@ -18,6 +18,11 @@ func ListWorkspace(c *gin.Context) {
 	respond(c, result, err)
 }
 
+func WorkspaceStorage(c *gin.Context) {
+	result, err := explorer.WorkspaceStorage(c)
+	respond(c, result, err)
+}
+
 func WorkspaceFile(c *gin.Context) {
 	result, err := explorer.WorkspaceFile(c)
 	respond(c, result, err)
