@@ -586,7 +586,7 @@ def verify_restart(admin, member, path):
     print("Restart preserved users, permissions, purchases and uploaded files.")
 
 
-def run(binary):
+def run(binary, *, scenario=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -610,7 +610,10 @@ def run(binary):
                 else:
                     raise AssertionError("Startup timed out")
                 assert "Static resource version mismatch" not in log.read_text()
-                verify(base)
+                if scenario is None:
+                    verify(base)
+                else:
+                    scenario(base, Path(tmp))
                 verify_request_log(log.read_text())
             finally:
                 proc.terminate()
