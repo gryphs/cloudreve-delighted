@@ -6,6 +6,7 @@ import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
 import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
 import { searchContinuation, searchFiles } from "./search.mjs";
+import { inspectStorage } from "./storage.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -264,6 +265,7 @@ async function translationUpgrade(ctx, page) {
       [app.workspace, application.workspace],
       [app.discussion, application.discussion],
       [app.searchFilters, application.searchFilters],
+      [app.storageUsage, application.storageUsage],
     ]) {
       for (const [key, text] of Object.entries(source)) {
         const label = locale.name + " " + key;
@@ -1361,6 +1363,7 @@ export async function testUI(ctx, subset) {
     ["reviews", reviewQueue, [admin]],
     ["search", searchFiles, [admin]],
     ["search-more", searchContinuation, [admin], 360],
+    ["storage", inspectStorage, [admin]],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],
