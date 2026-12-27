@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { report as writeReport, screenshot } from "./fixture.mjs";
 import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actions.mjs";
 import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
-import { searchFiles } from "./search.mjs";
+import { searchContinuation, searchFiles } from "./search.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -1360,6 +1360,7 @@ export async function testUI(ctx, subset) {
     ["discussion", discuss, [admin]],
     ["reviews", reviewQueue, [admin]],
     ["search", searchFiles, [admin]],
+    ["search-more", searchContinuation, [admin], 360],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],
@@ -1428,7 +1429,7 @@ export async function testUI(ctx, subset) {
         err.message.slice(0, 320),
         err.stack
           .split("\n")
-          .filter((l) => /(?:interactions|actions|drive)\.mjs/.test(l))
+          .filter((l) => l.includes("/tests/browser/") && l.includes(".mjs:"))
           .slice(0, 3),
       );
       failures.push(name);

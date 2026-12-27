@@ -76,3 +76,36 @@ export async function searchFiles(ctx, page) {
     await phone.context().close();
   }
 }
+
+// The server caps work per page for sparse matches. Simulate an empty batch
+// and an interrupted continuation without generating hundreds of private files.
+export async function searchContinuation(ctx, page) {
+  const name = "翻页后可见.txt";
+  await ctx.asAdmin("/file/create", { uri: "cloudreve://my/" + name, type: "file" });
+  const requests = [];
+  let actual;
+  await page.route("**/api/v4/file?*", async (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    if (!params.get("uri")?.includes("name=")) return route.continue();
+    const cursor = params.get("next_page_token");
+    requests.push(cursor);
+    if (!cursor) {
+      const response = await route.fetch();
+      actual = await response.json();
+      const pagination = { ...actual.data.pagination, is_cursor: true, next_token: "more" };
+      return route.fulfill({ json: { ...actual, data: { ...actual.data, files: [], pagination } } });
+    }
+    if (requests.length === 2) return route.abort("connectionfailed");
+    return route.fulfill({ json: actual });
+  });
+  const path = "cloudreve://my/?name=" + encodeURIComponent(name);
+  await navigate(ctx, page, "/home?path=" + encodeURIComponent(path));
+  const more = button(page, "加载更多");
+  await more.waitFor();
+  await capture(page, "search-continue");
+  assert.deepEqual(requests, [null]);
+  await more.click();
+  await button(page, "重试").click();
+  await fileEntry(page, name).waitFor();
+  assert.deepEqual(requests, [null, "more", "more"]);
+}
