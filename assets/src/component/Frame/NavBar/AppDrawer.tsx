@@ -1,3 +1,5 @@
+import SpaceDashboardOutlined from "@mui/icons-material/SpaceDashboardOutlined";
+import SpaceDashboardRounded from "@mui/icons-material/SpaceDashboardRounded";
 import { Box, Drawer, Popover, PopoverProps, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { useContext, useRef } from "react";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
@@ -5,7 +7,7 @@ import SessionManager from "../../../session";
 import TreeNavigation from "../../FileManager/TreeView/TreeNavigation.tsx";
 import { PageVariant, PageVariantContext } from "../NavBarFrame.tsx";
 import DrawerHeader from "./DrawerHeader.tsx";
-import PageNavigation, { AdminPageNavigation } from "./PageNavigation.tsx";
+import PageNavigation, { AdminPageNavigation, SideNavItemComponent } from "./PageNavigation.tsx";
 import StorageSummary from "./StorageSummary.tsx";
 
 const DrawerContent = () => {
@@ -33,7 +35,18 @@ const DrawerContent = () => {
       >
         {!isDashboard && (
           <>
-            <TreeNavigation scrollRef={scrollRef} hideWithDrawer={!isMobile} />
+            <Box>
+              {user && (
+                <SideNavItemComponent
+                  item={{
+                    label: "workspace.title",
+                    path: "/workspace",
+                    icon: [SpaceDashboardRounded, SpaceDashboardOutlined],
+                  }}
+                />
+              )}
+              <TreeNavigation scrollRef={scrollRef} hideWithDrawer={!isMobile} />
+            </Box>
             <PageNavigation />
             {user && <StorageSummary />}
           </>

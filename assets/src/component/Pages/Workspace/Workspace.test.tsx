@@ -1,0 +1,241 @@
+import { createInstance } from "i18next";
+import { createRoot, Root } from "react-dom/client";
+import { act } from "react-dom/test-utils";
+import { I18nextProvider } from "react-i18next";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import application from "../../../../public/locales/en-US/application.json";
+import common from "../../../../public/locales/en-US/common.json";
+import zhApplication from "../../../../public/locales/zh-CN/application.json";
+import zhCommon from "../../../../public/locales/zh-CN/common.json";
+import { FileResponse, FileType } from "../../../api/explorer.ts";
+import { Workspace } from "./Workspace.tsx";
+
+const mocks = vi.hoisted(() => ({
+  account: "alice",
+  list: vi.fn(),
+  item: vi.fn(),
+  update: vi.fn(),
+  clear: vi.fn(),
+  confirm: vi.fn(),
+  navigate: vi.fn(),
+  star: vi.fn(),
+  notify: vi.fn(),
+  config: vi.fn(),
+  dispatch: (action: unknown) => action,
+}));
+vi.mock("../../../redux/hooks.ts", () => ({ useAppDispatch: () => mocks.dispatch }));
+vi.mock("../../../api/workspace.ts", () => ({
+  getWorkspace: mocks.list,
+  getWorkspaceItem: mocks.item,
+  updateWorkspace: mocks.update,
+  clearWorkspaceRecent: mocks.clear,
+}));
+vi.mock("../../../redux/thunks/filemanager.ts", () => ({ navigateFromWorkspace: mocks.navigate }));
+vi.mock("../../../redux/thunks/workspace.ts", () => ({ setStarred: mocks.star }));
+vi.mock("../../../redux/thunks/site.ts", () => ({ loadSiteConfig: mocks.config }));
+vi.mock("../../../redux/thunks/dialog.ts", () => ({ confirmOperation: mocks.confirm }));
+vi.mock("../../../session", () => ({
+  default: { currentLoginOrNull: () => (mocks.account ? { user: { id: mocks.account } } : null) },
+}));
+vi.mock("../../../router/PageTitle.tsx", () => ({ default: () => null }));
+vi.mock("../../Common/TimeBadge.tsx", () => ({ default: ({ datetime }: { datetime: string }) => datetime }));
+vi.mock("../../FileManager/Explorer/FileIcon.tsx", () => ({ default: () => null }));
+vi.mock("notistack", () => ({ enqueueSnackbar: mocks.notify }));
+
+const report: FileResponse = {
+  id: "1",
+  name: "Report.txt",
+  type: FileType.file,
+  path: "cloudreve://my/Quarter%201/Report.txt",
+  owned: true,
+  opened_at: "2026-03-04T00:00:00Z",
+  created_at: "",
+  updated_at: "",
+  size: 12,
+};
+const folder: FileResponse = {
+  ...report,
+  id: "2",
+  name: "Archive",
+  type: FileType.folder,
+  path: "cloudreve://my/Archive",
+  starred: true,
+  starred_at: "2026-01-19T00:00:00Z",
+};
+const page = (files: FileResponse[], next_token?: string) => ({ files, pagination: { next_token } });
+const advance = async (ms = 1) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+let root: Root;
+let host: HTMLDivElement;
+
+async function mount(path = "/workspace", lng = "en") {
+  const i18n = createInstance();
+  await i18n.init({
+    lng,
+    defaultNS: "application",
+    resources: { en: { application, common }, zh: { application: zhApplication, common: zhCommon } },
+  });
+  await act(async () => {
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/workspace" element={<Workspace />} />
+            <Route path="/session" element={<div>Login</div>} />
+          </Routes>
+        </MemoryRouter>
+      </I18nextProvider>,
+    );
+  });
+  await advance();
+}
+
+function button(name: string) {
+  const match = [...host.querySelectorAll("button")].find(
+    (el) => (el.getAttribute("aria-label") ?? el.textContent) === name,
+  );
+  if (!match) throw new Error("Missing button: " + name);
+  return match;
+}
+
+const click = (element: HTMLElement) => act(async () => element.click());
+const check = (name: string) => host.querySelector<HTMLInputElement>(`[type=checkbox][aria-label="${name}"]`)!;
+const filter = () => host.querySelector<HTMLInputElement>("[type=text]")!;
+async function search(query: string) {
+  await act(async () => {
+    const input = filter();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  for (const mock of Object.values(mocks)) {
+    if (vi.isMockFunction(mock)) mock.mockReset();
+  }
+  mocks.account = "alice";
+  mocks.list.mockResolvedValue(page([report, folder]));
+  mocks.star.mockResolvedValue(true);
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe("personal workspace", () => {
+  it("redirects guests without requesting names or preferences", async () => {
+    mocks.account = "";
+    await mount("/workspace?view=starred");
+    expect(host.textContent).toBe("Login");
+    expect(mocks.list).not.toHaveBeenCalled();
+    expect(mocks.config).not.toHaveBeenCalled();
+  });
+
+  it("allows continuation after an entirely hidden page and retries the failed cursor", async () => {
+    mocks.list.mockResolvedValueOnce(page([], "continue")).mockRejectedValueOnce(new Error("offline"));
+    await mount();
+    expect(host.textContent).not.toContain("No recent items");
+    await click(button("Load more"));
+    await advance();
+    expect(host.textContent).toContain(application.workspace.loadError);
+    await click(button("Retry"));
+    await advance();
+    expect(mocks.list.mock.calls.map((call) => call[2])).toEqual([undefined, "continue", "continue"]);
+    expect(host.querySelectorAll("li")).toHaveLength(2);
+    expect(host.textContent).toContain("My Files / Quarter 1");
+    expect(host.textContent).toContain(report.opened_at);
+  });
+
+  it("retains mixed selections on failure and clears them after a confirmed write", async () => {
+    mocks.star.mockRejectedValueOnce(new Error("offline"));
+    await mount();
+    await click(check("Select loaded items"));
+    await click(button("Add star"));
+    expect(check("Select Report.txt").checked).toBe(true);
+    expect(mocks.notify).not.toHaveBeenCalled();
+    await click(button("Add star"));
+    expect(mocks.star).toHaveBeenLastCalledWith([report, folder], true);
+    expect(button("Remove star Report.txt").getAttribute("aria-pressed")).toBe("true");
+    expect(check("Select loaded items").checked).toBe(false);
+    await click(check("Select Archive"));
+    await click(button("Remove from Recent"));
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith([folder.id], { opened: false });
+    expect(host.textContent).not.toContain(folder.name);
+    expect(host.textContent).toContain(report.name);
+  });
+
+  it("requires confirmation to clear history and leaves starred entries accessible", async () => {
+    mocks.confirm.mockRejectedValueOnce(new Error("cancel"));
+    await mount();
+    await click(button("Clear recent history"));
+    expect(mocks.clear).not.toHaveBeenCalled();
+    await click(button("Clear recent history"));
+    expect(mocks.confirm).toHaveBeenCalledWith(application.workspace.confirmClear);
+    expect(mocks.clear).toHaveBeenCalledOnce();
+    expect(host.textContent).toContain("No recent items");
+    mocks.list.mockResolvedValueOnce(page([folder]));
+    await click(button("Starred"));
+    await advance();
+    expect(mocks.list).toHaveBeenLastCalledWith("starred", "", undefined, expect.any(AbortSignal));
+    expect(host.textContent).toContain(folder.starred_at);
+    await click(button("Remove star Archive"));
+    expect(mocks.star).toHaveBeenCalledExactlyOnceWith([folder], false);
+    expect(host.textContent).toContain("No starred items");
+  });
+
+  it("uses the current ID and path before opening or locating and rejects unavailable replacements", async () => {
+    const renamed = { ...report, name: "New.txt", path: "cloudreve://my/New.txt" };
+    mocks.item.mockResolvedValueOnce({ ...report, id: "new" }).mockResolvedValueOnce({ ...report, owned: false });
+    mocks.item.mockResolvedValue(renamed);
+    await mount();
+    await click(button("Open Report.txt"));
+    await click(button("Open Report.txt"));
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(host.textContent).toContain(application.workspace.unavailable);
+    await click(button("Open Report.txt"));
+    expect(mocks.navigate).toHaveBeenCalledWith(renamed, false);
+    await click(button("Go to parent folder Report.txt · My Files / Quarter 1"));
+    expect(mocks.navigate).toHaveBeenLastCalledWith(renamed, true);
+  });
+
+  it("ignores stale requests after input changes and resets a Chinese filter via Escape", async () => {
+    let finish!: (value: ReturnType<typeof page>) => void;
+    mocks.list.mockReturnValueOnce(new Promise((resolve) => (finish = resolve))).mockResolvedValueOnce(page([]));
+    await mount("/workspace", "zh");
+    await search("账单");
+    await advance(100);
+    await search("  预算  ");
+    await advance(251);
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    expect(mocks.list).toHaveBeenLastCalledWith("recent", "预算", undefined, expect.any(AbortSignal));
+    expect(mocks.list.mock.calls[0][3].aborted).toBe(true);
+    await act(async () => finish(page([report])));
+    expect(host.textContent).toContain(zhApplication.workspace.noMatches);
+    expect(host.textContent).not.toContain(report.name);
+    await act(async () => {
+      filter().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await advance();
+    expect(filter().value).toBe("");
+    expect(button("打开 Report.txt").disabled).toBe(false);
+  });
+
+  it("drops pending opens after an account switch", async () => {
+    mocks.item.mockImplementationOnce(async () => {
+      mocks.account = "bob";
+      return report;
+    });
+    await mount();
+    await click(button("Open Report.txt"));
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+});

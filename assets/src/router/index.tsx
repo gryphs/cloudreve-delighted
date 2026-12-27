@@ -222,6 +222,10 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: "/workspace",
+            lazy: async () => ({ Component: (await import("../component/Pages/Workspace/Workspace")).Workspace }),
+          },
+          {
             path: "/home",
             async lazy() {
               let { FileManager } = await import("../component/Frame/FrameManagerBundle.tsx");
