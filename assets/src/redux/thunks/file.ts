@@ -502,7 +502,8 @@ export function validateFileName(
 export function deleteFile(index: number, files: FileResponse[]): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     dispatch(closeContextMenu({ index, value: undefined }));
-    if (!files.length) return;
+    // Virtual rows must never turn a batch of identified files into a path-only deletion.
+    if (!files.length || files.some((file) => !file.id)) return;
     const accountId = SessionManager.currentLoginOrNull()?.user.id;
     const session = getState().fileManager[0].sessionRevision;
     const current = () =>
@@ -528,7 +529,7 @@ export function deleteFile(index: number, files: FileResponse[]): AppThunk<Promi
     let report: DeleteReport | undefined;
     let deleted = files;
     try {
-      report = await dispatch(sendDeleteFiles(request, accountId));
+      report = await dispatch(sendDeleteFiles(request, accountId ?? null));
     } catch (e) {
       if (!current() || !(e instanceof AppError) || e.code !== Code.BatchOperationNotFullyCompleted) return;
       report = e.response.data;
@@ -1051,13 +1052,9 @@ export function openSidebar(index: number, file: FileResponse, tab?: SidebarTab)
 export function setFileVersion(file: FileResponse, version: string, size: number): AppThunk<Promise<void>> {
   return async (dispatch, _getState) => {
     const accountId = SessionManager.currentLoginOrNull()?.user.id;
-    if (!accountId || !file.owned) return;
+    if (!accountId || !file.owned || !file.id) return;
     await dispatch(
-      setCurrentVersion({
-        uri: file.path,
-        file_id: file.id,
-        version: version,
-      }),
+      setCurrentVersion({ uri: file.path, file_id: file.id, version }, accountId),
     );
 
     if (SessionManager.currentLoginOrNull()?.user.id === accountId) {

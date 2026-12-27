@@ -1,7 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppDispatch } from "../redux/store";
-import { sendDeleteFiles, sendRestoreFile } from "./api";
+import { deleteVersion, sendDeleteFiles, sendRestoreFile, setCurrentVersion } from "./api";
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(),
@@ -24,7 +24,7 @@ vi.mock("../redux/thunks/dialog", () => ({ openLockConflictDialog: mocks.lock })
 vi.mock("../router", () => ({ router: { navigate: vi.fn() } }));
 vi.mock("../session", () => ({
   default: {
-    currentLoginOrNull: () => ({ user: { id: mocks.account } }),
+    currentLoginOrNull: () => (mocks.account ? { user: { id: mocks.account } } : null),
     getAccessToken: mocks.token,
     signOutCurrent: mocks.logout,
   },
@@ -93,6 +93,29 @@ describe("recovery API", () => {
     });
     await expect(dispatch(sendDeleteFiles(deletion, "alice"))).rejects.toMatchObject({ code: 40073 });
     expect(mocks.request).toHaveBeenCalledOnce();
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("pins a guest deletion during login", async () => {
+    mocks.account = "";
+    mocks.token.mockImplementationOnce(async () => {
+      mocks.account = "alice";
+      return "new login";
+    });
+    await expect(
+      dispatch(sendDeleteFiles({ uris: ["cloudreve://link@share/a"], file_ids: ["A"] }, null)),
+    ).rejects.toThrow("Session changed");
+    expect(mocks.request).not.toHaveBeenCalled();
+  });
+
+  it.each([setCurrentVersion, deleteVersion])("pins a version mutation during lock retries", async (mutate) => {
+    mocks.request.mockResolvedValueOnce({ data: { code: 40073, msg: "locked", data: [] } });
+    mocks.lock.mockReturnValueOnce(async () => {
+      mocks.account = "bob";
+    });
+    const body = { uri: "cloudreve://my/a", file_id: "A", version: "older" };
+    await expect(dispatch(mutate(body, "alice"))).rejects.toMatchObject({ code: 40073 });
+    expect(mocks.request).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ data: body }));
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
