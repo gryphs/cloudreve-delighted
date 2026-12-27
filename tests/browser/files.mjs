@@ -9,31 +9,10 @@ const isWrite = (request) =>
   new URL(request.url()).pathname === "/api/v4/file/content";
 
 await withFixture(
-  async ({ open, admin, member, asAdmin, uri, origin, shared }) => {
+  async ({ open, admin, member, asAdmin, uri, origin, shared, upload, reviseFile }) => {
     const name = "示例说明.txt";
     const path = uri + "/" + name;
     const source = "Share the test.\nSecond line.\n";
-    const headers = {
-      Authorization: "Bearer " + admin.session.token.access_token,
-    };
-    const upload = async (target, content) => {
-      const data = Buffer.from(content);
-      const init = await asAdmin(
-        "/file/upload",
-        { uri: target, size: data.length },
-        "PUT",
-      );
-      const result = await fetch(
-        origin + "/api/v4/file/upload/" + init.session_id + "/0",
-        {
-          method: "POST",
-          body: data,
-          headers,
-          signal: AbortSignal.timeout(15000),
-        },
-      );
-      assert.equal((await result.json()).code, 0);
-    };
     const read = async (target = path) => {
       const { urls } = await asAdmin("/file/url", {
         uris: [target],
@@ -166,21 +145,7 @@ await withFixture(
       assert.equal(await read(), "保存时再次编辑");
       console.log("PASS cancelling Save As keeps the unsaved draft");
 
-      const info = await asAdmin(
-        "/file/info?" + new URLSearchParams({ uri: path, extended: true }),
-      );
-      const revised = await fetch(
-        origin +
-          "/api/v4/file/content?" +
-          new URLSearchParams({ uri: path, previous: info.primary_entity }),
-        {
-          method: "PUT",
-          headers,
-          body: "文件所有者的编辑",
-          signal: AbortSignal.timeout(15000),
-        },
-      );
-      assert.equal((await revised.json()).code, 0);
+      await reviseFile(path, "文件所有者的编辑");
       assert.equal(await save(editor), 40076);
       await exact(editor, "版本冲突").waitFor();
       await screenshot(editor, "files-conflict");

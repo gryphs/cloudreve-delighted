@@ -102,6 +102,35 @@ export async function withFixture(run, { identityProvider } = {}) {
     const member = await register("bob");
     const asAdmin = (path, data, method) =>
       api(path, data, admin.session, method);
+    const writeBytes = async (endpoint, method, content) => {
+      const response = await fetch(origin + "/api/v4" + endpoint, {
+        method,
+        body: content,
+        headers: { Authorization: "Bearer " + admin.session.token.access_token },
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json();
+      assert.equal(result.code, 0, "File write returned code " + result.code);
+    };
+    const upload = async (target, content) => {
+      const data = Buffer.from(content);
+      const init = await asAdmin(
+        "/file/upload",
+        { uri: target, size: data.length },
+        "PUT",
+      );
+      await writeBytes("/file/upload/" + init.session_id + "/0", "POST", data);
+    };
+    const reviseFile = async (target, content) => {
+      const info = await asAdmin(
+        "/file/info?" + new URLSearchParams({ uri: target, extended: true }),
+      );
+      const params = new URLSearchParams({
+        uri: target,
+        previous: info.primary_entity,
+      });
+      await writeBytes("/file/content?" + params, "PUT", content);
+    };
     await asAdmin(
       "/admin/settings",
       { settings: { siteURL: origin, share_seller_percent: "37" } },
@@ -207,6 +236,8 @@ export async function withFixture(run, { identityProvider } = {}) {
       directory,
       uri,
       asAdmin,
+      upload,
+      reviseFile,
     });
   } finally {
     try {
