@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, realpath, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
@@ -28,10 +28,20 @@ export async function withFixture(run, { identityProvider } = {}) {
     "Use a local Docker daemon",
   );
   docker("image", "inspect", "--format", "{{.Id}}", image);
+  const mounts = [];
+  if (process.env.UI_BINARY) {
+    // Reuse a local runtime image while iterating on a freshly built bundle.
+    const binary = await realpath(process.env.UI_BINARY);
+    const info = await stat(binary);
+    assert(info.isFile() && (info.mode & 0o111) !== 0, "UI_BINARY must be an executable file");
+    assert(!/[,"\r\n]/.test(binary), "Unsupported character in UI_BINARY path");
+    mounts.push("--mount", `type=bind,src=${binary},dst=/cloudreve/cloudreve,readonly`);
+  }
   const container = docker(
     "run",
     "-d",
     "--pull=never",
+    ...mounts,
     ...(identityProvider
       ? [
           "--mount",

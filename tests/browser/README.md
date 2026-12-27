@@ -38,6 +38,12 @@ UI_CASES=translation-upgrade npm run test:flows
 
 其他镜像标签可以通过 `UI_IMAGE` 指定。测试只接受已存在于本地的镜像。复用本机已安装的 Chromium 时，设置 `CHROMIUM_PATH` 为可执行文件的绝对路径。
 
+迭代开发时可用 `UI_BINARY` 将刚构建的 Linux 静态程序只读挂载到临时容器，复用同架构的本地 Delighted 镜像。程序需内嵌本次构建的前端，镜像仍提供入口脚本及媒体工具。最终验证发布镜像时请取消该变量。
+
+```sh
+UI_BINARY=../../cloudreve npm run test:pages
+```
+
 ## 检查内容
 
 - 页面巡检覆盖简体中文桌面和手机界面，以及英文平板界面。检查空白页、异常跳转、未翻译文案、脚本异常、HTTP 错误、横向溢出和控件截断。页面包含个人文件、回收站、分享、任务、连接、个人设置、用户资料、登录注册及管理控制台。
