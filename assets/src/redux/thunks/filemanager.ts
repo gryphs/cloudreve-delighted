@@ -3,6 +3,7 @@ import i18next from "i18next";
 import { enqueueSnackbar } from "notistack";
 import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "../../api/api.ts";
 import { ExplorerView, FileResponse, FileType, ListResponse, NavigatorCapability } from "../../api/explorer.ts";
+import { AppError } from "../../api/request";
 import { getWorkspaceItem } from "../../api/workspace.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
@@ -38,6 +39,7 @@ import {
   setListViewColumns,
   setMultiSelectHovered,
   setPage,
+  setPagePrompt,
   setPageSize,
   setPathProps,
   setSelected,
@@ -99,9 +101,11 @@ export function setTargetPath(index: number, path: string): AppThunk {
   };
 }
 
-let generation = 0;
+// The folder picker and main explorer may fetch at the same time.
+const currentRequests = new Map<number, symbol>();
 export interface NavigateReconcileOptions {
   next_page?: boolean;
+  manual?: boolean;
   sync_view?: boolean;
 }
 
@@ -230,18 +234,30 @@ function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse
 export function navigateReconcile(index: number, opt?: NavigateReconcileOptions): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     const timeNow = dayjs().valueOf();
-    const {
-      fileManager,
-      globalState: { sidebarOpen, imageViewer },
-    } = getState();
-    const { path, list, pure_path, workspaceTarget } = fileManager[index];
+    const { fileManager } = getState();
+    const { path, list, pure_path, workspaceTarget, pagePrompt, loading } = fileManager[index];
     if (!path) {
       return;
     }
 
-    const currentGeneration = ++generation;
+    if (
+      opt?.next_page &&
+      (loading || !list?.pagination.next_token || (pagePrompt && (!opt.manual || pagePrompt === "loading")))
+    )
+      return;
+    const currentLogin = SessionManager.currentLoginOrNull();
+    const accountId = currentLogin?.user.id;
+    const token = Symbol();
+    currentRequests.set(index, token);
+    const active = () =>
+      currentRequests.get(index) === token &&
+      getState().fileManager[index].path === path &&
+      SessionManager.currentLoginOrNull()?.user.id === accountId;
     if (!opt?.next_page) {
+      if (pagePrompt) dispatch(setPagePrompt({ index, value: undefined }));
       dispatch(setFmLoading({ index, value: true }));
+    } else if (pagePrompt) {
+      dispatch(setPagePrompt({ index, value: "loading" }));
     }
     dispatch(setFmError({ index, value: undefined }));
 
@@ -251,9 +267,9 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
       } catch (e) {}
     }
 
-    const currentLogin = SessionManager.currentLoginOrNull();
+    if (!active()) return;
     const currentView = localCustomView[pure_path ?? ""];
-    let useCustomView = currentLogin?.user.disable_view_sync || currentView;
+    const useCustomView = currentLogin?.user.disable_view_sync || currentView;
 
     let listRes: ListResponse | null = null;
     try {
@@ -272,15 +288,26 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         }),
       );
 
-      // DB sorting has limit on string comparison, so we need to
-      // sort by localCompare, if all files in current page is loaded, and sortBy is name.
+      if (!active()) return;
+      // Local name sorting is safe only when this response contains the whole list.
       const sortBy = listRes.view ? listRes.view.order : currentView?.order;
       const orderDirection = listRes.view ? listRes.view.order_direction : currentView?.order_direction;
-      if (sortBy == "name" && !getPaginationState(list?.pagination).moreItems) {
+      if (
+        sortBy === "name" &&
+        !opt?.next_page &&
+        !listRes.pagination.page &&
+        !getPaginationState(listRes.pagination).moreItems
+      ) {
         listRes.files = sortByLocalCompare(listRes.files, listRes.mixed_type, orderDirection == "desc");
       }
     } catch (e) {
-      if (currentGeneration == generation) {
+      if (active()) {
+        const status = (e as { response?: { status?: number } } | undefined)?.response?.status;
+        if (opt?.next_page && !(e instanceof AppError) && (!status || status >= 500)) {
+          dispatch(setPagePrompt({ index, value: "retry" }));
+          return;
+        }
+        if (pagePrompt) dispatch(setPagePrompt({ index, value: undefined }));
         if (workspaceTarget && getState().fileManager[index].workspaceTarget === workspaceTarget) {
           dispatch(setWorkspaceTarget(undefined));
         }
@@ -293,13 +320,13 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         return;
       }
     } finally {
-      if (currentGeneration == generation) {
+      if (active()) {
         dispatch(setFmLoading({ index, value: false }));
       }
     }
 
     // Check if current request is stale
-    if (currentGeneration !== generation) {
+    if (!active()) {
       return;
     }
 
@@ -365,7 +392,7 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         if (timeDiff > 0 && timeDiff < 140) {
           await sleep(140 - timeDiff);
         }
-        if (currentGeneration !== generation || getState().fileManager[index].path !== path) return;
+        if (!active()) return;
         dispatch(applyListResponse({ index, value: listRes }));
         if (workspaceTarget && getState().fileManager[index].workspaceTarget === workspaceTarget) {
           dispatch(setWorkspaceTarget(undefined));
@@ -391,6 +418,7 @@ export function loadChild(index: number, path: string, beforeLoad?: () => void):
   return async (dispatch, getState) => {
     let listRes: ListResponse | null = null;
     const { fileManager } = getState();
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
     const current = fileManager[index].tree[path];
     if (current && current.children) {
       return;
@@ -407,9 +435,11 @@ export function loadChild(index: number, path: string, beforeLoad?: () => void):
           order_direction: fileManager[index].sortDirection,
         }),
       );
-      dispatch(appendTreeCache({ index, value: [listRes.files, path] }));
-    } catch (e) {
-      console.log(e);
+      if (SessionManager.currentLoginOrNull()?.user.id === accountId) {
+        dispatch(appendTreeCache({ index, value: [listRes.files, path] }));
+      }
+    } catch {
+      // Tree prefetch is optional. Do not log request details containing a share URI.
     }
   };
 }
@@ -630,6 +660,7 @@ export function uploadFromClipboard(index: number): AppThunk {
 
 export function resetFm(index: number): AppThunk {
   return async (dispatch, _getState) => {
+    currentRequests.delete(index);
     dispatch(resetFileManager(index));
     if (index === FileManagerIndex.main) dispatch(closeSidebar());
     dispatch(resetDialogs());

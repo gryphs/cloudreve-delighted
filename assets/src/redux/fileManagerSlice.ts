@@ -30,6 +30,9 @@ export interface SingleManager {
   error?: Response<any>;
   loading: boolean;
   list?: ListResponse;
+  // Empty cursor pages require explicit continuation, even after appending
+  // to a non-empty list. Automatic placeholders must not drain the cursor.
+  pagePrompt?: "more" | "loading" | "retry";
   tree: {
     [key: string]: FmTreeItem;
   };
@@ -147,6 +150,8 @@ export const fileManagerSlice = createSlice({
     },
     resetFileManager: (state, action: PayloadAction<number>) => {
       state[action.payload].workspaceTarget = undefined;
+      state[action.payload].pagePrompt = undefined;
+      state[action.payload].loading = false;
       state[action.payload].path = undefined;
       state[action.payload].previous_path = undefined;
       state[action.payload].pure_path = undefined;
@@ -179,13 +184,20 @@ export const fileManagerSlice = createSlice({
     setFmLoading: (state, action: PayloadAction<FileManagerArgsBase<boolean>>) => {
       state[action.payload.index].loading = action.payload.value;
     },
+    setPagePrompt: (state, action: PayloadAction<FileManagerArgsBase<SingleManager["pagePrompt"]>>) => {
+      state[action.payload.index].pagePrompt = action.payload.value;
+    },
     applyListResponse: (state, action: PayloadAction<FileManagerArgsBase<ListResponse>>) => {
-      state[action.payload.index].list = action.payload.value;
+      const { index, value } = action.payload;
+      state[index].list = value;
+      state[index].pagePrompt = !value.files.length && value.pagination.next_token ? "more" : undefined;
     },
     appendListResponse: (state, action: PayloadAction<FileManagerArgsBase<ListResponse>>) => {
-      const newList = [...(state[action.payload.index].list?.files || []), ...action.payload.value.files];
-      state[action.payload.index].list = {
-        ...action.payload.value,
+      const { index, value } = action.payload;
+      const newList = [...(state[index].list?.files || []), ...value.files];
+      state[index].pagePrompt = !value.files.length && value.pagination.next_token ? "more" : undefined;
+      state[index].list = {
+        ...value,
         files: newList,
       };
     },
@@ -258,6 +270,7 @@ export const fileManagerSlice = createSlice({
     ) => {
       if (state[action.payload.index].path != action.payload.value.path) {
         state[action.payload.index].previous_path = state[action.payload.index].path;
+        state[action.payload.index].pagePrompt = undefined;
         // A new query must start at page one. Never reuse the previous
         // search cursor or expose those rows when its replacement fails.
         if (state[action.payload.index].search_params || action.payload.value.search_params) {
@@ -314,6 +327,7 @@ export const fileManagerSlice = createSlice({
     clearSessionCache: (state, action: PayloadAction<FileManagerArgsBase<any>>) => {
       const index = action.payload.index;
       state[index].tree = {};
+      state[index].pagePrompt = undefined;
       state[index].workspaceTarget = undefined;
       state[index].capacity = undefined;
     },
@@ -569,6 +583,7 @@ export const {
   removeSelected,
   clearSelected,
   setPage,
+  setPagePrompt,
   setCapacity,
   clearSessionCache,
   setFilesStarred,

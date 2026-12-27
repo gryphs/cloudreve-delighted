@@ -213,7 +213,8 @@
     "matchCase": "Distingui maiuscole e minuscole",
     "back": "Indietro",
     "invalidRange": "Controlla date e dimensioni. Il limite inferiore non può superare quello superiore.",
-    "invalidScope": "Seleziona un’altra posizione per la ricerca."
+    "invalidScope": "Seleziona un’altra posizione per la ricerca.",
+    "morePages": "Nessun risultato in questa pagina. Puoi continuare la ricerca."
   },
   "navbar": {
     "notBefore": "Non prima di",

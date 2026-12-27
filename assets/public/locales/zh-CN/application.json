@@ -206,7 +206,8 @@
     "matchCase": "区分大小写",
     "back": "返回",
     "invalidRange": "请检查时间或大小范围。下限不能大于上限。",
-    "invalidScope": "此位置不可用于当前搜索，请选择其他位置。"
+    "invalidScope": "此位置不可用于当前搜索，请选择其他位置。",
+    "morePages": "此页没有匹配项，还可以继续查找。"
   },
   "navbar": {
     "notBefore": "不早于",

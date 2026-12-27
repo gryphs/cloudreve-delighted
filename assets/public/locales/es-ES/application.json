@@ -210,7 +210,8 @@
     "matchCase": "Distinguir mayúsculas y minúsculas",
     "back": "Volver",
     "invalidRange": "Comprueba las fechas y los tamaños. El límite inferior no puede superar el superior.",
-    "invalidScope": "Elige otra ubicación para la búsqueda."
+    "invalidScope": "Elige otra ubicación para la búsqueda.",
+    "morePages": "No hay resultados en esta página. Puedes seguir buscando."
   },
   "navbar": {
     "notBefore": "No antes de",

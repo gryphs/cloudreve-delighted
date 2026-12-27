@@ -30,6 +30,7 @@ import PinOutlined from "../../Icons/PinOutlined.tsx";
 import { DenseDivider, SquareMenuItem } from "../ContextMenu/ContextMenu.tsx";
 import { FileManagerIndex } from "../FileManager.tsx";
 import { FmIndexContext } from "../FmIndexContext.tsx";
+import PagePrompt from "../Pagination/PagePrompt";
 import { ActionButton, ActionButtonGroup } from "../TopBar/TopActions.tsx";
 
 interface EmptyFileListProps {
@@ -187,6 +188,7 @@ const EmptyFileList = memo(
     const fmIndex = useContext(FmIndexContext);
     const currentFs = useAppSelector((state) => state.fileManager[fmIndex]?.current_fs);
     const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
+    const pagePrompt = useAppSelector((state) => state.fileManager[fmIndex].pagePrompt);
     const recursion_limit_reached = useAppSelector((state) => state.fileManager[fmIndex].list?.recursion_limit_reached);
     const capability = useAppSelector((state) => state.fileManager[fmIndex].list?.props.capability);
 
@@ -209,21 +211,17 @@ const EmptyFileList = memo(
           ...rest.sx,
         }}
       >
-        {currentFs == Filesystem.shared_with_me && (
-          <>
-            <SharedWithMeEmpty />
-            {recursion_limit_reached && <SearchLimitReached />}
-          </>
+        {pagePrompt ? (
+          <PagePrompt />
+        ) : currentFs === Filesystem.shared_with_me && !search_params ? (
+          <SharedWithMeEmpty />
+        ) : (
+          <Nothing
+            primary={search_params || !canCreate ? t("fileManager.nothingFound") : t("fileManager.dropFileHere")}
+            secondary={search_params || !canCreate ? undefined : t("fileManager.orClickUploadButton")}
+          />
         )}
-        {currentFs != Filesystem.shared_with_me && (
-          <>
-            <Nothing
-              primary={search_params || !canCreate ? t("fileManager.nothingFound") : t("fileManager.dropFileHere")}
-              secondary={search_params || !canCreate ? undefined : t("fileManager.orClickUploadButton")}
-            />
-            {recursion_limit_reached && <SearchLimitReached />}
-          </>
-        )}
+        {recursion_limit_reached && <SearchLimitReached />}
       </Box>
     );
   }),

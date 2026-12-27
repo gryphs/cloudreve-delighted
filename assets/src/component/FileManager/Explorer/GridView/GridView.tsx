@@ -5,6 +5,7 @@ import { FileResponse, FileType } from "../../../../api/explorer.ts";
 import { useAppSelector } from "../../../../redux/hooks.ts";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
+import { useAutoPagination } from "../../Pagination/PagePrompt";
 import GridFile from "./GridFile.tsx";
 import { CrUriPrefix } from "../../../../util/uri.ts";
 
@@ -46,7 +47,7 @@ const GridView = React.forwardRef(({ ...rest }: GridViewProps, ref) => {
   const fmIndex = useContext(FmIndexContext);
   const files = useAppSelector((state) => state.fileManager[fmIndex].list?.files);
   const mixedType = useAppSelector((state) => state.fileManager[fmIndex].list?.mixed_type);
-  const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
+  const pagination = useAutoPagination(fmIndex);
   const showThumb = useAppSelector((state) => state.fileManager[fmIndex].showThumb);
   const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
   const list = useMemo(() => {

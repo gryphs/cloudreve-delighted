@@ -3,6 +3,7 @@ import { Virtuoso } from "react-virtuoso";
 import { useAppSelector } from "../../../../redux/hooks.ts";
 import DndWrappedFile from "../../Dnd/DndWrappedFile.tsx";
 import { FmIndexContext } from "../../FmIndexContext.tsx";
+import { useAutoPagination } from "../../Pagination/PagePrompt";
 import { FmFile, loadingPlaceHolderNumb } from "../GridView/GridView.tsx";
 import { ListViewColumn } from "./Column.tsx";
 import Row from "./Row.tsx";
@@ -16,7 +17,7 @@ const ListBody = ({ columns }: ListBodyProps) => {
   const fmIndex = useContext(FmIndexContext);
   const files = useAppSelector((state) => state.fileManager[fmIndex].list?.files);
   const mixedType = useAppSelector((state) => state.fileManager[fmIndex].list?.mixed_type);
-  const pagination = useAppSelector((state) => state.fileManager[fmIndex].list?.pagination);
+  const pagination = useAutoPagination(fmIndex);
   const showThumb = useAppSelector((state) => state.fileManager[fmIndex].showThumb);
   const search_params = useAppSelector((state) => state.fileManager[fmIndex]?.search_params);
 

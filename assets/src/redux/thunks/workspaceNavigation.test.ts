@@ -5,7 +5,14 @@ import Boolset from "../../util/boolset";
 import fileManager from "../fileManagerSlice.ts";
 import globalState, { setSidebar } from "../globalStateSlice.ts";
 import type { AppDispatch } from "../store.ts";
-import { navigateFromWorkspace, navigateReconcile, navigateToPath, resetFm, setTargetPath } from "./filemanager.ts";
+import {
+  loadChild,
+  navigateFromWorkspace,
+  navigateReconcile,
+  navigateToPath,
+  resetFm,
+  setTargetPath,
+} from "./filemanager.ts";
 import { openViewer, openViewers } from "./viewer.ts";
 
 const mocks = vi.hoisted(() => ({
@@ -24,8 +31,7 @@ vi.mock("../../component/Common/Snackbar/snackbar.tsx", () => ({}));
 vi.mock("../../component/FileManager/ContextMenu/useActionDisplayOpt.ts", () => ({}));
 vi.mock("../../component/FileManager/FileManager.tsx", () => ({ FileManagerIndex: { main: 0, selector: 1 } }));
 vi.mock("../../component/FileManager/Pagination/PaginationFooter.tsx", () => ({}));
-vi.mock("../../component/FileManager/Search/AdvanceSearch/ConditionBox.tsx", () => ({}));
-vi.mock("../../component/FileManager/TopBar/ViewOptionPopover.tsx", () => ({}));
+vi.mock("../../component/FileManager/TopBar/ViewOptionPopover.tsx", () => ({ MinPageSize: 50 }));
 vi.mock("../../component/Uploader/core", () => ({}));
 vi.mock("../../component/Uploader/core/uploader/base.ts", () => ({}));
 vi.mock("../../hooks/useNavigation.tsx", () => ({}));
@@ -89,6 +95,90 @@ beforeEach(() => {
 });
 
 describe("file manager search", () => {
+  const search = "cloudreve://trash/?name=budget";
+  const empty = (token?: string) => ({
+    ...listing,
+    files: [],
+    pagination: { ...listing.pagination, next_token: token },
+  });
+  const more = { next_page: true, manual: true };
+
+  it("waits for a click after each empty cursor page and retries the same token after a network failure", async () => {
+    const { dispatch, getState } = setup();
+    mocks.list
+      .mockReturnValueOnce(() => Promise.resolve(empty("one")))
+      .mockReturnValueOnce(() => Promise.resolve(empty("two")))
+      .mockReturnValueOnce(() => Promise.reject(new Error("network")));
+    await dispatch(setTargetPath(0, search));
+    await dispatch(navigateReconcile(0));
+    expect(getState().fileManager[0].pagePrompt).toBe("more");
+    await dispatch(navigateReconcile(0, { next_page: true }));
+    expect(mocks.list).toHaveBeenCalledOnce();
+    const pending = dispatch(navigateReconcile(0, more));
+    expect(getState().fileManager[0].pagePrompt).toBe("loading");
+    await dispatch(navigateReconcile(0, more));
+    await pending;
+    expect(getState().fileManager[0].pagePrompt).toBe("more");
+    await dispatch(navigateReconcile(0, more));
+    expect(getState().fileManager[0].pagePrompt).toBe("retry");
+    expect(getState().fileManager[0].showError).toBe(false);
+    await dispatch(navigateReconcile(0, more));
+    expect(getState().fileManager[0].pagePrompt).toBeUndefined();
+    expect(getState().fileManager[0].list?.files).toEqual([file]);
+    expect(mocks.list.mock.calls.map(([request]) => request.next_page_token)).toEqual([undefined, "one", "two", "two"]);
+    expect(mocks.list.mock.calls.every(([request]) => request.uri === search)).toBe(true);
+  });
+
+  it("keeps earlier files on an empty continuation, but routes lost access to the normal error screen", async () => {
+    const { dispatch, getState } = setup();
+    mocks.list
+      .mockReturnValueOnce(() => Promise.resolve({ ...empty("one"), files: [file] }))
+      .mockReturnValueOnce(() => Promise.resolve(empty("two")))
+      .mockReturnValueOnce(() => Promise.reject({ response: { status: 403 } }));
+    await dispatch(setTargetPath(0, search));
+    await dispatch(navigateReconcile(0));
+    await dispatch(navigateReconcile(0, { next_page: true }));
+    expect(getState().fileManager[0].pagePrompt).toBe("more");
+    expect(getState().fileManager[0].list?.files).toEqual([file]);
+    await dispatch(navigateReconcile(0, { next_page: true }));
+    expect(mocks.list).toHaveBeenCalledTimes(2);
+    await dispatch(navigateReconcile(0, more));
+    expect(getState().fileManager[0].pagePrompt).toBeUndefined();
+    expect(getState().fileManager[0].showError).toBe(true);
+  });
+
+  it("allows the folder picker to load while a main search is still pending", async () => {
+    const { dispatch, load, getState } = setup();
+    let finish!: (value: ListResponse) => void;
+    mocks.list.mockReturnValueOnce(() => new Promise((resolve) => (finish = resolve)));
+    await dispatch(setTargetPath(0, search));
+    const pending = dispatch(navigateReconcile(0));
+    await load(1);
+    finish(empty("later"));
+    await pending;
+    expect(getState().fileManager[0].list?.pagination.next_token).toBe("later");
+    expect(getState().fileManager[0].loading).toBe(false);
+    expect(getState().fileManager[1].list?.files).toEqual([file]);
+  });
+
+  it("discards stale rows before they can populate recent suggestions", async () => {
+    const { dispatch, getState } = setup();
+    let finish!: (value: ListResponse) => void;
+    let child!: (value: ListResponse) => void;
+    mocks.list
+      .mockReturnValueOnce(() => new Promise((resolve) => (finish = resolve)))
+      .mockReturnValueOnce(() => new Promise((resolve) => (child = resolve)));
+    await dispatch(setTargetPath(0, search));
+    const pending = dispatch(navigateReconcile(0));
+    const tree = dispatch(loadChild(0, folder.path));
+    mocks.accountId = "bob";
+    finish(listing);
+    child(listing);
+    await Promise.all([pending, tree]);
+    expect(getState().fileManager[0].tree).toEqual({});
+    expect(getState().fileManager[0].list).toBeUndefined();
+  });
+
   it("drops the old page, cursor and files when the query changes", async () => {
     const { dispatch, getState } = setup();
     const first = folder.path + "?name=old";

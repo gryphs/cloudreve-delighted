@@ -210,7 +210,8 @@
     "matchCase": "Rozróżniaj wielkość liter",
     "back": "Wstecz",
     "invalidRange": "Sprawdź zakres dat lub rozmiarów. Dolna granica nie może przekraczać górnej.",
-    "invalidScope": "Wybierz inne miejsce wyszukiwania."
+    "invalidScope": "Wybierz inne miejsce wyszukiwania.",
+    "morePages": "Brak wyników na tej stronie. Możesz kontynuować wyszukiwanie."
   },
   "navbar": {
     "notBefore": "Nie wcześniej niż",

@@ -210,7 +210,8 @@
     "matchCase": "Groß-/Kleinschreibung beachten",
     "back": "Zurück",
     "invalidRange": "Prüfe Datum und Größe. Die Untergrenze darf die Obergrenze nicht überschreiten.",
-    "invalidScope": "Wähle einen anderen Ort für die Suche."
+    "invalidScope": "Wähle einen anderen Ort für die Suche.",
+    "morePages": "Auf dieser Seite gibt es keine Treffer. Du kannst weitersuchen."
   },
   "navbar": {
     "notBefore": "Nicht vor",
