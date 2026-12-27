@@ -9,7 +9,6 @@ import (
 	fc "github.com/cloudreve/Cloudreve/v4/ent/filecomment"
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
-	we "github.com/cloudreve/Cloudreve/v4/ent/workspaceentry"
 	"github.com/samber/lo"
 )
 
@@ -54,57 +53,18 @@ func (w *Workspace) reviews(ctx context.Context, name, key string, afterID int, 
 	if err != nil {
 		return nil, nil, err
 	}
-	items := make([]WorkspaceItem, 0, size)
+	items, next, err := w.resolveCandidates(ctx, size, lo.Map(rows, func(row reviewSummary, _ int) workspaceCandidate {
+		return workspaceCandidate{id: row.FileID, rank: row.LastThreadAt,
+			item: WorkspaceItem{OpenThreads: row.OpenThreads, LastThreadAt: row.LastThreadAt}}
+	}))
+	if err != nil {
+		return nil, nil, err
+	}
 	page := &PaginationResults{PageSize: size, IsCursor: true}
-
-	// Run the aggregate only once per request. Fetch current files and
-	// parents for the first few batches until a visible page is full.
-	var next reviewSummary
-	if len(rows) > workspaceScanLimit {
-		rows = rows[:workspaceScanLimit]
-		next = rows[len(rows)-1]
-	}
-resolve:
-	for _, batch := range lo.Chunk(rows, max(size+1, 64)) {
-		ids := lo.Map(batch, func(row reviewSummary, _ int) int { return row.FileID })
-		files, err := ResolveOwnedFiles(ctx, w.db, w.uid, ids, true)
+	if next != nil {
+		page.NextPageToken, err = w.cursor(key, next.id, next.rank)
 		if err != nil {
 			return nil, nil, err
-		}
-		for _, row := range batch {
-			f, ok := files[row.FileID]
-			if !ok {
-				continue
-			}
-			if len(items) == size {
-				last := items[size-1]
-				next = reviewSummary{FileID: last.File.ID, LastThreadAt: last.LastThreadAt}
-				break resolve
-			}
-			items = append(items, WorkspaceItem{OwnedFile: f, OpenThreads: row.OpenThreads, LastThreadAt: row.LastThreadAt})
-		}
-	}
-	if next.FileID != 0 {
-		page.NextPageToken, err = w.cursor(key, next.FileID, next.LastThreadAt)
-		if err != nil {
-			return nil, nil, err
-		}
-	}
-
-	// A document can receive feedback before it has ever been opened or
-	// starred. Query only the marks of the returned page for this account.
-	if len(items) > 0 {
-		ids := lo.Map(items, func(item WorkspaceItem, _ int) int { return item.File.ID })
-		marks, err := w.db.WorkspaceEntry.Query().Where(we.UserID(w.uid), we.FileIDIn(ids...)).
-			Select(we.FieldFileID, we.FieldOpenedAt, we.FieldStarredAt).All(ctx)
-		if err != nil {
-			return nil, nil, err
-		}
-		byID := lo.KeyBy(marks, func(mark *ent.WorkspaceEntry) int { return mark.FileID })
-		for i := range items {
-			if mark := byID[items[i].File.ID]; mark != nil {
-				items[i].OpenedAt, items[i].StarredAt = mark.OpenedAt, mark.StarredAt
-			}
 		}
 	}
 	return items, page, nil

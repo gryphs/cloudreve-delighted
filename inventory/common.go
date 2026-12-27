@@ -36,6 +36,7 @@ type (
 		IDHash        string     `json:"id,omitempty"`
 		String        string     `json:"string,omitempty"`
 		Int           int        `json:"int,omitempty"`
+		Bytes         *int64     `json:"bytes,omitempty"`
 		StartWithFile bool       `json:"start_with_file,omitempty"`
 	}
 )
