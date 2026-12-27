@@ -197,3 +197,106 @@ def verify_inbox(owner, reader, guest):
     owner.call("/file/restore", {"uris": [trashed["path"]]})
     assert sample.intersection(received(reader)) == {both, locked, paid}
     print("Received shares respect targeted rules, source visibility, passwords, prices and revocation.")
+
+
+COMMENTS = "/file/comments"
+
+
+def thread_list(client, target, status="open", parent=None):
+    query = {**target, "status": status, "page_size": 1}
+    if parent:
+        query["parent_id"] = parent["id"]
+    result = []
+    tokens = set()
+    while True:
+        page = client.call(COMMENTS + "/list", query)
+        rows = page["comments"]
+        assert len(rows) <= query["page_size"]
+        result.extend(rows)
+        token = page["pagination"].get("next_token")
+        if not token:
+            break
+        assert token not in tokens and len(tokens) < 30
+        tokens.add(token)
+        query["next_page_token"] = token
+    assert len({c["id"] for c in result}) == len(result)
+    return result
+
+
+def verify_discussions(owner, reader, guest):
+    root = HOME + "Review"
+    folder = owner.create(root)
+    src = root + "/Proof.txt"
+    owner.upload(src, b"Version 1")
+    original = owner.info(src)
+    mine = {"file_id": original["id"], "uri": src}
+
+    def invite(rights):
+        key = owner.share(root, access={reader.id: rights})
+        return key, {**mine, "uri": "cloudreve://" + key + "@share/Proof.txt"}
+
+    def change(target, row, **fields):
+        return {**target, "id": row["id"], "revision": row["revision"], **fields}
+
+    key, team = invite(17)
+    _, second = invite(17)
+    _, view = invite(1)
+    _, legacy = invite(15)
+    for client, target in ((guest, team), (reader, mine), (reader, view), (reader, legacy)):
+        client.call(COMMENTS + "/list", target, deny=True)
+        client.call(COMMENTS, {**target, "body": "blocked"}, "PUT", deny=True)
+    reader.call("/file/rename", {"uri": team["uri"], "new_name": "changed.txt"}, deny=True)
+    reader.call("/file", {"uris": [team["uri"]]}, "DELETE", deny=True)
+    reader.call("/file/content?" + urlencode({"uri": team["uri"], "previous": original["primary_entity"]}),
+                b"replacement", "PUT", deny=True)
+    assert reader.download(team["uri"]) == b"Version 1"
+    private = owner.call(COMMENTS, {**mine, "body": "Private review checklist"}, "PUT")
+    assert private["scope"] == "private"
+    assert not thread_list(reader, team)
+    text = "核对金额：<b>USD 1,000</b> & 文件名"
+    root_note = reader.call(COMMENTS, {**team, "body": text}, "PUT")
+    assert root_note["body"] == text and root_note["scope"] == "shared"
+    assert root_note["author"]["id"] == reader.id and "email" not in root_note["author"]
+    assert root_note["can_edit"] and root_note["can_resolve"]
+    assert [c["id"] for c in thread_list(owner, mine)] == [root_note["id"], private["id"]]
+    assert not thread_list(reader, second)
+    reader.call(COMMENTS + "/list", {**second, "parent_id": root_note["id"]}, deny=True)
+    reader.call(COMMENTS + "/list", {**team, "file_id": folder["id"]}, deny=True)
+    reader.call(COMMENTS, change(second, root_note, body="wrong audience"), "PATCH", deny=True)
+    reader.call(COMMENTS, change(team, private), "DELETE", deny=True)
+    edited = reader.call(COMMENTS, change(team, root_note, body="Confirm totals"), "PATCH")
+    assert edited["revision"] > root_note["revision"]
+    assert reader.call(COMMENTS, change(team, root_note, body="stale"), "PATCH", deny=True) == 409
+    reply_args = {"parent_id": root_note["id"], "body": "Checked"}
+    reply = owner.call(COMMENTS, {**mine, **reply_args}, "PUT")
+    assert reply["scope"] == "shared"
+    reader.call(COMMENTS, change(team, reply), "DELETE", deny=True)
+    assert [r["body"] for r in thread_list(reader, team, parent=root_note)] == ["Checked"]
+    [current] = thread_list(reader, team)
+    assert current["reply_count"] == 1
+    done = owner.call(COMMENTS, change(mine, current, resolved=True), "PATCH")
+    assert done["resolved"] and not thread_list(reader, team)
+    reader.call(COMMENTS, {**team, **reply_args}, "PUT", deny=True)
+    [closed] = thread_list(reader, team, "resolved")
+    reopened = owner.call(COMMENTS, change(mine, closed, resolved=False), "PATCH")
+    assert not reopened["resolved"]
+    reader.call(COMMENTS, change(team, reopened), "DELETE")
+    [removed] = thread_list(reader, team)
+    assert removed["deleted"] and not removed.get("body")
+    assert thread_list(owner, mine, parent=removed)[0]["id"] == reply["id"]
+    # Changing the file's ACL below is itself a metadata update.
+    assert owner.info(src)["updated_at"] == original["updated_at"]
+
+    owner.call("/file/controls", {"uri": src, "access": {reader.id: 1}}, "PATCH")
+    reader.call(COMMENTS + "/list", team, deny=True)
+    owner.call("/file/controls", {"uri": src, "access": {}}, "PATCH")
+    assert thread_list(reader, team)[0]["id"] == removed["id"]
+    owner.call("/share/" + key, {"uri": root, "access": {reader.id: 1}})
+    reader.call(COMMENTS + "/list", team, deny=True)
+    owner.call("/share/" + key, method="DELETE")
+    reader.call(COMMENTS, {**team, **reply_args}, "PUT", deny=True)
+    assert owner.download(src) == b"Version 1"
+    owner.call("/file", {"uris": [root]}, "DELETE")
+    owner.call(COMMENTS + "/list", mine, deny=True)
+    reader.call(COMMENTS + "/list", second, deny=True)
+    print("Private and per-link discussion scopes, replies, conflict handling and revocation passed.")

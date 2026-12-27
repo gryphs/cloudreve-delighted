@@ -18,7 +18,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
-from drive import verify_inbox, verify_request_log, verify_workspace, verify_workspace_restart
+from drive import verify_discussions, verify_inbox, verify_request_log, verify_workspace, verify_workspace_restart
 
 
 class Client:
@@ -561,6 +561,7 @@ def verify(base):
     print("Policy inheritance, load balancing and quota-neutral relocation with history and copies passed.")
     verify_workspace(admin, member, guest)
     verify_inbox(admin, member, guest)
+    verify_discussions(admin, member, guest)
     return admin, member, path
 
 
