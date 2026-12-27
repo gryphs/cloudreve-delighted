@@ -7,6 +7,7 @@ import { button, capture, dialog, exact, fileEntry, navigate, ok } from "./actio
 import { discuss, personalWorkspace, receivedShares, reviewQueue } from "./drive.mjs";
 import { searchContinuation, searchFiles } from "./search.mjs";
 import { inspectStorage } from "./storage.mjs";
+import { recoverDeleted, restoreElsewhere } from "./recovery.mjs";
 
 async function signIn(ctx, page) {
   await navigate(ctx, page, "/session");
@@ -266,6 +267,7 @@ async function translationUpgrade(ctx, page) {
       [app.discussion, application.discussion],
       [app.searchFilters, application.searchFilters],
       [app.storageUsage, application.storageUsage],
+      [app.recovery, application.recovery],
     ]) {
       for (const [key, text] of Object.entries(source)) {
         const label = locale.name + " " + key;
@@ -1364,6 +1366,8 @@ export async function testUI(ctx, subset) {
     ["search", searchFiles, [admin]],
     ["search-more", searchContinuation, [admin], 360],
     ["storage", inspectStorage, [admin]],
+    ["recovery", recoverDeleted, [admin]],
+    ["restore", restoreElsewhere, [admin], 360],
     ["share", ownerShare, [admin]],
     ["access", ownerAccess, [admin]],
     ["policy", policy, [admin], 375],

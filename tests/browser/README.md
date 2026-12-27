@@ -35,7 +35,8 @@ UI_CASES=english-compact,expired-account npm run test:flows
 UI_CASES=activity,events,audit-table,resolve,report-table npm run test:flows
 UI_CASES=translation-upgrade npm run test:flows
 UI_CASES=workspace,received,discussion,reviews npm run test:flows
-UI_CASES=search npm run test:flows
+UI_CASES=search,search-more npm run test:flows
+UI_CASES=storage,recovery,restore npm run test:flows
 ```
 
 `workspace` 在桌面端添加星标和打开目录，再用英文手机界面从同一账号重试失败的工作台请求。目录被改名且原路径被占用后，旧列表仍应打开正确的文件夹。清空最近记录后星标应继续保留。
@@ -47,6 +48,12 @@ UI_CASES=search npm run test:flows
 `reviews` 在包含超过 100 个文件的目录中创建多个话题。文件被改名且原路径出现新文件后，从待处理列表直达原文件的讨论。随后用手机解决目录本身的话题，检查列表按文件汇总的结果。
 
 `search` 通过键盘打开搜索，在指定目录组合名称、类别和时间，验证跨子目录匹配和范围限制。刷新后逐个移除条件，再在手机打开原地址并用纯筛选检索。
+
+`search-more` 在窄屏上验证输入法确认、切换高级搜索、空页续查和网络错误重试。
+
+`storage` 对照实际生成的当前与历史文件，校验分析用量、移动后定位、切换主版本和清理旧版本。窄屏下也会检查控件布局。
+
+`recovery` 取消一次彻底删除后，重新打开对话框，验证危险选项已清空。将文件移至回收站，再按服务端回执撤销，核对原文件 ID。`restore` 在手机上还原一个原位置被占用的文件。先确认冲突提示，再选择其他目录，验证新旧文件各自的 ID。
 
 其他镜像标签可以通过 `UI_IMAGE` 指定。测试只接受已存在于本地的镜像。复用本机已安装的 Chromium 时，设置 `CHROMIUM_PATH` 为可执行文件的绝对路径。
 
