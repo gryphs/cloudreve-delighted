@@ -9,6 +9,7 @@ import { navigateReconcile } from "../../../../redux/thunks/filemanager.ts";
 import CheckUnchecked from "../../../Icons/CheckUnchecked.tsx";
 import { FileBlockProps } from "../Explorer.tsx";
 import FileIcon from "../FileIcon.tsx";
+import StarIndicator from "../StarIndicator.tsx";
 import {
   LargeIconContainer,
   ThumbBox,
@@ -206,6 +207,11 @@ const GalleryImage = memo((props: FileBlockProps) => {
           actionPosition="left"
         />
       </Fade>
+      {file.starred && !isLoadingIndicator && (
+        <StarIndicator
+          sx={{ position: "absolute", top: 6, right: 6, bgcolor: "background.paper", borderRadius: "50%", p: "2px" }}
+        />
+      )}
     </StyledImageListItem>
   );
 });

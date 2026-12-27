@@ -14,6 +14,9 @@ export const ContextMenuTypes = {
 };
 
 export interface SingleManager {
+  // Consumed once after the matching folder loads. Never stored in URLs or
+  // browser history, so a refresh or a back navigation cannot replay an open.
+  workspaceTarget?: WorkspaceTarget;
   path?: string;
   previous_path?: string;
   pure_path?: string;
@@ -72,6 +75,13 @@ export interface SingleManager {
 
   // List view
   listViewColumns: ListViewColumnSetting[];
+}
+
+export interface WorkspaceTarget {
+  action: "enter" | "locate" | "open";
+  accountId: string;
+  path: string;
+  id: string;
 }
 
 export const Layouts = {
@@ -133,6 +143,7 @@ export const fileManagerSlice = createSlice({
       });
     },
     resetFileManager: (state, action: PayloadAction<number>) => {
+      state[action.payload].workspaceTarget = undefined;
       state[action.payload].path = undefined;
       state[action.payload].previous_path = undefined;
       state[action.payload].pure_path = undefined;
@@ -245,6 +256,9 @@ export const fileManagerSlice = createSlice({
       if (state[action.payload.index].path != action.payload.value.path) {
         state[action.payload.index].previous_path = state[action.payload.index].path;
       }
+      if (state[action.payload.index].workspaceTarget?.path !== action.payload.value.path) {
+        state[action.payload.index].workspaceTarget = undefined;
+      }
       state[action.payload.index].path = action.payload.value.path;
       state[action.payload.index].path_elements = action.payload.value.path_elements;
       state[action.payload.index].path_root = action.payload.value.path_root;
@@ -292,7 +306,29 @@ export const fileManagerSlice = createSlice({
     clearSessionCache: (state, action: PayloadAction<FileManagerArgsBase<any>>) => {
       const index = action.payload.index;
       state[index].tree = {};
+      state[index].workspaceTarget = undefined;
       state[index].capacity = undefined;
+    },
+    setWorkspaceTarget: (state, action: PayloadAction<WorkspaceTarget | undefined>) => {
+      state[0].workspaceTarget = action.payload;
+    },
+    setFilesStarred: (state, action: PayloadAction<{ files: FileResponse[]; starred: boolean }>) => {
+      const { files, starred } = action.payload;
+      const idsByPath = new Map(files.map((file) => [file.path, file.id]));
+      // Only patch the personal path that was submitted. A share may have the
+      // same ID, and a different file may have taken the original name.
+      const update = (file?: FileResponse) => {
+        if (file && idsByPath.get(file.path) === file.id) file.starred = starred;
+      };
+      for (const fm of state) {
+        fm.list?.files.forEach(update);
+        update(fm.list?.parent);
+        for (const { path } of files) {
+          update(fm.tree[path]?.file);
+          update(fm.selected[path]);
+          update(fm.contextMenuTargets?.[path]);
+        }
+      }
     },
     setCapacity: (state, action: PayloadAction<FileManagerArgsBase<Capacity>>) => {
       const index = action.payload.index;
@@ -527,6 +563,8 @@ export const {
   setPage,
   setCapacity,
   clearSessionCache,
+  setFilesStarred,
+  setWorkspaceTarget,
   setPathProps,
   appendTreeCache,
   appendListResponse,

@@ -1,5 +1,7 @@
+import { StarOutlineRounded, StarRounded } from "@mui/icons-material";
 import { Box, Divider, ListItemIcon, ListItemText, Menu, MenuItem, styled, Typography, useTheme } from "@mui/material";
-import { useCallback, useMemo } from "react";
+import { enqueueSnackbar } from "notistack";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeContextMenu } from "../../../redux/fileManagerSlice.ts";
 import { CreateNewDialogType } from "../../../redux/globalStateSlice.ts";
@@ -22,6 +24,8 @@ import {
 } from "../../../redux/thunks/file.ts";
 import { refreshFileList, uploadClicked, uploadFromClipboard } from "../../../redux/thunks/filemanager.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
+import { setStarred } from "../../../redux/thunks/workspace.ts";
+import { maxWorkspaceSelection, toggleStarValue } from "../../../util/workspace.ts";
 import AppFolder from "../../Icons/AppFolder.tsx";
 import ArchiveArrow from "../../Icons/ArchiveArrow.tsx";
 import ArrowSync from "../../Icons/ArrowSync.tsx";
@@ -103,9 +107,25 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
   const parent = useAppSelector((state) => state.fileManager[fmIndex].list?.parent);
 
   const displayOpt = useActionDisplayOpt(targets, contextMenuType, parent, fmIndex);
+  const [savingStar, setSavingStar] = useState(false);
+  const addStar = toggleStarValue(targets);
   const onClose = useCallback(() => {
     dispatch(closeContextMenu({ index: fmIndex, value: undefined }));
   }, [dispatch]);
+
+  const toggleStar = async () => {
+    onClose();
+    setSavingStar(true);
+    try {
+      if (await dispatch(setStarred(targets, addStar))) {
+        enqueueSnackbar(t(addStar ? "workspace.added" : "workspace.removed"), { variant: "success" });
+      }
+    } catch {
+      // The request handler reports failures. Keep the existing selection.
+    } finally {
+      setSavingStar(false);
+    }
+  };
 
   const showOpenWithCascading = displayOpt.showOpenWithCascading && displayOpt.showOpenWithCascading();
   const showOpenWith = displayOpt.showOpenWith && displayOpt.showOpenWith();
@@ -123,6 +143,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
     displayOpt.showCreateFolder ||
     displayOpt.showCreateFile ||
     displayOpt.showShare ||
+    displayOpt.showStar ||
     displayOpt.showRename ||
     displayOpt.showCopy ||
     displayOpt.showDirectLink;
@@ -253,6 +274,22 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
             <ShareOutlined fontSize="small" />
           </ListItemIcon>
           <ListItemText>{t("application:fileManager.share")}</ListItemText>
+        </SquareMenuItem>
+      )}
+      {displayOpt.showStar && (
+        <SquareMenuItem disabled={savingStar || targets.length > maxWorkspaceSelection} onClick={toggleStar}>
+          <ListItemIcon>
+            {addStar ? <StarOutlineRounded fontSize="small" /> : <StarRounded fontSize="small" color="warning" />}
+          </ListItemIcon>
+          <ListItemText
+            secondary={
+              targets.length > maxWorkspaceSelection
+                ? t("workspace.maxSelection", { max: maxWorkspaceSelection })
+                : undefined
+            }
+          >
+            {t(addStar ? "workspace.addStar" : "workspace.removeStar")}
+          </ListItemText>
         </SquareMenuItem>
       )}
       {displayOpt.showRename && (

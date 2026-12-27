@@ -25,6 +25,7 @@ import { fileHovered, navigateReconcile } from "../../../../redux/thunks/fileman
 import FileIcon from "../FileIcon.tsx";
 import FileSmallIcon from "../FileSmallIcon.tsx";
 import FileTagSummary from "../FileTagSummary.tsx";
+import StarIndicator from "../StarIndicator.tsx";
 // @ts-ignore
 import Highlighter from "react-highlight-words";
 
@@ -416,6 +417,7 @@ const GridFile = memo((props: FileBlockProps) => {
                 </FileNameText>
               </Tooltip>
             )}
+            {file.starred && !isEditing && !isLoadingIndicator && <StarIndicator sx={{ alignSelf: "center", mr: 1 }} />}
             {!isEditing && !uploading && fileTag && fileTag.length > 0 && (
               <FileTagSummary sx={{ p: "14px 12px 14px 0", maxWidth: "50%" }} tags={fileTag} />
             )}

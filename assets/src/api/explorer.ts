@@ -30,6 +30,9 @@ export interface FileResponse {
   };
   path: string;
   shared?: boolean;
+  starred?: boolean;
+  starred_at?: string;
+  opened_at?: string;
   capability?: string;
   owned?: boolean;
   folder_summary?: FolderSummary;
