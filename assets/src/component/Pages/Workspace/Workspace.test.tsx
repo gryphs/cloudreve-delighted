@@ -229,9 +229,9 @@ describe("personal workspace", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(host.textContent).toContain(application.workspace.unavailable);
     await click(button("Open Report.txt"));
-    expect(mocks.navigate).toHaveBeenCalledWith(renamed, false);
+    expect(mocks.navigate).toHaveBeenCalledWith(renamed, "open");
     await click(button("Go to parent folder Report.txt · My Files / Quarter 1"));
-    expect(mocks.navigate).toHaveBeenLastCalledWith(renamed, true);
+    expect(mocks.navigate).toHaveBeenLastCalledWith(renamed, "locate");
   });
 
   it("ignores stale requests after input changes and resets a Chinese filter via Escape", async () => {

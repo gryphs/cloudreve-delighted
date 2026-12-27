@@ -2,6 +2,7 @@ import { Alert, Box, LinearProgress, Tab, Tabs } from "@mui/material";
 import { lazy, Suspense, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
+import type { SidebarTab } from "../../../redux/globalStateSlice";
 import SessionManager from "../../../session";
 import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
 import Details from "./Details.tsx";
@@ -12,6 +13,7 @@ const Discussion = lazy(() => import("./Discussion/Discussion"));
 
 export interface SidebarContentProps {
   target: FileResponse | undefined | null;
+  initialTab?: SidebarTab;
   unavailable?: boolean;
   inPhotoViewer?: boolean;
   setTarget: (target: FileResponse | undefined | null) => void;
@@ -19,6 +21,7 @@ export interface SidebarContentProps {
 
 function Panels({
   target,
+  initialTab = "details",
   inPhotoViewer,
   setTarget,
   accountId,
@@ -27,8 +30,8 @@ function Panels({
   const id = useId();
   const options = useActionDisplayOpt([target]);
   const discussion = useMemo(() => discussionTarget(target, accountId), [target, accountId]);
-  const [tab, setTab] = useState<"details" | "discussion">("details");
-  const [visited, setVisited] = useState(false);
+  const [tab, setTab] = useState<SidebarTab>(initialTab);
+  const [visited, setVisited] = useState(initialTab === "discussion");
   const showingDiscussion = discussion && tab === "discussion";
 
   return (
@@ -77,7 +80,7 @@ function Panels({
   );
 }
 
-const SidebarContent = ({ target, inPhotoViewer, setTarget, unavailable }: SidebarContentProps) => {
+const SidebarContent = ({ target, initialTab, inPhotoViewer, setTarget, unavailable }: SidebarContentProps) => {
   const { t } = useTranslation();
   const accountId = SessionManager.currentLoginOrNull()?.user.id;
   return (
@@ -86,7 +89,8 @@ const SidebarContent = ({ target, inPhotoViewer, setTarget, unavailable }: Sideb
       {unavailable && <Alert severity="warning">{t("workspace.unavailable")}</Alert>}
       {target != null && (
         <Panels
-          key={JSON.stringify([accountId, target.id, target.path])}
+          key={JSON.stringify([accountId, target.id, target.path, initialTab])}
+          initialTab={initialTab}
           accountId={accountId}
           target={target}
           inPhotoViewer={inPhotoViewer}

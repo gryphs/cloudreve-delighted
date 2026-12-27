@@ -51,9 +51,12 @@ function usePage(target: DiscussionTarget, status: Status, version: number, pare
   const dispatch = useAppDispatch();
   const [history, setHistory] = useState<string[]>([]);
   const token = history[history.length - 1];
+  // Loading extended metadata replaces the file object without changing
+  // the conversation. Preserve the active page and its in-flight request.
+  const { accountId, file_id, uri, shareId } = target;
   const request = useMemo(
-    () => ({ target, status, version, parentId, token, enabled }),
-    [target, status, version, parentId, token, enabled],
+    () => ({ target: { accountId, file_id, uri, shareId }, status, version, parentId, token, enabled }),
+    [accountId, file_id, uri, shareId, status, version, parentId, token, enabled],
   );
   const [result, setResult] = useState<Page & { request: typeof request }>();
 

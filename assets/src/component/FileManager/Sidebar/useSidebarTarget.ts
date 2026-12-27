@@ -10,6 +10,7 @@ export function useSidebarTarget() {
   const dispatch = useAppDispatch();
   const sidebarOpen = useAppSelector((state) => state.globalState.sidebarOpen);
   const selected = useAppSelector((state) => state.globalState.sidebarTarget);
+  const initialTab = useAppSelector((state) => state.globalState.sidebarTab);
   const accountId = SessionManager.currentLoginOrNull()?.user.id;
   const selectedBy = useMemo(() => SessionManager.currentLoginOrNull()?.user.id, [selected]);
   const source = sidebarOpen && selectedBy === accountId && selected && typeof selected !== "string" ? selected : null;
@@ -57,5 +58,5 @@ export function useSidebarTarget() {
   }, [dispatch, setTarget, source]);
 
   const target = detail?.selection === selection ? detail.value : source;
-  return { sidebarOpen, target, setTarget, unavailable: !!source && !target };
+  return { sidebarOpen, target, setTarget, initialTab, unavailable: !!source && !target };
 }

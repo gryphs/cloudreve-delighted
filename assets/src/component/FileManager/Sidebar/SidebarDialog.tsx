@@ -18,7 +18,7 @@ const Transition = forwardRef(function Transition(
 
 const SidebarDialog = ({ inPhotoViewer }: SideBarProps) => {
   const dispatch = useAppDispatch();
-  const { sidebarOpen, target, setTarget, unavailable } = useSidebarTarget();
+  const { sidebarOpen, ...content } = useSidebarTarget();
 
   return (
     <Dialog
@@ -29,7 +29,7 @@ const SidebarDialog = ({ inPhotoViewer }: SideBarProps) => {
         dispatch(closeSidebar());
       }}
     >
-      <SidebarContent inPhotoViewer={inPhotoViewer} target={target} setTarget={setTarget} unavailable={unavailable} />
+      <SidebarContent inPhotoViewer={inPhotoViewer} {...content} />
     </Dialog>
   );
 };

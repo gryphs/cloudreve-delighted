@@ -71,6 +71,7 @@ import {
   setRemoteDownloadDialog,
   setShareLinkDialog,
   setSidebar,
+  SidebarTab,
   updateLockConflicts,
 } from "../globalStateSlice.ts";
 import { ConfigLoadState, Viewers } from "../siteConfigSlice.ts";
@@ -1002,10 +1003,10 @@ export function goToSharedLink(index: number, file: FileResponse): AppThunk {
     }
   };
 }
-export function openSidebar(index: number, file: FileResponse): AppThunk {
+export function openSidebar(index: number, file: FileResponse, tab?: SidebarTab): AppThunk {
   return async (dispatch, _getState) => {
     dispatch(closeContextMenu({ index, value: undefined }));
-    dispatch(setSidebar({ open: true, target: file }));
+    dispatch(setSidebar({ open: true, target: file, tab }));
   };
 }
 

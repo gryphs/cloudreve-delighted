@@ -85,7 +85,7 @@ export function useWorkspace(view: WorkspaceView, accountId: string) {
         const fresh = await dispatch(getWorkspaceItem(id, signal));
         if (signal.aborted || !sameAccount()) return;
         if (fresh?.id !== id || !isWorkspaceFile(fresh, accountId)) throw new Error();
-        dispatch(navigateFromWorkspace(fresh, locate));
+        dispatch(navigateFromWorkspace(fresh, locate ? "locate" : "open"));
       } catch {
         if (!signal.aborted && sameAccount()) setUnavailable(true);
       }

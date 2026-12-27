@@ -85,11 +85,11 @@ const sendKeys = (isComposing = false) =>
   act(async () => {
     input().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, isComposing }));
   });
-const render = (target: FileResponse = file) =>
+const render = (target: FileResponse = file, initialTab?: "discussion" | "details") =>
   act(async () => {
     root.render(
       <I18nextProvider i18n={i18n}>
-        <SidebarContent target={target} setTarget={() => {}} />
+        <SidebarContent target={target} initialTab={initialTab} setTarget={() => {}} />
       </I18nextProvider>,
     );
   });
@@ -137,6 +137,20 @@ describe("file discussions", () => {
     expect(host.querySelector("b")).toBeNull();
   });
 
+  it("opens authorized reviews directly and preserves the chosen tab when file metadata arrives", async () => {
+    await render({ ...file, capability: undefined }, "discussion");
+    expect(mocks.list).not.toHaveBeenCalled();
+    await render(file, "discussion");
+    expect(button("Discussion").getAttribute("aria-selected")).toBe("true");
+    expect(host.textContent).toContain(topic.body);
+    await click(application.fileManager.details);
+    await render({ ...file, size: 345 }, "discussion");
+    expect(button("Discussion").getAttribute("aria-selected")).toBe("false");
+    expect(mocks.list).toHaveBeenCalledOnce();
+    await render(file, "details");
+    expect(host.textContent).not.toContain(topic.body);
+  });
+
   it("hides private and unrelated notes on a share and never displays the link's password", async () => {
     const shared = {
       ...topic,
@@ -153,7 +167,7 @@ describe("file discussions", () => {
     );
     await open({ ...file, path: "cloudreve://one:passcode@share/A.md", owned: false });
     expect(host.textContent).toContain("Shared feedback");
-    expect(host.textContent).toContain("Share one");
+    expect(host.textContent?.match(/Share one/g)).toHaveLength(1);
     expect(host.innerHTML).not.toContain("passcode");
     expect(host.textContent).not.toContain("Other feedback");
     expect(host.textContent).not.toContain(topic.body);
