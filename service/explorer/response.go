@@ -273,6 +273,9 @@ type FileResponse struct {
 	Capability    *boolset.BooleanSet `json:"capability,omitempty"`
 	Owned         bool                `json:"owned,omitempty"`
 	PrimaryEntity string              `json:"primary_entity,omitempty"`
+	Starred       *bool               `json:"starred,omitempty"`
+	StarredAt     *time.Time          `json:"starred_at,omitempty"`
+	OpenedAt      *time.Time          `json:"opened_at,omitempty"`
 
 	FolderSummary *fs.FolderSummary `json:"folder_summary,omitempty"`
 	ExtendedInfo  *ExtendedInfo     `json:"extended_info,omitempty"`

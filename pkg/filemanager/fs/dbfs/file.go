@@ -388,3 +388,15 @@ func (f *File) Recycle() {
 
 	filePool.Put(f)
 }
+
+// OwnedFileSummary creates a read-only projection of an already resolved item
+// for explorer responses. File operations still resolve the path normally.
+func OwnedFileSummary(owner *ent.User, item inventory.OwnedFile) *File {
+	uri := newMyUri().Join(item.Path...)
+	return &File{
+		Model:          item.File,
+		Path:           [2]*fs.URI{uri, uri},
+		OwnerModel:     owner,
+		CapabilitiesBs: myNavigatorCapability,
+	}
+}

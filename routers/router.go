@@ -620,6 +620,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 		// 文件
 		file := v4.Group("file")
 		file.Use(middleware.RequiredScopes(types.ScopeFilesRead))
+		initWorkspaceRouter(file)
 		file.GET("activity/:file", middleware.LoginRequired(), controllers.Activities)
 		file.GET("groups", middleware.LoginRequired(), controllers.AccessGroups)
 		file.GET("controls", middleware.LoginRequired(), controllers.FileControls)
@@ -1387,4 +1388,15 @@ func initWebDAV(group *gin.RouterGroup, dep dependency.Dep) {
 		group.Handle("MOVE", "/*path", webdav.ServeHTTP)
 
 	}
+}
+
+// Personal marks are private account history. Existing third-party file
+// access grants do not grant the ability to read or rewrite that history.
+func initWorkspaceRouter(file *gin.RouterGroup) {
+	workspace := file.Group("workspace", middleware.LoginRequired(), middleware.FirstPartyRequired())
+	workspace.Use(func(c *gin.Context) { c.Header("Cache-Control", "private, no-store") })
+	workspace.GET("", controllers.ListWorkspace)
+	workspace.GET(":id", middleware.HashID(hashid.FileID), controllers.WorkspaceFile)
+	workspace.PATCH("", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.UpdateWorkspace)
+	workspace.DELETE("recent", middleware.RequiredScopes(types.ScopeFilesWrite), controllers.ClearWorkspaceRecent)
 }

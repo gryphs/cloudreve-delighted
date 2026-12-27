@@ -1,0 +1,172 @@
+package routers
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
+	"github.com/cloudreve/Cloudreve/v4/application/dependency"
+	"github.com/cloudreve/Cloudreve/v4/ent"
+	_ "github.com/cloudreve/Cloudreve/v4/ent/runtime"
+	"github.com/cloudreve/Cloudreve/v4/inventory"
+	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/middleware"
+	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
+	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
+	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
+	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
+	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/cloudreve/Cloudreve/v4/service/explorer"
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/stretchr/testify/require"
+)
+
+func TestWorkspaceRoutes(t *testing.T) {
+	ctx := t.Context()
+	db, err := ent.Open("sqlite3", filepath.Join(t.TempDir(), "workspace.db")+"?_fk=1")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
+	require.NoError(t, db.Schema.Create(ctx))
+	group := db.Group.Create().SetName("user").SetPermissions(&boolset.BooleanSet{}).SaveX(ctx)
+	owner := db.User.Create().SetNick("Alice").SetEmail("a@example.org").SetGroupID(group.ID).SaveX(ctx)
+	other := db.User.Create().SetNick("Bob").SetEmail("b@example.org").SetGroupID(group.ID).SaveX(ctx)
+	root := db.File.Create().SetOwner(owner).SetName("").SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	folder := db.File.Create().SetOwner(owner).SetParent(root).SetName("部门 % #+").SetType(int(types.FileTypeFolder)).SaveX(ctx)
+	doc := db.File.Create().SetOwner(owner).SetParent(folder).SetName("Plan?.txt").SetType(int(types.FileTypeFile)).
+		SetPrimaryEntity(7).SetSize(20).SaveX(ctx)
+	db.Metadata.Create().SetFile(doc).SetName("hidden").SetValue("secret").SaveX(ctx)
+	db.Metadata.Create().SetFile(doc).SetName("public").SetValue("ok").SetIsPublic(true).SaveX(ctx)
+
+	h, err := hashid.New("workspace-test")
+	require.NoError(t, err)
+	logger := logging.NewConsoleLogger(logging.LevelError)
+	d := dependency.NewDependency(dependency.WithDbClient(db), dependency.WithHashIDEncoder(h), dependency.WithLogger(logger))
+	secret := []byte("workspace-test-secret")
+	verifier := auth.NewTokenAuth(h, nil, secret, nil, logger, nil, nil)
+	token := func(uid int, client string) string {
+		signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, auth.Claims{
+			TokenType: auth.TokenTypeAccess, ClientID: client, Scopes: []string{types.ScopeFilesWrite},
+			RegisteredClaims: jwt.RegisteredClaims{
+				Subject: hashid.EncodeUserID(h, uid), ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour)),
+			},
+		}).SignedString(secret)
+		require.NoError(t, err)
+		return auth.TokenHeaderPrefix + signed
+	}
+	alice, bob, oauth := token(owner.ID, ""), token(other.ID, ""), token(owner.ID, "oauth-client")
+	users := map[int]*ent.User{0: {}, owner.ID: owner, other.ID: other}
+	r := gin.New()
+	r.ContextWithFallback = true
+	r.Use(func(c *gin.Context) {
+		util.WithValue(c, dependency.DepCtx{}, d)
+		_, err := verifier.VerifyAndRetrieveUser(c)
+		require.NoError(t, err)
+		middleware.SetUserCtxByUser(c, users[inventory.UserIDFromContext(c)])
+		c.Next()
+	})
+	initWorkspaceRouter(r.Group("/api/v4/file", middleware.RequiredScopes(types.ScopeFilesRead)))
+
+	call := func(authHeader, method, suffix string, body any, code int, out any) {
+		t.Helper()
+		var payload bytes.Buffer
+		if body != nil {
+			require.NoError(t, json.NewEncoder(&payload).Encode(body))
+		}
+		req := httptest.NewRequest(method, "/api/v4/file/workspace"+suffix, &payload)
+		req.Header.Set(auth.AuthorizationHeader, authHeader)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusOK, rec.Code)
+		var res struct {
+			Code int
+			Data json.RawMessage
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &res))
+		require.Equal(t, code, res.Code, rec.Body.String())
+		if code == 0 {
+			require.Equal(t, "private, no-store", rec.Header().Get("Cache-Control"))
+		}
+		if out != nil {
+			require.NoError(t, json.Unmarshal(res.Data, out))
+		} else {
+			require.True(t, len(res.Data) == 0 || string(res.Data) == "null", rec.Body.String())
+		}
+	}
+
+	id := hashid.EncodeFileID(h, doc.ID)
+	star := gin.H{"ids": []string{id}, "starred": true}
+	for _, test := range []struct {
+		method, path string
+		body         any
+	}{
+		{"GET", "?view=recent", nil}, {"GET", "/" + id, nil}, {"PATCH", "", star}, {"DELETE", "/recent", nil},
+	} {
+		call("", test.method, test.path, test.body, serializer.CodeCheckLogin, nil)
+		call(oauth, test.method, test.path, test.body, serializer.CodeNoPermissionErr, nil)
+	}
+	call(bob, "GET", "/"+id, nil, serializer.CodeFileNotFound, nil)
+	call(bob, "PATCH", "", star, serializer.CodeFileNotFound, nil)
+	call(alice, "GET", "/"+hashid.EncodeFileID(h, root.ID), nil, serializer.CodeFileNotFound, nil)
+	for _, query := range []string{"", "?view=unknown", "?view=recent&page_size=101", "?view=recent&page_size=0", "?view=starred&next_page_token=bad", "?view=recent&q=%00"} {
+		call(alice, "GET", query, nil, serializer.CodeParamErr, nil)
+	}
+	for _, body := range []gin.H{
+		{"ids": []string{id}}, {"ids": []string{id}, "starred": true, "opened": false},
+		{"ids": []string{hashid.EncodeUserID(h, owner.ID)}, "opened": true},
+		{"ids": []string{}, "opened": true}, {"ids": strings.Fields(strings.Repeat(id+" ", 101)), "starred": true},
+	} {
+		call(alice, "PATCH", "", body, serializer.CodeParamErr, nil)
+	}
+	var info explorer.FileResponse
+	call(alice, "GET", "/"+id, nil, 0, &info)
+	require.Equal(t, util.ToPtr(false), info.Starred)
+	require.Nil(t, info.OpenedAt)
+	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+
+	call(alice, "PATCH", "", star, 0, nil)
+	call(alice, "PATCH", "", gin.H{"ids": []string{id}, "opened": true}, 0, nil)
+	var page explorer.WorkspaceListResponse
+	call(alice, "GET", "?view=recent&q=plan", nil, 0, &page)
+	require.True(t, page.Pagination.IsCursor)
+	require.Equal(t, 30, page.Pagination.PageSize)
+	require.Len(t, page.Files, 1)
+	item := page.Files[0]
+	require.True(t, item.Owned)
+	require.NotEmpty(t, item.Capability)
+	require.Equal(t, hashid.EncodeEntityID(h, 7), item.PrimaryEntity)
+	require.Equal(t, map[string]string{"public": "ok"}, item.Metadata)
+	require.Equal(t, util.ToPtr(true), item.Starred)
+	require.NotNil(t, item.OpenedAt)
+	require.NotNil(t, item.StarredAt)
+	uri, err := fs.NewUriFromString(item.Path)
+	require.NoError(t, err)
+	require.Equal(t, constants.FileSystemMy, uri.FileSystem())
+	require.Equal(t, []string{folder.Name, doc.Name}, uri.Elements())
+	call(bob, "GET", "?view=starred", nil, 0, &page)
+	require.Empty(t, page.Files)
+	call(bob, "DELETE", "/recent", nil, 0, nil)
+	db.File.UpdateOne(doc).SetParent(root).SetName("moved.txt").SaveX(ctx)
+	call(alice, "GET", "/"+id, nil, 0, &info)
+	require.Equal(t, "cloudreve://my/moved.txt", info.Path)
+	require.Equal(t, item.OpenedAt, info.OpenedAt)
+	require.Equal(t, item.StarredAt, info.StarredAt)
+	call(alice, "DELETE", "/recent", nil, 0, nil)
+	call(alice, "GET", "?view=recent", nil, 0, &page)
+	require.Empty(t, page.Files)
+	call(alice, "GET", "?view=starred", nil, 0, &page)
+	require.Len(t, page.Files, 1)
+	require.Nil(t, page.Files[0].OpenedAt)
+	require.Equal(t, item.StarredAt, page.Files[0].StarredAt)
+	call(alice, "PATCH", "", gin.H{"ids": []string{id}, "starred": false}, 0, nil)
+	require.Zero(t, db.WorkspaceEntry.Query().CountX(ctx))
+}
