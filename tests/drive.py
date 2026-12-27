@@ -142,6 +142,28 @@ def verify_inbox(owner, reader, guest):
     owner.upload(doc, b"review")
     group = "group:" + reader.call("/user/me")["group"]["id"]
     explicit = {reader.id: 1}
+    # The dialog stays open on one device while another device renames the
+    # selected file. Reusing the old path must not deliver the replacement.
+    selected = HOME + "SelectedBeforeSharing.txt"
+    owner.upload(selected, b"intended")
+    target = owner.info(selected)
+    form = {"uri": selected, "file_id": target["id"], "access": explicit}
+    before_delivery = set(received(reader))
+    owner.call("/file/rename", {"uri": selected, "new_name": "ArchivedSelection.txt"})
+    assert owner.call("/share", form, "PUT", deny=True) == 409
+    owner.upload(selected, b"private replacement")
+    assert owner.call("/share", form, "PUT", deny=True) == 409
+    for bad in (None, "", 42, "not-valid"):
+        owner.call("/share", {**form, "file_id": bad}, "PUT", deny=True)
+    assert not owner.info(selected)["extended_info"].get("shares")
+    assert set(received(reader)) == before_delivery
+    form["uri"] = HOME + "ArchivedSelection.txt"
+    checked = owner.share(**form)
+    assert reader.download("cloudreve://" + checked + "@share/ArchivedSelection.txt") == b"intended"
+    wrong = {**form, "file_id": owner.info(selected)["id"], "access": {reader.id: 0}}
+    assert owner.call("/share/" + checked, wrong, deny=True) == 409
+    assert checked in received(reader)
+    owner.call("/share/" + checked, method="DELETE")
     link = owner.share(src, access=explicit, note="Internal note")
     group_link = owner.share(doc, access={group: 5}, downloads=1)
     both = owner.share(src, access={group: 15, reader.id: 1})

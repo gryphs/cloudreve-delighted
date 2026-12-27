@@ -28,6 +28,7 @@ export function createOrUpdateShareLink(
     const trimmedNote = setting.note_enabled ? setting.note?.replace(/[\r\n]+/g, " ").trim() : undefined;
     const req: ShareCreateService = {
       uri: file.path,
+      file_id: file.id,
       is_private: setting.is_private,
       password: setting.is_private && setting.use_custom_password ? setting.password : undefined,
       share_view: setting.share_view,

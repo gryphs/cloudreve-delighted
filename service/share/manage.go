@@ -21,16 +21,17 @@ import (
 type (
 	// ShareCreateService 创建新分享服务
 	ShareCreateService struct {
-		Access          types.AccessRules `json:"access" binding:"max=100"`
-		Price           int64             `json:"price" binding:"min=0,max=1000000000"`
-		Uri             string            `json:"uri" binding:"required"`
-		IsPrivate       bool              `json:"is_private"`
-		Password        string            `json:"password" binding:"omitempty,max=32,alphanum"`
-		RemainDownloads int               `json:"downloads" binding:"min=0,max=2147483647"`
-		Expire          int               `json:"expire" binding:"min=0,max=9223372036"`
-		ShareView       bool              `json:"share_view"`
-		ShowReadMe      bool              `json:"show_readme"`
-		Note            string            `json:"note" binding:"omitempty,max=100"`
+		Access          types.AccessRules        `json:"access" binding:"max=100"`
+		Price           int64                    `json:"price" binding:"min=0,max=1000000000"`
+		Uri             string                   `json:"uri" binding:"required"`
+		FileID          explorer.RequestedFileID `json:"file_id" binding:"max=100"`
+		IsPrivate       bool                     `json:"is_private"`
+		Password        string                   `json:"password" binding:"omitempty,max=32,alphanum"`
+		RemainDownloads int                      `json:"downloads" binding:"min=0,max=2147483647"`
+		Expire          int                      `json:"expire" binding:"min=0,max=9223372036"`
+		ShareView       bool                     `json:"share_view"`
+		ShowReadMe      bool                     `json:"show_readme"`
+		Note            string                   `json:"note" binding:"omitempty,max=100"`
 	}
 	ShareCreateParamCtx struct{}
 
@@ -89,7 +90,11 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		*expires = time.Now().Add(time.Duration(service.Expire) * time.Second)
 	}
 
-	share, err := m.CreateOrUpdateShare(c, uri, &manager.CreateShareArgs{
+	ctx, err := service.FileID.Bind(c, dep.HashIDEncoder(), uri)
+	if err != nil {
+		return "", err
+	}
+	share, err := m.CreateOrUpdateShare(ctx, uri, &manager.CreateShareArgs{
 		IsPrivate:       service.IsPrivate,
 		Password:        service.Password,
 		RemainDownloads: service.RemainDownloads,

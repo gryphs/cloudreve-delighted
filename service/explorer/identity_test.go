@@ -60,7 +60,7 @@ func TestIdentityQueryBinding(t *testing.T) {
 		require.Equal(t, fs.ModeOverwrite, mode)
 		require.Empty(t, opts)
 		if strings.Contains(query, "file_id=") {
-			require.Equal(t, requestedFileID("file"), request.FileID)
+			require.Equal(t, RequestedFileID("file"), request.FileID)
 		}
 	}
 	request, c := bind("create_only=true")

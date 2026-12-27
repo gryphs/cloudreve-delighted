@@ -10,20 +10,21 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 )
 
-// Only omission opts a legacy client out of identity checks. In particular,
-// explicit null or repeated fields must never silently become an unguarded write.
-type requestedFileID string
+// RequestedFileID allows legacy clients to omit file_id. Explicit null or
+// repeated fields must never silently become an unguarded write.
+type RequestedFileID string
 
-func (id *requestedFileID) UnmarshalJSON(raw []byte) error {
+func (id *RequestedFileID) UnmarshalJSON(raw []byte) error {
 	var value string
 	if *id != "" || json.Unmarshal(raw, &value) != nil || value == "" {
 		return errors.New("invalid file ID")
 	}
-	*id = requestedFileID(value)
+	*id = RequestedFileID(value)
 	return nil
 }
 
-func (id requestedFileID) bind(ctx context.Context, h hashid.Encoder, uri *fs.URI) (context.Context, error) {
+// Bind checks the selected identity when resolving the authorized path.
+func (id RequestedFileID) Bind(ctx context.Context, h hashid.Encoder, uri *fs.URI) (context.Context, error) {
 	if id == "" {
 		return ctx, nil
 	}

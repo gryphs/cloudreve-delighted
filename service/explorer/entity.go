@@ -59,7 +59,7 @@ type (
 	SetCurrentVersionService  struct {
 		Uri     string          `json:"uri" uri:"uri" binding:"required"`
 		Version string          `json:"version" uri:"version" binding:"required"`
-		FileID  requestedFileID `json:"file_id" binding:"max=100"`
+		FileID  RequestedFileID `json:"file_id" binding:"max=100"`
 	}
 )
 
@@ -80,7 +80,7 @@ func (s *SetCurrentVersionService) Set(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeParamErr, "unknown version id", err)
 	}
 
-	ctx, err := s.FileID.bind(c, dep.HashIDEncoder(), uri)
+	ctx, err := s.FileID.Bind(c, dep.HashIDEncoder(), uri)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ type (
 	DeleteVersionService  struct {
 		Uri     string          `json:"uri" uri:"uri" binding:"required"`
 		Version string          `json:"version" uri:"version" binding:"required"`
-		FileID  requestedFileID `json:"file_id" binding:"max=100"`
+		FileID  RequestedFileID `json:"file_id" binding:"max=100"`
 	}
 )
 
@@ -117,7 +117,7 @@ func (s *DeleteVersionService) Delete(c *gin.Context) error {
 		return serializer.NewError(serializer.CodeParamErr, "unknown version id", err)
 	}
 
-	ctx, err := s.FileID.bind(c, dep.HashIDEncoder(), uri)
+	ctx, err := s.FileID.Bind(c, dep.HashIDEncoder(), uri)
 	if err != nil {
 		return err
 	}

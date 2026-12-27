@@ -361,7 +361,7 @@ type (
 	FileUpdateService      struct {
 		Uri        string          `form:"uri" binding:"required"`
 		Previous   string          `form:"previous"`
-		FileID     requestedFileID `form:"file_id" binding:"max=100"`
+		FileID     RequestedFileID `form:"file_id" binding:"max=100"`
 		CreateOnly bool            `form:"create_only"`
 	}
 )
@@ -410,7 +410,7 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
-	ctx, err := service.FileID.bind(c, dep.HashIDEncoder(), uri)
+	ctx, err := service.FileID.Bind(c, dep.HashIDEncoder(), uri)
 	if err != nil {
 		return nil, err
 	}

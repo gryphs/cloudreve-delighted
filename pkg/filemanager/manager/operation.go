@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/gob"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -320,6 +321,9 @@ func (m *manager) RestoreTo(ctx context.Context, dst *fs.URI, path ...*fs.URI) e
 
 func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *CreateShareArgs) (*ent.Share, error) {
 	file, err := l.fs.Get(ctx, path, dbfs.WithRequiredCapabilities(dbfs.NavigatorCapabilityShare), dbfs.WithNotRoot())
+	if errors.Is(err, fs.ErrFileChanged) {
+		return nil, fs.ErrFileChanged
+	}
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeNotFound, "src file not found", err)
 	}

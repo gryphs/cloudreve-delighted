@@ -336,6 +336,7 @@ export interface PatchMetadataService extends MultipleUriService {
 }
 
 export interface ShareCreateService {
+  file_id: string;
   access?: Record<string, number>;
   price?: number;
   purchased?: boolean;

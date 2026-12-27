@@ -69,6 +69,8 @@ export async function personalWorkspace(ctx, page) {
 }
 
 async function shareWithMember(ctx, page, name, { commenter = false } = {}) {
+  const uri = "cloudreve://my/" + name;
+  const target = await ctx.asAdmin("/file/info?" + new URLSearchParams({ uri }));
   await navigate(ctx, page, "/home");
   await fileEntry(page, name).click({ button: "right" });
   await exact(page, "分享").click();
@@ -87,7 +89,12 @@ async function shareWithMember(ctx, page, name, { commenter = false } = {}) {
   } else {
     await capture(page, "restrict-link");
   }
-  const [url] = await Promise.all([ok(page, "/share", "PUT"), button(modal, "确定").click()]);
+  const [url, submission] = await Promise.all([
+    ok(page, "/share", "PUT"),
+    page.waitForRequest((req) => new URL(req.url()).pathname === "/api/v4/share" && req.method() === "PUT"),
+    button(modal, "确定").click(),
+  ]);
+  assert.equal(submission.postDataJSON().file_id, target.id);
   const [, , id] = new URL(url).pathname.split("/");
   const info = await ctx.asAdmin("/share/info/" + id);
   assert.equal(info.access[ctx.member.session.user.id], commenter ? 17 : 1);

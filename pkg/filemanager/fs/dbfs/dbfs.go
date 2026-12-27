@@ -438,15 +438,15 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 	if err != nil {
 		return nil, fmt.Errorf("failed to get target file: %w", err)
 	}
+	if err := checkFileID(ctx, path, target); err != nil {
+		return nil, err
+	}
 
 	if o.notRoot && (target == nil || target.IsRootFolder()) {
 		return nil, fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot operate root file"))
 	}
 
 	if session := o.UploadSession; session != nil {
-		if expected := expectedFileID(ctx, path); expected != 0 && target.ID() != expected {
-			return nil, fs.ErrFileChanged
-		}
 		if session.FileID != target.ID() || session.UID != f.user.ID {
 			return nil, fs.ErrStaleVersion
 		}
