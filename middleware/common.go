@@ -138,36 +138,33 @@ func InitializeHandlingSlave() gin.HandlerFunc {
 	}
 }
 
-func logRouteOnly(route string) bool {
-	switch route {
-	case "/api/v4/share/received", "/api/v4/share/info/:id", "/s/:id", "/s/:id/:password":
-		return true
+// incomingRoute returns only static route templates or fixed categories.
+// A frontend fallback may handle a request without a matched Gin route.
+func incomingRoute(c *gin.Context) string {
+	route := c.FullPath()
+	path := c.Request.URL.Path
+	switch {
+	case path == "/dav" || strings.HasPrefix(path, "/dav/"):
+		return "[webdav]"
+	case strings.HasPrefix(path, "/f/"), strings.HasPrefix(path, constants.APIPrefix+"/file/content/"),
+		strings.HasPrefix(path, constants.APIPrefix+"/slave/file/content/"), strings.HasPrefix(path, constants.APIPrefix+"/file/archive/"):
+		return "[download]"
+	case route != "":
+		return route
+	case c.Writer.Status() < http.StatusBadRequest:
+		return "[frontend]"
+	default:
+		return "[unmatched]"
 	}
-	return isWorkspaceRoute(route)
 }
 
-// Logging logs incoming request info
+// Logging records request metadata. URLs, query strings and private handler
+// errors may contain passwords, signatures, filenames and search terms.
 func Logging() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Start timer
 		start := time.Now()
-		path := c.Request.URL.Path
-		raw := c.Request.URL.RawQuery
-
-		// Process request
 		c.Next()
-
-		route := c.FullPath()
-		if logRouteOnly(route) {
-			// Keep personal queries, cursors, file IDs and link passwords out of logs.
-			path = route
-		} else if raw != "" {
-			path = path + "?" + raw
-		}
-
-		l := logging.FromContext(c)
-		logging.Request(l, true, c.Writer.Status(), c.Request.Method, c.ClientIP(), path,
-			c.Errors.ByType(gin.ErrorTypePrivate).String(), start)
+		logging.Request(logging.FromContext(c), true, c.Writer.Status(), c.Request.Method, c.ClientIP(), incomingRoute(c), "", start)
 	}
 }
 
