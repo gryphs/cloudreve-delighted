@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth/requestinfo"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/eventhub"
@@ -63,6 +64,10 @@ func (f *DBFS) emitFileEvent(ctx context.Context, eventType eventhub.EventType, 
 
 func (f *DBFS) emitFileMoved(ctx context.Context, src, dst *File) {
 	inventory.RecordFile(ctx, src.ID(), "move")
+	destinationName := src.Name()
+	if uri := src.Uri(false); uri != nil && uri.FileSystem() == constants.FileSystemTrash {
+		destinationName = src.DisplayName()
+	}
 	src, dst = snapshotEventFile(src), snapshotEventFile(dst)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		srcSubMap := lo.SliceToMap(f.getEligibleSubscriber(ctx, src, true), func(subscriber foundSubscriber) (string, *foundSubscriber) {
@@ -80,7 +85,7 @@ func (f *DBFS) emitFileMoved(ctx context.Context, src, dst *File) {
 					Type:   eventhub.EventTypeRename,
 					FileID: hashid.EncodeFileID(f.hasher, src.Model.ID),
 					From:   subscriber.relativePath(src),
-					To:     path.Join(dstSub.relativePath(dst), src.Name()),
+					To:     path.Join(dstSub.relativePath(dst), destinationName),
 				})
 				delete(dstSubMap, subId)
 			} else {
@@ -98,7 +103,7 @@ func (f *DBFS) emitFileMoved(ctx context.Context, src, dst *File) {
 			subscriber.Publish(eventhub.Event{
 				Type:   eventhub.EventTypeCreate,
 				FileID: hashid.EncodeFileID(f.hasher, src.Model.ID),
-				From:   path.Join(subscriber.relativePath(dst), src.Name()),
+				From:   path.Join(subscriber.relativePath(dst), destinationName),
 			})
 		}
 	})

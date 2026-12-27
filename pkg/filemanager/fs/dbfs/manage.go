@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
@@ -250,6 +251,7 @@ func (f *DBFS) Rename(ctx context.Context, path *fs.URI, newName string) (fs.Fil
 func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 	ae := serializer.NewAggregateError()
 	targets := make([]*File, 0, len(path))
+	personal := make(map[int]bool, len(path))
 	for _, p := range path {
 		// Get navigator
 		navigator, err := f.getNavigator(ctx, p, NavigatorCapabilitySoftDelete)
@@ -265,7 +267,11 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 			continue
 		}
 
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.Owner().ID != f.user.ID && !permitted(navigator, target, inventory.Remove) {
+		if target == nil || target.Owner() == nil || target.Owner().ID != target.OwnerID() {
+			ae.Add(p.String(), fs.ErrPathNotExist)
+			continue
+		}
+		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID && !permitted(navigator, target, inventory.Remove) {
 			ae.Add(p.String(), fs.ErrOwnerOnly.WithError(fmt.Errorf("only file owner can delete file without trash bin")))
 			continue
 		}
@@ -283,6 +289,12 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 			continue
 		}
 
+		// Different URIs can resolve to the same file. Only the request that
+		// actually selected it for deletion may receive its new trash path.
+		if _, seen := personal[target.ID()]; seen {
+			continue
+		}
+		personal[target.ID()] = p.FileSystem() == constants.FileSystemMy && target.OwnerID() == f.user.ID && !inventory.IsAnonymousUser(f.user)
 		targets = append(targets, target)
 	}
 
@@ -305,10 +317,14 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 		return serializer.NewError(serializer.CodeDBError, "Failed to start transaction", err)
 	}
 
-	for _, target := range targets {
-		// Perform soft-delete
-		if err := fc.SoftDelete(ctx, target.Model); err != nil {
+	names := make([]string, len(targets))
+	for i, target := range targets {
+		names[i], err = fc.SoftDelete(ctx, target.Model)
+		if err != nil {
 			_ = inventory.Rollback(tx)
+			if ent.IsNotFound(err) {
+				return fs.ErrModified
+			}
 			return serializer.NewError(serializer.CodeDBError, "failed to soft-delete file", err)
 		}
 
@@ -329,6 +345,13 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 		return serializer.NewError(serializer.CodeDBError, "Failed to commit soft-delete change", err)
 	}
 
+	if ctx.Value(trashReceiptKey{}) != nil {
+		for i, target := range targets {
+			if personal[target.ID()] {
+				reportTrash(ctx, target.ID(), newTrashUri(names[i]).String())
+			}
+		}
+	}
 	f.emitFileDeleted(ctx, targets...)
 
 	return ae.Aggregate()
@@ -477,62 +500,13 @@ func (f *DBFS) VersionControl(ctx context.Context, path *fs.URI, versionId int, 
 	}
 }
 
-func (f *DBFS) Restore(ctx context.Context, path ...*fs.URI) error {
-	ae := serializer.NewAggregateError()
-	targets := make([]*File, 0, len(path))
-	ctx = context.WithValue(ctx, inventory.LoadFilePublicMetadata{}, true)
-
-	for _, p := range path {
-		// Get navigator
-		navigator, err := f.getNavigator(ctx, p, NavigatorCapabilityRestore)
-		if err != nil {
-			ae.Add(p.String(), err)
-			continue
-		}
-
-		// Get target file
-		target, err := f.getFileByPath(ctx, navigator, p)
-		if err != nil {
-			ae.Add(p.String(), fmt.Errorf("failed to get file: %w", err))
-			continue
-		}
-
-		targets = append(targets, target)
-	}
-
-	if len(targets) == 0 {
-		return ae.Aggregate()
-	}
-
-	allTrashUriStr := lo.FilterMap(targets, func(t *File, key int) ([]*fs.URI, bool) {
-		if restoreUri, ok := t.Metadata()[MetadataRestoreUri]; ok {
-			srcUrl, err := fs.NewUriFromString(restoreUri)
-			if err != nil {
-				ae.Add(t.Uri(false).String(), fs.ErrNotSupportedAction.WithError(fmt.Errorf("invalid restore uri: %w", err)))
-				return nil, false
-			}
-
-			return []*fs.URI{t.Uri(false), srcUrl.DirUri()}, true
-		}
-
-		ae.Add(t.Uri(false).String(), fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot restore file without required metadata mark")))
-		return nil, false
-	})
-
-	// Copy each file to its original location
-	for _, uris := range allTrashUriStr {
-		if _, err := f.MoveOrCopy(ctx, []*fs.URI{uris[0]}, uris[1], false); err != nil {
-			if !ae.Merge(err) {
-				ae.Add(uris[0].String(), err)
-			}
-		}
-	}
-
-	return ae.Aggregate()
-
+func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCopy bool) (*fs.IndexDiff, error) {
+	return f.moveOrCopy(ctx, path, dst, isCopy, nil)
 }
 
-func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCopy bool) (*fs.IndexDiff, error) {
+// During a single-item restore, reuse the exact previously resolved trash
+// entry. Lock validation and the guarded update both check that snapshot.
+func (f *DBFS) moveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCopy bool, selected *File) (*fs.IndexDiff, error) {
 	targets := make([]*File, 0, len(path))
 	dstNavigator, err := f.getNavigator(ctx, dst, NavigatorCapabilityLockFile)
 	if err != nil {
@@ -545,6 +519,19 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 		return nil, fmt.Errorf("failed to get destination folder: %w", err)
 	}
 
+	if destination == nil {
+		return nil, fs.ErrPathNotExist
+	}
+	if selected != nil {
+		for ancestor := destination; ancestor != nil; ancestor = ancestor.Parent {
+			if ancestor.OwnerID() != f.user.ID {
+				return nil, fs.ErrOwnerOnly
+			}
+			if !ancestor.CanHaveChildren() || ancestor.ID() == selected.ID() {
+				return nil, fs.ErrNotSupportedAction
+			}
+		}
+	}
 	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && destination.Owner().ID != f.user.ID && !permitted(dstNavigator, destination, inventory.Create) {
 		return nil, fs.ErrOwnerOnly
 	}
@@ -575,12 +562,19 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 		}
 
 		// Get target file
-		target, err := f.getFileByPath(ctx, navigator, p)
-		if err != nil {
-			ae.Add(p.String(), fmt.Errorf("failed to get file: %w", err))
-			continue
+		target := selected
+		if target == nil {
+			target, err = f.getFileByPath(ctx, navigator, p)
+			if err != nil {
+				ae.Add(p.String(), fmt.Errorf("failed to get file: %w", err))
+				continue
+			}
 		}
 
+		if target == nil {
+			ae.Add(p.String(), fs.ErrPathNotExist)
+			continue
+		}
 		_, bypass := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool)
 		// Moving across owners would leave the files charged to the wrong user.
 		// Shared content may be copied out, but only moved inside the same share.
@@ -634,21 +628,16 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 		// Lock destination
 		dstBase := destination.Uri(true)
 		dstLockTargets := lo.Map(targets, func(value *File, key int) *LockByPath {
-			return &LockByPath{dstBase.Join(value.Name()), destination, value.Type(), ""}
+			name := value.Name()
+			if !isCopy && value.Uri(false).FileSystem() == constants.FileSystemTrash {
+				name = value.DisplayName()
+			}
+			return &LockByPath{dstBase.Join(name), destination, value.Type(), ""}
 		})
-		allLockTargets := make([]*LockByPath, 0, len(targets)*2)
+		allLockTargets := dstLockTargets
 		if !isCopy {
-			// For moving files from trash bin, also lock the dst with restored name.
-			dstRestoreTargets := lo.FilterMap(targets, func(value *File, key int) (*LockByPath, bool) {
-				if _, ok := value.Metadata()[MetadataRestoreUri]; ok {
-					return &LockByPath{dstBase.Join(value.DisplayName()), destination, value.Type(), ""}, true
-				}
-				return nil, false
-			})
-			allLockTargets = append(allLockTargets, lockTargets...)
-			allLockTargets = append(allLockTargets, dstRestoreTargets...)
+			allLockTargets = append(lockTargets, dstLockTargets...)
 		}
-		allLockTargets = append(allLockTargets, dstLockTargets...)
 		ls, err := f.acquireByPath(ctx, -1, f.user, false, fs.LockApp(fs.ApplicationMoveCopy), allLockTargets...)
 		defer func() { _ = f.Release(ctx, ls) }()
 		if err != nil {
@@ -1142,43 +1131,37 @@ func (f *DBFS) copyFiles(ctx context.Context, targets map[Navigator][]*File, des
 }
 
 func (f *DBFS) moveFiles(ctx context.Context, targets []*File, destination *File, fc inventory.FileClient, n Navigator) (inventory.StorageDiff, *fs.IndexDiff, error) {
-	models := lo.Map(targets, func(value *File, key int) *ent.File {
-		return value.Model
-	})
-
-	// Change targets' parent
-	if err := fc.SetParent(ctx, models, destination.Model); err != nil {
-		if ent.IsConstraintError(err) {
-			return nil, nil, fs.ErrFileExisted.WithError(err)
-		}
-
-		return nil, nil, serializer.NewError(serializer.CodeDBError, "Failed to move file", err)
-	}
-
-	var (
-		storageDiff inventory.StorageDiff
-	)
-
-	// For files moved out from trash bin
-	for _, file := range targets {
-		if _, ok := file.Metadata()[MetadataRestoreUri]; !ok {
+	models := make([]*ent.File, 0, len(targets))
+	for _, item := range targets {
+		if item.Uri(false).FileSystem() != constants.FileSystemTrash {
+			models = append(models, item.Model)
 			continue
 		}
 
-		// renaming it to its original name
-		if _, err := fc.Rename(ctx, file.Model, file.DisplayName()); err != nil {
+		if _, ok := item.Metadata()[MetadataRestoreUri]; !ok {
+			return nil, nil, fs.ErrNotSupportedAction.WithError(fmt.Errorf("missing restore metadata"))
+		}
+		if err := fc.RestoreFile(ctx, item.Model, destination.Model, item.DisplayName()); err != nil {
 			if ent.IsConstraintError(err) {
 				return nil, nil, fs.ErrFileExisted.WithError(err)
 			}
-
-			return storageDiff, nil, serializer.NewError(serializer.CodeDBError, "Failed to rename file from trash bin to its original name", err)
+			if ent.IsNotFound(err) {
+				return nil, nil, fs.ErrModified
+			}
+			return nil, nil, serializer.NewError(serializer.CodeDBError, "Failed to restore file", err)
 		}
-
-		// Remove trash bin metadata
-		if err := fc.RemoveMetadata(ctx, file.Model, MetadataRestoreUri, MetadataExpectedCollectTime); err != nil {
-			return storageDiff, nil, serializer.NewError(serializer.CodeDBError, "Failed to remove trash related metadata", err)
+		if err := fc.RemoveMetadata(ctx, item.Model, MetadataRestoreUri, MetadataExpectedCollectTime); err != nil {
+			return nil, nil, serializer.NewError(serializer.CodeDBError, "Failed to remove trash related metadata", err)
 		}
 	}
 
-	return storageDiff, nil, nil
+	if len(models) > 0 {
+		if err := fc.SetParent(ctx, models, destination.Model); err != nil {
+			if ent.IsConstraintError(err) {
+				return nil, nil, fs.ErrFileExisted.WithError(err)
+			}
+			return nil, nil, serializer.NewError(serializer.CodeDBError, "Failed to move file", err)
+		}
+	}
+	return nil, nil, nil
 }

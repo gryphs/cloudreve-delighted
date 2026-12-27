@@ -216,8 +216,10 @@ type FileClient interface {
 	ListStaleEntitiesBatch(ctx context.Context, afterID, limit int) ([]*ent.Entity, error)
 	// QueryMetadata load metadata of a given file
 	QueryMetadata(ctx context.Context, root *ent.File) error
-	// SoftDelete soft-deletes a file, also renaming it to a random name
-	SoftDelete(ctx context.Context, file *ent.File) error
+	// SoftDelete detaches the selected file and returns its new trash name.
+	SoftDelete(ctx context.Context, file *ent.File) (string, error)
+	// RestoreFile reattaches this exact trash entry under its original name.
+	RestoreFile(ctx context.Context, item, destination *ent.File, name string) error
 	// SetPrimaryEntity sets primary entity of a file
 	SetPrimaryEntity(ctx context.Context, file *ent.File, entity *ent.Entity) error
 	// UnlinkEntity unlinks an entity from a file
@@ -421,18 +423,37 @@ func (f *fileClient) GetByHashID(ctx context.Context, hashID string) (*ent.File,
 	return withFileEagerLoading(ctx, f.client.File.Query().Where(file.ID(id))).First(ctx)
 }
 
-func (f *fileClient) SoftDelete(ctx context.Context, file *ent.File) error {
-	newName := uuid.Must(uuid.NewV4())
-	// Rename file to random UUID and make it stale
-	_, err := f.client.File.UpdateOne(file).
-		SetName(newName.String()).
-		ClearParent().
-		Save(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to soft delete file %d: %w", file.ID, err)
+func (f *fileClient) SoftDelete(ctx context.Context, item *ent.File) (string, error) {
+	if item.FileChildren <= 0 || item.OwnerID <= 0 {
+		return "", fmt.Errorf("cannot detach an orphan or root")
 	}
+	trashID, err := uuid.NewV4()
+	if err != nil {
+		return "", err
+	}
+	// A stale lookup must not detach a file moved since the path was read.
+	err = f.client.File.UpdateOne(item).
+		Where(file.OwnerID(item.OwnerID), file.FileChildren(item.FileChildren), file.Name(item.Name)).
+		SetName(trashID.String()).ClearParent().Exec(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to soft delete file %d: %w", item.ID, err)
+	}
+	return trashID.String(), nil
+}
 
-	return err
+func (f *fileClient) RestoreFile(ctx context.Context, item, destination *ent.File, name string) error {
+	if item.FileChildren != 0 || item.Name == RootFolderName || item.ID == destination.ID ||
+		item.OwnerID <= 0 || item.OwnerID != destination.OwnerID || destination.IsSymbolic ||
+		destination.Type != int(types.FileTypeFolder) || name == "" {
+		return fmt.Errorf("invalid trash entry or destination")
+	}
+	// Compare both ID and trash name. Restoring and deleting the same
+	// object a second time produces a new name and invalidates old receipts.
+	// Change parent and name in one statement so a conflict never overwrites
+	// another item and an unrelated UUID at the destination is harmless.
+	return f.client.File.UpdateOne(item).
+		Where(file.OwnerID(item.OwnerID), file.FileChildrenIsNil(), file.Name(item.Name)).
+		SetName(name).SetParent(destination).Exec(ctx)
 }
 
 func (f *fileClient) RemoveEntitiesByID(ctx context.Context, ids ...int) (map[int]int64, error) {
