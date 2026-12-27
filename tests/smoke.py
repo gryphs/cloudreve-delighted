@@ -18,7 +18,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 import zipfile
 
-from drive import verify_inbox, verify_workspace, verify_workspace_restart
+from drive import verify_inbox, verify_request_log, verify_workspace, verify_workspace_restart
 
 
 class Client:
@@ -600,6 +600,7 @@ def run(binary):
                     raise AssertionError("Startup timed out")
                 assert "Static resource version mismatch" not in log.read_text()
                 verify(base)
+                verify_request_log(log.read_text())
             finally:
                 proc.terminate()
                 try:

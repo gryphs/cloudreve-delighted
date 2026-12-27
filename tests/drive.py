@@ -1,10 +1,20 @@
 """User journeys run against each disposable deployment in smoke.py."""
 
+import secrets
 from urllib.parse import quote, unquote, urlencode, urlsplit
+from urllib.request import urlopen
 
 
 WORKSPACE = "/file/workspace"
 HOME = "cloudreve://my/"
+SHARE_PASSWORD = secrets.token_hex(12)
+SEARCH_TERM = "find" + secrets.token_hex(12)
+PAGE_QUERY = "query" + secrets.token_hex(12)
+
+
+def verify_request_log(log):
+    for label, marker in (("password", SHARE_PASSWORD), ("search", SEARCH_TERM), ("navigation", PAGE_QUERY)):
+        assert marker not in log, "Exposed " + label + " value in the server log"
 
 
 def pages(client, endpoint, key, **params):
@@ -131,7 +141,7 @@ def verify_inbox(owner, reader, guest):
     both = owner.share(src, access={group: 15, reader.id: 1})
     deny = owner.share(src, access={group: 1, reader.id: 0, "everyone": 1})
     public = owner.share(src, access={"guest": 1, "everyone": 1})
-    locked = owner.share(doc, access=explicit, is_private=True, password="PASS42", note="Internal note")
+    locked = owner.share(doc, access=explicit, is_private=True, password=SHARE_PASSWORD, note="Internal note")
     paid = owner.share(src, access=explicit, price=59)
     sample = {link, group_link, both, deny, public, locked, paid}
     guest.call(RECEIVED, deny=True)
@@ -147,8 +157,15 @@ def verify_inbox(owner, reader, guest):
     for query in ("", "?password=wrong"):
         preview = reader.call("/share/info/" + locked + query)
         assert not preview["unlocked"] and not preview.get("name") and not preview.get("source_type")
-    unlocked = reader.call("/share/info/" + locked + "?password=PASS42")
+    unlocked = reader.call("/share/info/" + locked + "?password=" + SHARE_PASSWORD)
     assert unlocked["unlocked"] and unlocked["name"] == "Budget.txt"
+    # Share credentials can also appear inside a nested file URI or a page URL.
+    path = "cloudreve://" + locked + ":" + SHARE_PASSWORD + "@share/"
+    reader.files(path)
+    owner.files(src + "?name=" + SEARCH_TERM)
+    url = owner.base.removesuffix("/api/v4") + "/home?" + urlencode({"path": path, "q": PAGE_QUERY})
+    with urlopen(url, timeout=10) as page:
+        assert b'<div id="root"' in page.read()
     for row in items.values():
         assert not {"password", "source_uri", "url", "access", "note", "balance"}.intersection(row)
         assert not {"email", "group", "credits"}.intersection(row["owner"])

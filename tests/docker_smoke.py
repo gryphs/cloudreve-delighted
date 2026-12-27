@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
-from drive import WORKSPACE, received, workspace
+from drive import WORKSPACE, received, verify_request_log, workspace
 from smoke import Client, verify, verify_restart
 
 
@@ -44,6 +44,7 @@ def wait(base, container, *, legacy=False):
     checks = ["panic:", "fatal error:"]
     if not legacy:
         checks.append("Static resource version mismatch")
+        verify_request_log(logs.stdout + logs.stderr)
     for problem in checks:
         assert problem not in logs.stdout + logs.stderr, problem
 
