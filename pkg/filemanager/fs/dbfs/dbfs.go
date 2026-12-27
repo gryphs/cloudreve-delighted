@@ -252,6 +252,28 @@ func (f *DBFS) Capacity(ctx context.Context, u *ent.User) (*fs.Capacity, error) 
 	return res, nil
 }
 
+func (f *DBFS) checkPreviousVersion(file fs.File, previous string) error {
+	// If uploader specified previous latest version ID (etag), we should check if it's still valid.
+	if previous != "" {
+		entityId, err := f.hasher.Decode(previous, hashid.EntityID)
+		if err != nil {
+			return serializer.NewError(serializer.CodeParamErr, "Unknown version ID", err)
+		}
+
+		entities, err := file.(*File).Model.Edges.EntitiesOrErr()
+		if err != nil || entities == nil {
+			return fmt.Errorf("create entity: previous entities not load")
+		}
+
+		// File is stale during edit if the latest entity is not the same as the one specified by uploader.
+		if e := file.PrimaryEntity(); e == nil || e.ID() != entityId {
+			return fs.ErrStaleVersion
+		}
+	}
+
+	return nil
+}
+
 func (f *DBFS) CreateEntity(ctx context.Context, file fs.File, policy *ent.StoragePolicy,
 	entityType types.EntityType, req *fs.UploadRequest, opts ...fs.Option) (fs.Entity, error) {
 	o := newDbfsOption()
@@ -259,22 +281,8 @@ func (f *DBFS) CreateEntity(ctx context.Context, file fs.File, policy *ent.Stora
 		o.apply(opt)
 	}
 
-	// If uploader specified previous latest version ID (etag), we should check if it's still valid.
-	if o.previousVersion != "" {
-		entityId, err := f.hasher.Decode(o.previousVersion, hashid.EntityID)
-		if err != nil {
-			return nil, serializer.NewError(serializer.CodeParamErr, "Unknown version ID", err)
-		}
-
-		entities, err := file.(*File).Model.Edges.EntitiesOrErr()
-		if err != nil || entities == nil {
-			return nil, fmt.Errorf("create entity: previous entities not load")
-		}
-
-		// File is stale during edit if the latest entity is not the same as the one specified by uploader.
-		if e := file.PrimaryEntity(); e == nil || e.ID() != entityId {
-			return nil, fs.ErrStaleVersion
-		}
+	if err := f.checkPreviousVersion(file, o.previousVersion); err != nil {
+		return nil, err
 	}
 
 	fc, tx, ctx, err := inventory.WithTx(ctx, f.fileClient)
@@ -436,6 +444,9 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 	}
 
 	if session := o.UploadSession; session != nil {
+		if expected := expectedFileID(ctx, path); expected != 0 && target.ID() != expected {
+			return nil, fs.ErrFileChanged
+		}
 		if session.FileID != target.ID() || session.UID != f.user.ID {
 			return nil, fs.ErrStaleVersion
 		}

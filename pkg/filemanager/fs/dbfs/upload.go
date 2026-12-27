@@ -87,18 +87,32 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 
 	// Get most recent ancestor or target file
 	ctx = context.WithValue(ctx, inventory.LoadFileEntity{}, true)
-	ancestor, err := f.getFileByPath(ctx, navigator, req.Props.Uri)
+	ancestor, err := f.mutationTarget(ctx, navigator, req.Props.Uri)
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, fmt.Errorf("failed to get ancestor: %w", err)
 	}
 
+	expected := expectedFileID(ctx, req.Props.Uri)
+	if expected != 0 && (err != nil || ancestor == nil) {
+		return nil, fs.ErrFileChanged
+	}
+	if ancestor == nil || ancestor.Owner() == nil || ancestor.Owner().ID != ancestor.OwnerID() {
+		return nil, fs.ErrPathNotExist
+	}
+	fileExisted := ancestor.Uri(false).IsSame(req.Props.Uri, hashid.EncodeUserID(f.hasher, f.user.ID))
+	right := inventory.Create
+	if fileExisted || expected != 0 {
+		right = inventory.Modify
+	}
+	_, bypass := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool)
+	if !bypass && ancestor.OwnerID() != f.user.ID && !permitted(navigator, ancestor, right) {
+		return nil, fs.ErrOwnerOnly
+	}
+	if expected != 0 && (!fileExisted || ancestor.ID() != expected) {
+		return nil, fs.ErrFileChanged
+	}
 	if ancestor.IsSymbolic() {
 		return nil, ErrSymbolicFolderFound
-	}
-
-	fileExisted := false
-	if ancestor.Uri(false).IsSame(req.Props.Uri, hashid.EncodeUserID(f.hasher, f.user.ID)) {
-		fileExisted = true
 	}
 
 	// If file already exist, and update operation is suspended or existing file is not a file
@@ -111,14 +125,6 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 		return nil, fs.ErrPathNotExist
 	}
 
-	right := inventory.Create
-	if fileExisted {
-		right = inventory.Modify
-	}
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && ancestor.OwnerID() != f.user.ID && !permitted(navigator, ancestor, right) {
-		return nil, fs.ErrOwnerOnly
-	}
-
 	// Lock target
 	lockedPath := ancestor.RootUri().JoinRaw(req.Props.Uri.PathTrimmed())
 	lr := &LockByPath{lockedPath, ancestor, types.FileTypeFile, ""}
@@ -127,6 +133,19 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 	ctx = fs.LockSessionToContext(ctx, ls)
 	if err != nil {
 		return nil, err
+	}
+
+	if expected != 0 {
+		if err := f.refreshLockedFile(ctx, req.Props.Uri, ancestor); err != nil {
+			return nil, err
+		}
+		if !bypass && ancestor.OwnerID() != f.user.ID && !permitted(navigator, ancestor, right) {
+			return nil, fs.ErrOwnerOnly
+		}
+		// Check identity before the revision, and both before reserving quota.
+		if err := f.checkPreviousVersion(ancestor, req.Props.PreviousVersion); err != nil {
+			return nil, err
+		}
 	}
 
 	// Get parent folder storage policy and performs validation

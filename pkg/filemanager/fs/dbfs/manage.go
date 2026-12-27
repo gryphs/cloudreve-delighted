@@ -446,15 +446,21 @@ func (f *DBFS) VersionControl(ctx context.Context, path *fs.URI, versionId int, 
 	if !delete {
 		ctx = context.WithValue(ctx, inventory.LoadFileMetadata{}, true)
 	}
-	target, err := f.getFileByPath(ctx, navigator, path)
+	target, err := f.mutationTarget(ctx, navigator, path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get target file: %w", err)
 	}
 
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.Owner().ID != f.user.ID {
+	if target == nil || target.Owner() == nil || target.Owner().ID != target.OwnerID() {
+		return nil, fs.ErrPathNotExist
+	}
+	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
 		return nil, fs.ErrOwnerOnly
 	}
 
+	if id := expectedFileID(ctx, path); id != 0 && target.ID() != id {
+		return nil, fs.ErrFileChanged
+	}
 	// Target must be a file
 	if target.Type() != types.FileTypeFile {
 		return nil, fs.ErrNotSupportedAction.WithError(fmt.Errorf("target must be a valid file"))
@@ -465,6 +471,10 @@ func (f *DBFS) VersionControl(ctx context.Context, path *fs.URI, versionId int, 
 		&LockByPath{target.Uri(true), target, target.Type(), ""})
 	defer func() { _ = f.Release(ctx, ls) }()
 	if err != nil {
+		return nil, err
+	}
+
+	if err := f.refreshLockedFile(ctx, path, target); err != nil {
 		return nil, err
 	}
 

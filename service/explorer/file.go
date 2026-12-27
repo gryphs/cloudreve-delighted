@@ -358,8 +358,9 @@ func (s *MoveFileService) Move(c *gin.Context) error {
 type (
 	FileUpdateParameterCtx struct{}
 	FileUpdateService      struct {
-		Uri      string `form:"uri" binding:"required"`
-		Previous string `form:"previous"`
+		Uri      string  `form:"uri" binding:"required"`
+		Previous string  `form:"previous"`
+		FileID   *string `form:"file_id" binding:"omitempty,min=1,max=100"`
 	}
 )
 
@@ -381,6 +382,14 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 		return nil, serializer.NewError(serializer.CodeParamErr, "unknown uri", err)
 	}
 
+	if len(c.QueryArray("file_id")) > 1 {
+		return nil, serializer.NewError(serializer.CodeParamErr, "Ambiguous file ID", nil)
+	}
+	ctx, err := bindFileID(c, dep.HashIDEncoder(), uri, service.FileID)
+	if err != nil {
+		return nil, err
+	}
+
 	fileData := &fs.UploadRequest{
 		Props: &fs.UploadProps{
 			Uri:             uri,
@@ -396,9 +405,8 @@ func (service *FileUpdateService) PutContent(c *gin.Context, ls fs.LockSession) 
 	defer m.Recycle()
 
 	// Update file
-	var ctx context.Context = c
 	if ls != nil {
-		ctx = fs.LockSessionToContext(c, ls)
+		ctx = fs.LockSessionToContext(ctx, ls)
 	}
 	res, err := m.Update(ctx, fileData)
 	if err != nil {
