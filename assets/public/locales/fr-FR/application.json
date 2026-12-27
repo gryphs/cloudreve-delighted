@@ -237,6 +237,17 @@
     "emptyVersions": "Aucune version précédente",
     "emptyVersionsHint": "La taille des versions précédentes s’affichera ici une fois celles-ci enregistrées."
   },
+  "recovery": {
+    "trashed": "Éléments mis à la corbeille · {{num}}",
+    "undo": "Annuler",
+    "restoreTo": "Restaurer dans",
+    "destination": "Restaurer dans <0></0>",
+    "viewTrash": "Voir la corbeille",
+    "restored": "Éléments restaurés · {{num}}",
+    "pending": "Restauration non confirmée pour {{num}} éléments. Réessayez ou choisissez un autre dossier.",
+    "partial": "Éléments restaurés · {{success}}. En attente · {{num}}.",
+    "unconfirmed": "Aucun détail reçu. Vérifiez la corbeille."
+  },
   "navbar": {
     "notBefore": "Pas avant",
     "notAfter": "Pas après",

@@ -237,6 +237,17 @@
     "emptyVersions": "Nessuna versione precedente",
     "emptyVersionsHint": "Quando verranno salvate versioni precedenti, potrai verificarne le dimensioni qui."
   },
+  "recovery": {
+    "trashed": "Spostati nel cestino · {{num}}",
+    "undo": "Annulla",
+    "restoreTo": "Ripristina in",
+    "destination": "Ripristina in <0></0>",
+    "viewTrash": "Apri cestino",
+    "restored": "Ripristinati · {{num}}",
+    "pending": "Ripristino non confermato per {{num}} elementi. Riprova o scegli un’altra cartella.",
+    "partial": "Ripristinati · {{success}}. In attesa · {{num}}.",
+    "unconfirmed": "Nessun dettaglio ricevuto sul ripristino. Controlla il cestino."
+  },
   "navbar": {
     "notBefore": "Non prima di",
     "notAfter": "Non dopo",

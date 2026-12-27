@@ -81,12 +81,18 @@ export const saveAsDialogPromisePool: {
   };
 } = {};
 
+let deleteSequence = 0;
 export function deleteConfirmation(index: number, files: FileResponse[]): AppThunk<Promise<DeleteOption>> {
-  return async (dispatch, _getState) => {
-    const id = promiseId();
+  return async (dispatch, getState) => {
+    const previous = getState().fileManager[index];
+    if (previous.deleteFileModalLoading && previous.deleteFileModalOpen) throw new Error("Delete in progress");
+    if (previous.deleteFileModalPromiseId) deleteDialogPromisePool[previous.deleteFileModalPromiseId]?.reject("cancel");
+    const id = "delete-" + ++deleteSequence;
     return new Promise<DeleteOption>((resolve, reject) => {
       deleteDialogPromisePool[id] = { resolve, reject };
       dispatch(setFileDeleteModal({ index, value: [true, files, id, false] }));
+    }).finally(() => {
+      delete deleteDialogPromisePool[id];
     });
   };
 }

@@ -6,10 +6,12 @@ import { DefaultCloseAction } from "../../component/Common/Snackbar/snackbar.tsx
 import { router } from "../../router";
 import SessionManager, { UserSettings } from "../../session";
 import { refreshTimeZone } from "../../util/datetime.ts";
-import { clearSessionCache } from "../fileManagerSlice.ts";
+import { clearSessionCache, resetFileManager } from "../fileManagerSlice.ts";
 import {
   closeDesktopMountSetupDialog,
+  closeLockConflictDialog,
   closeMusicPlayer,
+  closePathSelectionDialog,
   closeSidebar,
   closeVersionControlDialog,
   setDarkMode,
@@ -20,6 +22,7 @@ import {
   setUserInfoCache,
 } from "../globalStateSlice.ts";
 import { AppThunk } from "../store.ts";
+import { deleteDialogPromisePool, generalDialogPromisePool, pathSelectionDialogPromisePool } from "./dialog";
 import { longRunningTaskWithSnackbar } from "./file.ts";
 import { updateSiteConfig } from "./site.ts";
 
@@ -37,7 +40,18 @@ export function refreshUserSession(session: LoginResponse, redirect: string | nu
 }
 
 export function setTargetSession(session: LoginResponse): AppThunk {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
+    const { fileManager, globalState } = getState();
+    const deletion = fileManager[0].deleteFileModalPromiseId;
+    if (deletion) deleteDialogPromisePool[deletion]?.reject("cancel");
+    if (globalState.pathSelectDialogVariant === "restore" && globalState.pathSelectPromiseId) {
+      pathSelectionDialogPromisePool[globalState.pathSelectPromiseId]?.resolve();
+      dispatch(closePathSelectionDialog());
+    }
+    if (globalState.lockConflictDialogOpen && globalState.lockConflictPromiseId) {
+      generalDialogPromisePool[globalState.lockConflictPromiseId]?.reject("cancel");
+      dispatch(closeLockConflictDialog());
+    }
     SessionManager.upsert(session);
     dispatch(setPreferredTheme(session.user.preferred_theme ?? ""));
     if (session.user.language) {
@@ -51,6 +65,8 @@ export function setTargetSession(session: LoginResponse): AppThunk {
     dispatch(closeVersionControlDialog());
     dispatch(setSearchPopup(false));
     dispatch(clearSessionCache({ index: 0, value: undefined }));
+    dispatch(clearSessionCache({ index: 1, value: undefined }));
+    dispatch(resetFileManager(1));
     refreshTimeZone();
   };
 }

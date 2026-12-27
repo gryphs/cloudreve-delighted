@@ -234,6 +234,17 @@
     "emptyVersions": "尚無歷史版本",
     "emptyVersionsHint": "當檔案保留歷史版本，就能在這裡查看它們使用的空間。"
   },
+  "recovery": {
+    "trashed": "已將 {{num}} 個項目移至資源回收筒",
+    "undo": "復原",
+    "restoreTo": "還原到",
+    "destination": "還原到 <0></0>",
+    "viewTrash": "檢視資源回收筒",
+    "restored": "已還原 {{num}} 個項目",
+    "pending": "尚未確認 {{num}} 個項目是否已還原。可重試或選擇其他資料夾。",
+    "partial": "已還原 {{success}} 個項目，尚有 {{num}} 個待處理。",
+    "unconfirmed": "未收到還原明細，請至資源回收筒確認。"
+  },
   "navbar": {
     "notBefore": "不早於",
     "notAfter": "不晚於",

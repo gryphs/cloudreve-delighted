@@ -63,7 +63,7 @@ import {
 } from "../globalStateSlice.ts";
 import { Viewers, ViewersByID } from "../siteConfigSlice.ts";
 import { AppThunk } from "../store.ts";
-import { promiseId } from "./dialog.ts";
+import { deleteDialogPromisePool, promiseId } from "./dialog.ts";
 import { deleteFile, openFile, openFileContextMenu, openSidebar } from "./file.ts";
 import { queueLoadShareInfo } from "./share.ts";
 import { openViewer } from "./viewer.ts";
@@ -443,7 +443,10 @@ export function loadChild(index: number, path: string, beforeLoad?: () => void):
           order_direction: fileManager[index].sortDirection,
         }),
       );
-      if (SessionManager.currentLoginOrNull()?.user.id === accountId) {
+      if (
+        SessionManager.currentLoginOrNull()?.user.id === accountId &&
+        fileManager[index].treeRevision === getState().fileManager[index].treeRevision
+      ) {
         dispatch(appendTreeCache({ index, value: [listRes.files, path] }));
       }
     } catch {
@@ -676,7 +679,9 @@ export function uploadFromClipboard(index: number): AppThunk {
 }
 
 export function resetFm(index: number): AppThunk {
-  return async (dispatch, _getState) => {
+  return async (dispatch, getState) => {
+    const pending = getState().fileManager[index].deleteFileModalPromiseId;
+    if (pending) deleteDialogPromisePool[pending]?.reject("cancel");
     currentRequests.delete(index);
     dispatch(resetFileManager(index));
     if (index === FileManagerIndex.main) dispatch(closeSidebar());

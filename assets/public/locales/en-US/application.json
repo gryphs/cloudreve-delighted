@@ -230,6 +230,17 @@
     "emptyVersions": "No previous versions",
     "emptyVersionsHint": "When a file keeps older versions, you can review their size here."
   },
+  "recovery": {
+    "trashed": "Moved to Trash · {{num}}",
+    "undo": "Undo",
+    "restoreTo": "Restore to",
+    "destination": "Restore to <0></0>",
+    "viewTrash": "View Trash",
+    "restored": "Restored · {{num}}",
+    "pending": "Restore unconfirmed for {{num}}. Retry or choose another folder.",
+    "partial": "Restored · {{success}}. Still pending · {{num}}.",
+    "unconfirmed": "No restore details received. Check Trash to confirm."
+  },
   "navbar": {
     "notBefore": "Not before",
     "notAfter": "Not after",
