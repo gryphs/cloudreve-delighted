@@ -1,8 +1,11 @@
 package util
 
 import (
-	"github.com/stretchr/testify/assert"
+	"path/filepath"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExists(t *testing.T) {
@@ -12,22 +15,14 @@ func TestExists(t *testing.T) {
 }
 
 func TestCreatNestedFile(t *testing.T) {
-	asserts := assert.New(t)
-
-	// 父目录不存在
-	{
-		file, err := CreatNestedFile("test/nest.txt")
-		asserts.NoError(err)
-		asserts.NoError(file.Close())
-		asserts.FileExists("test/nest.txt")
-	}
-
-	// 父目录存在
-	{
-		file, err := CreatNestedFile("test/direct.txt")
-		asserts.NoError(err)
-		asserts.NoError(file.Close())
-		asserts.FileExists("test/direct.txt")
+	dir := filepath.Join(t.TempDir(), "test")
+	// The first call creates the directory, the second reuses it.
+	for _, name := range []string{"nest.txt", "direct.txt"} {
+		path := filepath.Join(dir, name)
+		file, err := CreatNestedFile(path)
+		require.NoError(t, err)
+		require.NoError(t, file.Close())
+		assert.FileExists(t, path)
 	}
 }
 

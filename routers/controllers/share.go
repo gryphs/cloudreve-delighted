@@ -5,6 +5,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/service/share"
 	"github.com/gin-gonic/gin"
+	"io"
 	"net/http"
 )
 
@@ -85,4 +86,18 @@ func BatchDeleteShare(c *gin.Context) {
 func ShareRedirect(c *gin.Context) {
 	service := ParametersFromContext[*share.ShortLinkRedirectService](c, share.ShortLinkRedirectParamCtx{})
 	c.Redirect(http.StatusFound, service.RedirectTo(c))
+}
+
+func Checkout(c *gin.Context) {
+	result, err := share.Checkout(c)
+	respond(c, result, err)
+}
+
+func StripeWebhook(c *gin.Context) {
+	raw, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 1048576))
+	if err != nil {
+		c.Status(http.StatusBadRequest)
+		return
+	}
+	c.Status(share.StripeWebhook(c, raw))
 }

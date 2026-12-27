@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -72,27 +71,20 @@ func (service *SingleStoragePolicyService) Delete(c *gin.Context) error {
 	dep := dependency.FromContext(c)
 	storagePolicyClient := dep.StoragePolicyClient()
 
-	ctx := context.WithValue(c, inventory.LoadStoragePolicyGroup{}, true)
-	ctx = context.WithValue(ctx, inventory.SkipStoragePolicyCache{}, true)
+	ctx := context.WithValue(c, inventory.SkipStoragePolicyCache{}, true)
 	policy, err := storagePolicyClient.GetPolicyByID(ctx, service.ID)
 	if err != nil {
 		return serializer.NewError(serializer.CodePolicyNotExist, "", err)
 	}
 
+	if err := loadPolicyGroups(c, dep, policy); err != nil {
+		return err
+	}
 	// If policy is used by groups, return error
 	if len(policy.Edges.Groups) > 0 {
 		return serializer.NewError(serializer.CodePolicyUsedByGroups, strconv.Itoa(len(policy.Edges.Groups)), nil)
 	}
 
-	groups, err := dep.GroupClient().ListAll(c)
-	if err != nil {
-		return err
-	}
-	for _, g := range groups {
-		if g.Settings != nil && slices.Contains(g.Settings.PolicyIDs, service.ID) {
-			return serializer.NewError(serializer.CodePolicyUsedByGroups, g.Name, nil)
-		}
-	}
 	pools, err := storagePolicyClient.ListPolicyByType(c, "load_balance")
 	if err != nil {
 		return err
@@ -148,8 +140,12 @@ func (service *SlavePingService) Test(c *gin.Context) error {
 
 	version := constants.BackendVersion
 
-	if strings.TrimSuffix(res.Data.(string), "-pro") != version {
-		return serializer.NewError(serializer.CodeVersionMismatch, "Master: "+res.Data.(string)+", Slave: "+version, nil)
+	if res.Code != 0 {
+		return serializer.NewErrorFromResponse(res)
+	}
+	masterVersion, ok := res.Data.(string)
+	if !ok || strings.TrimSuffix(masterVersion, "-pro") != version {
+		return serializer.NewError(serializer.CodeVersionMismatch, "Master: "+masterVersion+", Slave: "+version, nil)
 	}
 
 	return nil
@@ -212,13 +208,43 @@ const (
 	policyTypeCondition = "policy_type"
 )
 
+// Group storage_policy_id is the default policy, while secondary assignments
+// are stored in settings. Resolve both with one query for the entire page.
+func loadPolicyGroups(ctx context.Context, d dependency.Dep, policies ...*ent.StoragePolicy) error {
+	if len(policies) == 0 {
+		return nil
+	}
+	groups, err := d.GroupClient().ListAll(ctx)
+	if err != nil {
+		return serializer.NewError(serializer.CodeDBError, "Failed to list storage policy groups", err)
+	}
+	byID := make(map[int]*ent.StoragePolicy, len(policies))
+	for _, policy := range policies {
+		byID[policy.ID] = policy
+		policy.Edges.Groups = nil
+	}
+	for _, g := range groups {
+		if p := byID[g.StoragePolicyID]; p != nil {
+			p.Edges.Groups = append(p.Edges.Groups, g)
+		}
+		if g.Settings == nil {
+			continue
+		}
+		for _, id := range g.Settings.PolicyIDs {
+			if p := byID[id]; p != nil && id != g.StoragePolicyID {
+				p.Edges.Groups = append(p.Edges.Groups, g)
+			}
+		}
+	}
+	return nil
+}
+
 // Policies 列出存储策略
 func (service *AdminListService) Policies(c *gin.Context) (*ListPolicyResponse, error) {
 	dep := dependency.FromContext(c)
 	storagePolicyClient := dep.StoragePolicyClient()
 
-	ctx := context.WithValue(c, inventory.LoadStoragePolicyGroup{}, true)
-	res, err := storagePolicyClient.ListPolicies(ctx, &inventory.ListPolicyParameters{
+	res, err := storagePolicyClient.ListPolicies(c, &inventory.ListPolicyParameters{
 		PaginationArgs: &inventory.PaginationArgs{
 			Page:     service.Page - 1,
 			PageSize: service.PageSize,
@@ -232,6 +258,9 @@ func (service *AdminListService) Policies(c *gin.Context) (*ListPolicyResponse, 
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to list policies", err)
 	}
 
+	if err := loadPolicyGroups(c, dep, res.Policies...); err != nil {
+		return nil, err
+	}
 	return &ListPolicyResponse{
 		Pagination: res.PaginationResults,
 		Policies:   res.Policies,
@@ -253,13 +282,15 @@ func (service *SingleStoragePolicyService) Get(c *gin.Context) (*GetStoragePolic
 	dep := dependency.FromContext(c)
 	storagePolicyClient := dep.StoragePolicyClient()
 
-	ctx := context.WithValue(c, inventory.LoadStoragePolicyGroup{}, true)
-	ctx = context.WithValue(ctx, inventory.SkipStoragePolicyCache{}, true)
+	ctx := context.WithValue(c, inventory.SkipStoragePolicyCache{}, true)
 	policy, err := storagePolicyClient.GetPolicyByID(ctx, service.ID)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to get policy", err)
 	}
 
+	if err := loadPolicyGroups(c, dep, policy); err != nil {
+		return nil, err
+	}
 	res := &GetStoragePolicyResponse{StoragePolicy: policy}
 	if c.Query(countEntityQuery) != "" {
 		count, size, err := dep.FileClient().CountEntityByStoragePolicyID(ctx, service.ID)

@@ -1,9 +1,9 @@
 """Integration tests for a locally built image, with fresh, test-only volumes."""
 
+import argparse
 import os
 import secrets
 import subprocess
-import sys
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -37,7 +37,7 @@ def wait(base, container, *, legacy=False):
         assert problem not in logs.stdout + logs.stderr, problem
 
 
-def sqlite(image, previous=None):
+def sqlite(image, previous=None, *, upstream=False):
     name = "delighted-" + secrets.token_hex(6)
     volume = name + "-data"
     docker("volume", "create", volume)
@@ -52,16 +52,37 @@ def sqlite(image, previous=None):
 
     try:
         if previous:
-            print("Testing the upgrade from the original Delighted release.")
+            print("Testing upgrade from", previous)
             source = start(previous)
             admin = Client(source).login("upgrade")
             admin.upload("cloudreve://my/before.txt")
+            member = Client(source).login("subscriber")
+            link = admin.share("cloudreve://my/before.txt", price=0 if upstream else 3)
+            if not upstream:
+                profile = admin.call("/admin/user/2")
+                profile["credits"] = 10
+                admin.call("/admin/user/2", {"user": profile}, "PUT")
+                member.call("/share/" + link + "/purchase", {"price": 3})
+            paid_file = "cloudreve://" + link + "@share/before.txt"
+            assert member.download(paid_file) == b"hello"
             docker("stop", name)
             docker("rm", name)
             admin.base = start(image)
             admin.relogin()
-            assert admin.info("cloudreve://my/before.txt")["size"] == 5
-            print("Upgrade preserved the database and existing file.")
+            member.base = admin.base
+            member.relogin()
+            assert admin.download("cloudreve://my/before.txt") == b"hello"
+            assert member.download(paid_file) == b"hello"
+            if upstream:
+                assert admin.call("/site/config/basic")["abuse_captcha"]
+                assert admin.call("/session/logins")
+                assert not admin.call("/admin/user/1").get("credits")
+                print("Upstream upgrade preserved users, file contents and share access.")
+                return
+            member.call("/share/" + link + "/purchase", {"price": 3})
+            assert admin.call("/admin/user/1")["credits"] == 3
+            assert admin.call("/admin/user/2")["credits"] == 7
+            print("Upgrade preserved the database, file, access rights and existing purchase.")
             return
         print("Testing a new SQLite deployment.")
         base = start(image)
@@ -119,9 +140,58 @@ def postgres(image):
         directory.cleanup()
 
 
+def mariadb(image, database):
+    print("Testing a new MariaDB deployment.")
+    name = "delighted-" + secrets.token_hex(6)
+    db = name + "-db"
+    password = secrets.token_hex(18)
+    docker("network", "create", name)
+    try:
+        docker("run", "-d", "--name", db, "--network", name,
+               "-e", "MARIADB_DATABASE=cloudreve", "-e", "MARIADB_USER=cloudreve",
+               "-e", "MARIADB_PASSWORD=" + password, "-e", "MARIADB_RANDOM_ROOT_PASSWORD=1", database)
+        for _ in range(90):
+            ready = subprocess.run(["docker", "exec", db, "healthcheck.sh", "--connect", "--innodb_initialized"],
+                                   capture_output=True, timeout=15)
+            if not ready.returncode:
+                break
+            time.sleep(1)
+        else:
+            raise AssertionError("MariaDB was not ready in time")
+        docker("run", "-d", "--name", name, "--network", name, "-p", "127.0.0.1::5212",
+               "-e", "CR_CONF_Database.Type=mariadb", "-e", "CR_CONF_Database.Host=" + db,
+               "-e", "CR_CONF_Database.Port=3306", "-e", "CR_CONF_Database.User=cloudreve",
+               "-e", "CR_CONF_Database.Password=" + password, "-e", "CR_CONF_Database.Name=cloudreve", image)
+        def address():
+            host = docker("port", name, "5212/tcp", output=True).strip()
+            base = "http://" + host + "/api/v4"
+            wait(base, name)
+            return base
+        state = verify(address())
+        count = docker("exec", db, "sh", "-ec",
+                       'MYSQL_PWD="$MARIADB_PASSWORD" mariadb -N -u cloudreve cloudreve -e "SELECT COUNT(*) FROM users"',
+                       output=True).strip()
+        assert count == "3"
+        docker("restart", name)
+        state[0].base = state[1].base = address()
+        verify_restart(*state)
+    finally:
+        docker("rm", "-fv", name, db, check=False)
+        docker("network", "rm", name, check=False)
+
+
 if __name__ == "__main__":
-    tag = sys.argv[1]
-    sqlite(tag)
-    postgres(tag)
-    if len(sys.argv) > 2:
-        sqlite(tag, sys.argv[2])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image")
+    parser.add_argument("previous", nargs="?", help="Previous Delighted image for an in-place upgrade")
+    parser.add_argument("--upstream", help="Cloudreve image for an in-place upgrade")
+    parser.add_argument("--mariadb", help="MariaDB image for additional database coverage")
+    args = parser.parse_args()
+    sqlite(args.image)
+    postgres(args.image)
+    if args.mariadb:
+        mariadb(args.image, args.mariadb)
+    if args.previous:
+        sqlite(args.image, args.previous)
+    if args.upstream:
+        sqlite(args.image, args.upstream, upstream=True)

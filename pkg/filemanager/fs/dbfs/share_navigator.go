@@ -132,6 +132,9 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 	}
 
 	n.share = share
+	if !inventory.CanViewShare(share, n.user, n.hasher) {
+		return nil, ErrShareNotFound
+	}
 	if n.owner.ID != n.user.ID && share.Props != nil && share.Props.Price > 0 && !inventory.FreeShares(n.user) && !inventory.Purchased(ctx, n.shareClient, share.ID, n.user.ID) {
 		return nil, ErrNotPurchased
 	}
@@ -152,6 +155,7 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 	n.shareRoot.Path[pathIndexUser] = path.Root()
 	n.shareRoot.OwnerModel = n.owner
 	n.shareRoot.IsUserRoot = true
+	n.shareRoot.hideHistory = n.owner.ID != n.user.ID
 	n.shareRoot.disableView = (share.Props == nil || !share.Props.ShareView) && n.user.ID != n.owner.ID
 	if n.rights(n.shareRoot)&inventory.View == 0 {
 		return nil, ErrShareNotFound
@@ -327,7 +331,10 @@ func (n *shareNavigator) FollowTx(ctx context.Context) (func(), error) {
 		return nil, err
 	}
 
-	newSharClient, _, _, err := inventory.WithTx(ctx, n.shareClient)
+	newShareClient, _, _, err := inventory.WithTx(ctx, n.shareClient)
+	if err != nil {
+		return nil, err
+	}
 
 	oldFileClient, oldShareClient := n.fileClient, n.shareClient
 	revert := func() {
@@ -337,7 +344,7 @@ func (n *shareNavigator) FollowTx(ctx context.Context) (func(), error) {
 	}
 
 	n.fileClient = newFileClient
-	n.shareClient = newSharClient
+	n.shareClient = newShareClient
 	n.baseNavigator.fileClient = newFileClient
 	return revert, nil
 }
@@ -348,6 +355,14 @@ func (n *shareNavigator) ExecuteHook(ctx context.Context, hookType fs.HookType, 
 		return n.shareClient.Downloaded(ctx, n.share)
 	}
 	return nil
+}
+
+// Only downloads may omit inaccessible children. Mutations still require
+// permission for the entire tree and use Walk below.
+func (n *shareNavigator) walkVisible(ctx context.Context, files []*File, limit, depth int, f WalkFunc) error {
+	return n.baseNavigator.walkFiltered(ctx, files, limit, depth, f, func(file *File) bool {
+		return n.rights(file)&inventory.View != 0
+	})
 }
 
 func (n *shareNavigator) Walk(ctx context.Context, levelFiles []*File, limit, depth int, f WalkFunc) error {

@@ -76,7 +76,7 @@ func CurrentUser() gin.HandlerFunc {
 func SetUserCtx(c *gin.Context, uid int) error {
 	dep := dependency.FromContext(c)
 	userClient := dep.UserClient()
-	loginUser, err := userClient.GetLoginUserByID(c, uid)
+	loginUser, err := userClient.GetLoginUserByID(c.Request.Context(), uid)
 	if err != nil {
 		return serializer.NewError(serializer.CodeDBError, "failed to get login user", err)
 	}
@@ -133,7 +133,7 @@ func WebDAVAuth() gin.HandlerFunc {
 		dep := dependency.FromContext(c)
 		l := dep.Logger()
 		userClient := dep.UserClient()
-		expectedUser, err := userClient.GetActiveByDavAccount(c, username, password)
+		expectedUser, err := userClient.GetActiveByDavAccount(c.Request.Context(), username, password)
 		if err != nil {
 			if username == "" {
 				if u, err := userClient.GetByEmail(c, username); err == nil {

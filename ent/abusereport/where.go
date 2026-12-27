@@ -89,6 +89,16 @@ func Resolved(v bool) predicate.AbuseReport {
 	return predicate.AbuseReport(sql.FieldEQ(FieldResolved, v))
 }
 
+// ResolvedBy applies equality check predicate on the "resolved_by" field. It's identical to ResolvedByEQ.
+func ResolvedBy(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldEQ(FieldResolvedBy, v))
+}
+
+// ResolvedAt applies equality check predicate on the "resolved_at" field. It's identical to ResolvedAtEQ.
+func ResolvedAt(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldEQ(FieldResolvedAt, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.AbuseReport {
 	return predicate.AbuseReport(sql.FieldEQ(FieldCreatedAt, v))
@@ -412,6 +422,106 @@ func ResolvedEQ(v bool) predicate.AbuseReport {
 // ResolvedNEQ applies the NEQ predicate on the "resolved" field.
 func ResolvedNEQ(v bool) predicate.AbuseReport {
 	return predicate.AbuseReport(sql.FieldNEQ(FieldResolved, v))
+}
+
+// ResolvedByEQ applies the EQ predicate on the "resolved_by" field.
+func ResolvedByEQ(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldEQ(FieldResolvedBy, v))
+}
+
+// ResolvedByNEQ applies the NEQ predicate on the "resolved_by" field.
+func ResolvedByNEQ(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNEQ(FieldResolvedBy, v))
+}
+
+// ResolvedByIn applies the In predicate on the "resolved_by" field.
+func ResolvedByIn(vs ...int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldIn(FieldResolvedBy, vs...))
+}
+
+// ResolvedByNotIn applies the NotIn predicate on the "resolved_by" field.
+func ResolvedByNotIn(vs ...int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNotIn(FieldResolvedBy, vs...))
+}
+
+// ResolvedByGT applies the GT predicate on the "resolved_by" field.
+func ResolvedByGT(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldGT(FieldResolvedBy, v))
+}
+
+// ResolvedByGTE applies the GTE predicate on the "resolved_by" field.
+func ResolvedByGTE(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldGTE(FieldResolvedBy, v))
+}
+
+// ResolvedByLT applies the LT predicate on the "resolved_by" field.
+func ResolvedByLT(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldLT(FieldResolvedBy, v))
+}
+
+// ResolvedByLTE applies the LTE predicate on the "resolved_by" field.
+func ResolvedByLTE(v int) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldLTE(FieldResolvedBy, v))
+}
+
+// ResolvedByIsNil applies the IsNil predicate on the "resolved_by" field.
+func ResolvedByIsNil() predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldIsNull(FieldResolvedBy))
+}
+
+// ResolvedByNotNil applies the NotNil predicate on the "resolved_by" field.
+func ResolvedByNotNil() predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNotNull(FieldResolvedBy))
+}
+
+// ResolvedAtEQ applies the EQ predicate on the "resolved_at" field.
+func ResolvedAtEQ(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldEQ(FieldResolvedAt, v))
+}
+
+// ResolvedAtNEQ applies the NEQ predicate on the "resolved_at" field.
+func ResolvedAtNEQ(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNEQ(FieldResolvedAt, v))
+}
+
+// ResolvedAtIn applies the In predicate on the "resolved_at" field.
+func ResolvedAtIn(vs ...time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldIn(FieldResolvedAt, vs...))
+}
+
+// ResolvedAtNotIn applies the NotIn predicate on the "resolved_at" field.
+func ResolvedAtNotIn(vs ...time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNotIn(FieldResolvedAt, vs...))
+}
+
+// ResolvedAtGT applies the GT predicate on the "resolved_at" field.
+func ResolvedAtGT(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldGT(FieldResolvedAt, v))
+}
+
+// ResolvedAtGTE applies the GTE predicate on the "resolved_at" field.
+func ResolvedAtGTE(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldGTE(FieldResolvedAt, v))
+}
+
+// ResolvedAtLT applies the LT predicate on the "resolved_at" field.
+func ResolvedAtLT(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldLT(FieldResolvedAt, v))
+}
+
+// ResolvedAtLTE applies the LTE predicate on the "resolved_at" field.
+func ResolvedAtLTE(v time.Time) predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldLTE(FieldResolvedAt, v))
+}
+
+// ResolvedAtIsNil applies the IsNil predicate on the "resolved_at" field.
+func ResolvedAtIsNil() predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldIsNull(FieldResolvedAt))
+}
+
+// ResolvedAtNotNil applies the NotNil predicate on the "resolved_at" field.
+func ResolvedAtNotNil() predicate.AbuseReport {
+	return predicate.AbuseReport(sql.FieldNotNull(FieldResolvedAt))
 }
 
 // And groups predicates with the AND operator between them.

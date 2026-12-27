@@ -70,22 +70,25 @@ const (
 // AbuseReportMutation represents an operation that mutates the AbuseReport nodes in the graph.
 type AbuseReportMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	created_at    *time.Time
-	actor         *int
-	addactor      *int
-	kind          *string
-	target        *int
-	addtarget     *int
-	reason        *string
-	detail        *string
-	resolved      *bool
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*AbuseReport, error)
-	predicates    []predicate.AbuseReport
+	op             Op
+	typ            string
+	id             *int
+	created_at     *time.Time
+	actor          *int
+	addactor       *int
+	kind           *string
+	target         *int
+	addtarget      *int
+	reason         *string
+	detail         *string
+	resolved       *bool
+	resolved_by    *int
+	addresolved_by *int
+	resolved_at    *time.Time
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*AbuseReport, error)
+	predicates     []predicate.AbuseReport
 }
 
 var _ ent.Mutation = (*AbuseReportMutation)(nil)
@@ -478,6 +481,125 @@ func (m *AbuseReportMutation) ResetResolved() {
 	m.resolved = nil
 }
 
+// SetResolvedBy sets the "resolved_by" field.
+func (m *AbuseReportMutation) SetResolvedBy(i int) {
+	m.resolved_by = &i
+	m.addresolved_by = nil
+}
+
+// ResolvedBy returns the value of the "resolved_by" field in the mutation.
+func (m *AbuseReportMutation) ResolvedBy() (r int, exists bool) {
+	v := m.resolved_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResolvedBy returns the old "resolved_by" field's value of the AbuseReport entity.
+// If the AbuseReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbuseReportMutation) OldResolvedBy(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResolvedBy is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResolvedBy requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResolvedBy: %w", err)
+	}
+	return oldValue.ResolvedBy, nil
+}
+
+// AddResolvedBy adds i to the "resolved_by" field.
+func (m *AbuseReportMutation) AddResolvedBy(i int) {
+	if m.addresolved_by != nil {
+		*m.addresolved_by += i
+	} else {
+		m.addresolved_by = &i
+	}
+}
+
+// AddedResolvedBy returns the value that was added to the "resolved_by" field in this mutation.
+func (m *AbuseReportMutation) AddedResolvedBy() (r int, exists bool) {
+	v := m.addresolved_by
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (m *AbuseReportMutation) ClearResolvedBy() {
+	m.resolved_by = nil
+	m.addresolved_by = nil
+	m.clearedFields[abusereport.FieldResolvedBy] = struct{}{}
+}
+
+// ResolvedByCleared returns if the "resolved_by" field was cleared in this mutation.
+func (m *AbuseReportMutation) ResolvedByCleared() bool {
+	_, ok := m.clearedFields[abusereport.FieldResolvedBy]
+	return ok
+}
+
+// ResetResolvedBy resets all changes to the "resolved_by" field.
+func (m *AbuseReportMutation) ResetResolvedBy() {
+	m.resolved_by = nil
+	m.addresolved_by = nil
+	delete(m.clearedFields, abusereport.FieldResolvedBy)
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (m *AbuseReportMutation) SetResolvedAt(t time.Time) {
+	m.resolved_at = &t
+}
+
+// ResolvedAt returns the value of the "resolved_at" field in the mutation.
+func (m *AbuseReportMutation) ResolvedAt() (r time.Time, exists bool) {
+	v := m.resolved_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResolvedAt returns the old "resolved_at" field's value of the AbuseReport entity.
+// If the AbuseReport object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AbuseReportMutation) OldResolvedAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResolvedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResolvedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResolvedAt: %w", err)
+	}
+	return oldValue.ResolvedAt, nil
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (m *AbuseReportMutation) ClearResolvedAt() {
+	m.resolved_at = nil
+	m.clearedFields[abusereport.FieldResolvedAt] = struct{}{}
+}
+
+// ResolvedAtCleared returns if the "resolved_at" field was cleared in this mutation.
+func (m *AbuseReportMutation) ResolvedAtCleared() bool {
+	_, ok := m.clearedFields[abusereport.FieldResolvedAt]
+	return ok
+}
+
+// ResetResolvedAt resets all changes to the "resolved_at" field.
+func (m *AbuseReportMutation) ResetResolvedAt() {
+	m.resolved_at = nil
+	delete(m.clearedFields, abusereport.FieldResolvedAt)
+}
+
 // Where appends a list predicates to the AbuseReportMutation builder.
 func (m *AbuseReportMutation) Where(ps ...predicate.AbuseReport) {
 	m.predicates = append(m.predicates, ps...)
@@ -512,7 +634,7 @@ func (m *AbuseReportMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AbuseReportMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.created_at != nil {
 		fields = append(fields, abusereport.FieldCreatedAt)
 	}
@@ -533,6 +655,12 @@ func (m *AbuseReportMutation) Fields() []string {
 	}
 	if m.resolved != nil {
 		fields = append(fields, abusereport.FieldResolved)
+	}
+	if m.resolved_by != nil {
+		fields = append(fields, abusereport.FieldResolvedBy)
+	}
+	if m.resolved_at != nil {
+		fields = append(fields, abusereport.FieldResolvedAt)
 	}
 	return fields
 }
@@ -556,6 +684,10 @@ func (m *AbuseReportMutation) Field(name string) (ent.Value, bool) {
 		return m.Detail()
 	case abusereport.FieldResolved:
 		return m.Resolved()
+	case abusereport.FieldResolvedBy:
+		return m.ResolvedBy()
+	case abusereport.FieldResolvedAt:
+		return m.ResolvedAt()
 	}
 	return nil, false
 }
@@ -579,6 +711,10 @@ func (m *AbuseReportMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldDetail(ctx)
 	case abusereport.FieldResolved:
 		return m.OldResolved(ctx)
+	case abusereport.FieldResolvedBy:
+		return m.OldResolvedBy(ctx)
+	case abusereport.FieldResolvedAt:
+		return m.OldResolvedAt(ctx)
 	}
 	return nil, fmt.Errorf("unknown AbuseReport field %s", name)
 }
@@ -637,6 +773,20 @@ func (m *AbuseReportMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetResolved(v)
 		return nil
+	case abusereport.FieldResolvedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResolvedBy(v)
+		return nil
+	case abusereport.FieldResolvedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResolvedAt(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AbuseReport field %s", name)
 }
@@ -651,6 +801,9 @@ func (m *AbuseReportMutation) AddedFields() []string {
 	if m.addtarget != nil {
 		fields = append(fields, abusereport.FieldTarget)
 	}
+	if m.addresolved_by != nil {
+		fields = append(fields, abusereport.FieldResolvedBy)
+	}
 	return fields
 }
 
@@ -663,6 +816,8 @@ func (m *AbuseReportMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedActor()
 	case abusereport.FieldTarget:
 		return m.AddedTarget()
+	case abusereport.FieldResolvedBy:
+		return m.AddedResolvedBy()
 	}
 	return nil, false
 }
@@ -686,6 +841,13 @@ func (m *AbuseReportMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddTarget(v)
 		return nil
+	case abusereport.FieldResolvedBy:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddResolvedBy(v)
+		return nil
 	}
 	return fmt.Errorf("unknown AbuseReport numeric field %s", name)
 }
@@ -693,7 +855,14 @@ func (m *AbuseReportMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *AbuseReportMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(abusereport.FieldResolvedBy) {
+		fields = append(fields, abusereport.FieldResolvedBy)
+	}
+	if m.FieldCleared(abusereport.FieldResolvedAt) {
+		fields = append(fields, abusereport.FieldResolvedAt)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -706,6 +875,14 @@ func (m *AbuseReportMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *AbuseReportMutation) ClearField(name string) error {
+	switch name {
+	case abusereport.FieldResolvedBy:
+		m.ClearResolvedBy()
+		return nil
+	case abusereport.FieldResolvedAt:
+		m.ClearResolvedAt()
+		return nil
+	}
 	return fmt.Errorf("unknown AbuseReport nullable field %s", name)
 }
 
@@ -733,6 +910,12 @@ func (m *AbuseReportMutation) ResetField(name string) error {
 		return nil
 	case abusereport.FieldResolved:
 		m.ResetResolved()
+		return nil
+	case abusereport.FieldResolvedBy:
+		m.ResetResolvedBy()
+		return nil
+	case abusereport.FieldResolvedAt:
+		m.ResetResolvedAt()
 		return nil
 	}
 	return fmt.Errorf("unknown AbuseReport field %s", name)
@@ -789,23 +972,24 @@ func (m *AbuseReportMutation) ResetEdge(name string) error {
 // ActivityMutation represents an operation that mutates the Activity nodes in the graph.
 type ActivityMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	created_at    *time.Time
-	actor         *int
-	addactor      *int
-	action        *string
-	ip            *string
-	agent         *string
-	target        *int
-	addtarget     *int
-	status        *int
-	addstatus     *int
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Activity, error)
-	predicates    []predicate.Activity
+	op             Op
+	typ            string
+	id             *int
+	created_at     *time.Time
+	actor          *int
+	addactor       *int
+	action         *string
+	ip             *string
+	agent          *string
+	target         *int
+	addtarget      *int
+	status         *int
+	addstatus      *int
+	correlation_id *string
+	clearedFields  map[string]struct{}
+	done           bool
+	oldValue       func(context.Context) (*Activity, error)
+	predicates     []predicate.Activity
 }
 
 var _ ent.Mutation = (*ActivityMutation)(nil)
@@ -1218,6 +1402,42 @@ func (m *ActivityMutation) ResetStatus() {
 	m.addstatus = nil
 }
 
+// SetCorrelationID sets the "correlation_id" field.
+func (m *ActivityMutation) SetCorrelationID(s string) {
+	m.correlation_id = &s
+}
+
+// CorrelationID returns the value of the "correlation_id" field in the mutation.
+func (m *ActivityMutation) CorrelationID() (r string, exists bool) {
+	v := m.correlation_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCorrelationID returns the old "correlation_id" field's value of the Activity entity.
+// If the Activity object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ActivityMutation) OldCorrelationID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCorrelationID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCorrelationID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCorrelationID: %w", err)
+	}
+	return oldValue.CorrelationID, nil
+}
+
+// ResetCorrelationID resets all changes to the "correlation_id" field.
+func (m *ActivityMutation) ResetCorrelationID() {
+	m.correlation_id = nil
+}
+
 // Where appends a list predicates to the ActivityMutation builder.
 func (m *ActivityMutation) Where(ps ...predicate.Activity) {
 	m.predicates = append(m.predicates, ps...)
@@ -1252,7 +1472,7 @@ func (m *ActivityMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ActivityMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.created_at != nil {
 		fields = append(fields, activity.FieldCreatedAt)
 	}
@@ -1273,6 +1493,9 @@ func (m *ActivityMutation) Fields() []string {
 	}
 	if m.status != nil {
 		fields = append(fields, activity.FieldStatus)
+	}
+	if m.correlation_id != nil {
+		fields = append(fields, activity.FieldCorrelationID)
 	}
 	return fields
 }
@@ -1296,6 +1519,8 @@ func (m *ActivityMutation) Field(name string) (ent.Value, bool) {
 		return m.Target()
 	case activity.FieldStatus:
 		return m.Status()
+	case activity.FieldCorrelationID:
+		return m.CorrelationID()
 	}
 	return nil, false
 }
@@ -1319,6 +1544,8 @@ func (m *ActivityMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldTarget(ctx)
 	case activity.FieldStatus:
 		return m.OldStatus(ctx)
+	case activity.FieldCorrelationID:
+		return m.OldCorrelationID(ctx)
 	}
 	return nil, fmt.Errorf("unknown Activity field %s", name)
 }
@@ -1376,6 +1603,13 @@ func (m *ActivityMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetStatus(v)
+		return nil
+	case activity.FieldCorrelationID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCorrelationID(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Activity field %s", name)
@@ -1485,6 +1719,9 @@ func (m *ActivityMutation) ResetField(name string) error {
 		return nil
 	case activity.FieldStatus:
 		m.ResetStatus()
+		return nil
+	case activity.FieldCorrelationID:
+		m.ResetCorrelationID()
 		return nil
 	}
 	return fmt.Errorf("unknown Activity field %s", name)
@@ -12320,20 +12557,30 @@ func (m *PasskeyMutation) ResetEdge(name string) error {
 // PurchaseMutation represents an operation that mutates the Purchase nodes in the graph.
 type PurchaseMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int
-	created_at    *time.Time
-	buyer         *int
-	addbuyer      *int
-	link          *int
-	addlink       *int
-	cost          *int64
-	addcost       *int64
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*Purchase, error)
-	predicates    []predicate.Purchase
+	op                Op
+	typ               string
+	id                *int
+	created_at        *time.Time
+	buyer             *int
+	addbuyer          *int
+	link              *int
+	addlink           *int
+	cost              *int64
+	addcost           *int64
+	seller_percent    *int
+	addseller_percent *int
+	paid              *bool
+	ticket_hash       *string
+	session_id        *string
+	seller            *int
+	addseller         *int
+	amount            *int64
+	addamount         *int64
+	currency          *string
+	clearedFields     map[string]struct{}
+	done              bool
+	oldValue          func(context.Context) (*Purchase, error)
+	predicates        []predicate.Purchase
 }
 
 var _ ent.Mutation = (*PurchaseMutation)(nil)
@@ -12520,10 +12767,24 @@ func (m *PurchaseMutation) AddedBuyer() (r int, exists bool) {
 	return *v, true
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (m *PurchaseMutation) ClearBuyer() {
+	m.buyer = nil
+	m.addbuyer = nil
+	m.clearedFields[purchase.FieldBuyer] = struct{}{}
+}
+
+// BuyerCleared returns if the "buyer" field was cleared in this mutation.
+func (m *PurchaseMutation) BuyerCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldBuyer]
+	return ok
+}
+
 // ResetBuyer resets all changes to the "buyer" field.
 func (m *PurchaseMutation) ResetBuyer() {
 	m.buyer = nil
 	m.addbuyer = nil
+	delete(m.clearedFields, purchase.FieldBuyer)
 }
 
 // SetLink sets the "link" field.
@@ -12638,6 +12899,385 @@ func (m *PurchaseMutation) ResetCost() {
 	m.addcost = nil
 }
 
+// SetSellerPercent sets the "seller_percent" field.
+func (m *PurchaseMutation) SetSellerPercent(i int) {
+	m.seller_percent = &i
+	m.addseller_percent = nil
+}
+
+// SellerPercent returns the value of the "seller_percent" field in the mutation.
+func (m *PurchaseMutation) SellerPercent() (r int, exists bool) {
+	v := m.seller_percent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSellerPercent returns the old "seller_percent" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldSellerPercent(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSellerPercent is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSellerPercent requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSellerPercent: %w", err)
+	}
+	return oldValue.SellerPercent, nil
+}
+
+// AddSellerPercent adds i to the "seller_percent" field.
+func (m *PurchaseMutation) AddSellerPercent(i int) {
+	if m.addseller_percent != nil {
+		*m.addseller_percent += i
+	} else {
+		m.addseller_percent = &i
+	}
+}
+
+// AddedSellerPercent returns the value that was added to the "seller_percent" field in this mutation.
+func (m *PurchaseMutation) AddedSellerPercent() (r int, exists bool) {
+	v := m.addseller_percent
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSellerPercent resets all changes to the "seller_percent" field.
+func (m *PurchaseMutation) ResetSellerPercent() {
+	m.seller_percent = nil
+	m.addseller_percent = nil
+}
+
+// SetPaid sets the "paid" field.
+func (m *PurchaseMutation) SetPaid(b bool) {
+	m.paid = &b
+}
+
+// Paid returns the value of the "paid" field in the mutation.
+func (m *PurchaseMutation) Paid() (r bool, exists bool) {
+	v := m.paid
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPaid returns the old "paid" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldPaid(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPaid is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPaid requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPaid: %w", err)
+	}
+	return oldValue.Paid, nil
+}
+
+// ResetPaid resets all changes to the "paid" field.
+func (m *PurchaseMutation) ResetPaid() {
+	m.paid = nil
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (m *PurchaseMutation) SetTicketHash(s string) {
+	m.ticket_hash = &s
+}
+
+// TicketHash returns the value of the "ticket_hash" field in the mutation.
+func (m *PurchaseMutation) TicketHash() (r string, exists bool) {
+	v := m.ticket_hash
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTicketHash returns the old "ticket_hash" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldTicketHash(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTicketHash is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTicketHash requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTicketHash: %w", err)
+	}
+	return oldValue.TicketHash, nil
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (m *PurchaseMutation) ClearTicketHash() {
+	m.ticket_hash = nil
+	m.clearedFields[purchase.FieldTicketHash] = struct{}{}
+}
+
+// TicketHashCleared returns if the "ticket_hash" field was cleared in this mutation.
+func (m *PurchaseMutation) TicketHashCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldTicketHash]
+	return ok
+}
+
+// ResetTicketHash resets all changes to the "ticket_hash" field.
+func (m *PurchaseMutation) ResetTicketHash() {
+	m.ticket_hash = nil
+	delete(m.clearedFields, purchase.FieldTicketHash)
+}
+
+// SetSessionID sets the "session_id" field.
+func (m *PurchaseMutation) SetSessionID(s string) {
+	m.session_id = &s
+}
+
+// SessionID returns the value of the "session_id" field in the mutation.
+func (m *PurchaseMutation) SessionID() (r string, exists bool) {
+	v := m.session_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSessionID returns the old "session_id" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldSessionID(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSessionID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSessionID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSessionID: %w", err)
+	}
+	return oldValue.SessionID, nil
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (m *PurchaseMutation) ClearSessionID() {
+	m.session_id = nil
+	m.clearedFields[purchase.FieldSessionID] = struct{}{}
+}
+
+// SessionIDCleared returns if the "session_id" field was cleared in this mutation.
+func (m *PurchaseMutation) SessionIDCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldSessionID]
+	return ok
+}
+
+// ResetSessionID resets all changes to the "session_id" field.
+func (m *PurchaseMutation) ResetSessionID() {
+	m.session_id = nil
+	delete(m.clearedFields, purchase.FieldSessionID)
+}
+
+// SetSeller sets the "seller" field.
+func (m *PurchaseMutation) SetSeller(i int) {
+	m.seller = &i
+	m.addseller = nil
+}
+
+// Seller returns the value of the "seller" field in the mutation.
+func (m *PurchaseMutation) Seller() (r int, exists bool) {
+	v := m.seller
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSeller returns the old "seller" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldSeller(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSeller is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSeller requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSeller: %w", err)
+	}
+	return oldValue.Seller, nil
+}
+
+// AddSeller adds i to the "seller" field.
+func (m *PurchaseMutation) AddSeller(i int) {
+	if m.addseller != nil {
+		*m.addseller += i
+	} else {
+		m.addseller = &i
+	}
+}
+
+// AddedSeller returns the value that was added to the "seller" field in this mutation.
+func (m *PurchaseMutation) AddedSeller() (r int, exists bool) {
+	v := m.addseller
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (m *PurchaseMutation) ClearSeller() {
+	m.seller = nil
+	m.addseller = nil
+	m.clearedFields[purchase.FieldSeller] = struct{}{}
+}
+
+// SellerCleared returns if the "seller" field was cleared in this mutation.
+func (m *PurchaseMutation) SellerCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldSeller]
+	return ok
+}
+
+// ResetSeller resets all changes to the "seller" field.
+func (m *PurchaseMutation) ResetSeller() {
+	m.seller = nil
+	m.addseller = nil
+	delete(m.clearedFields, purchase.FieldSeller)
+}
+
+// SetAmount sets the "amount" field.
+func (m *PurchaseMutation) SetAmount(i int64) {
+	m.amount = &i
+	m.addamount = nil
+}
+
+// Amount returns the value of the "amount" field in the mutation.
+func (m *PurchaseMutation) Amount() (r int64, exists bool) {
+	v := m.amount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAmount returns the old "amount" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldAmount(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAmount is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAmount requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAmount: %w", err)
+	}
+	return oldValue.Amount, nil
+}
+
+// AddAmount adds i to the "amount" field.
+func (m *PurchaseMutation) AddAmount(i int64) {
+	if m.addamount != nil {
+		*m.addamount += i
+	} else {
+		m.addamount = &i
+	}
+}
+
+// AddedAmount returns the value that was added to the "amount" field in this mutation.
+func (m *PurchaseMutation) AddedAmount() (r int64, exists bool) {
+	v := m.addamount
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (m *PurchaseMutation) ClearAmount() {
+	m.amount = nil
+	m.addamount = nil
+	m.clearedFields[purchase.FieldAmount] = struct{}{}
+}
+
+// AmountCleared returns if the "amount" field was cleared in this mutation.
+func (m *PurchaseMutation) AmountCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldAmount]
+	return ok
+}
+
+// ResetAmount resets all changes to the "amount" field.
+func (m *PurchaseMutation) ResetAmount() {
+	m.amount = nil
+	m.addamount = nil
+	delete(m.clearedFields, purchase.FieldAmount)
+}
+
+// SetCurrency sets the "currency" field.
+func (m *PurchaseMutation) SetCurrency(s string) {
+	m.currency = &s
+}
+
+// Currency returns the value of the "currency" field in the mutation.
+func (m *PurchaseMutation) Currency() (r string, exists bool) {
+	v := m.currency
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCurrency returns the old "currency" field's value of the Purchase entity.
+// If the Purchase object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PurchaseMutation) OldCurrency(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCurrency is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCurrency requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCurrency: %w", err)
+	}
+	return oldValue.Currency, nil
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (m *PurchaseMutation) ClearCurrency() {
+	m.currency = nil
+	m.clearedFields[purchase.FieldCurrency] = struct{}{}
+}
+
+// CurrencyCleared returns if the "currency" field was cleared in this mutation.
+func (m *PurchaseMutation) CurrencyCleared() bool {
+	_, ok := m.clearedFields[purchase.FieldCurrency]
+	return ok
+}
+
+// ResetCurrency resets all changes to the "currency" field.
+func (m *PurchaseMutation) ResetCurrency() {
+	m.currency = nil
+	delete(m.clearedFields, purchase.FieldCurrency)
+}
+
 // Where appends a list predicates to the PurchaseMutation builder.
 func (m *PurchaseMutation) Where(ps ...predicate.Purchase) {
 	m.predicates = append(m.predicates, ps...)
@@ -12672,7 +13312,7 @@ func (m *PurchaseMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PurchaseMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 11)
 	if m.created_at != nil {
 		fields = append(fields, purchase.FieldCreatedAt)
 	}
@@ -12684,6 +13324,27 @@ func (m *PurchaseMutation) Fields() []string {
 	}
 	if m.cost != nil {
 		fields = append(fields, purchase.FieldCost)
+	}
+	if m.seller_percent != nil {
+		fields = append(fields, purchase.FieldSellerPercent)
+	}
+	if m.paid != nil {
+		fields = append(fields, purchase.FieldPaid)
+	}
+	if m.ticket_hash != nil {
+		fields = append(fields, purchase.FieldTicketHash)
+	}
+	if m.session_id != nil {
+		fields = append(fields, purchase.FieldSessionID)
+	}
+	if m.seller != nil {
+		fields = append(fields, purchase.FieldSeller)
+	}
+	if m.amount != nil {
+		fields = append(fields, purchase.FieldAmount)
+	}
+	if m.currency != nil {
+		fields = append(fields, purchase.FieldCurrency)
 	}
 	return fields
 }
@@ -12701,6 +13362,20 @@ func (m *PurchaseMutation) Field(name string) (ent.Value, bool) {
 		return m.Link()
 	case purchase.FieldCost:
 		return m.Cost()
+	case purchase.FieldSellerPercent:
+		return m.SellerPercent()
+	case purchase.FieldPaid:
+		return m.Paid()
+	case purchase.FieldTicketHash:
+		return m.TicketHash()
+	case purchase.FieldSessionID:
+		return m.SessionID()
+	case purchase.FieldSeller:
+		return m.Seller()
+	case purchase.FieldAmount:
+		return m.Amount()
+	case purchase.FieldCurrency:
+		return m.Currency()
 	}
 	return nil, false
 }
@@ -12718,6 +13393,20 @@ func (m *PurchaseMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldLink(ctx)
 	case purchase.FieldCost:
 		return m.OldCost(ctx)
+	case purchase.FieldSellerPercent:
+		return m.OldSellerPercent(ctx)
+	case purchase.FieldPaid:
+		return m.OldPaid(ctx)
+	case purchase.FieldTicketHash:
+		return m.OldTicketHash(ctx)
+	case purchase.FieldSessionID:
+		return m.OldSessionID(ctx)
+	case purchase.FieldSeller:
+		return m.OldSeller(ctx)
+	case purchase.FieldAmount:
+		return m.OldAmount(ctx)
+	case purchase.FieldCurrency:
+		return m.OldCurrency(ctx)
 	}
 	return nil, fmt.Errorf("unknown Purchase field %s", name)
 }
@@ -12755,6 +13444,55 @@ func (m *PurchaseMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCost(v)
 		return nil
+	case purchase.FieldSellerPercent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSellerPercent(v)
+		return nil
+	case purchase.FieldPaid:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPaid(v)
+		return nil
+	case purchase.FieldTicketHash:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTicketHash(v)
+		return nil
+	case purchase.FieldSessionID:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSessionID(v)
+		return nil
+	case purchase.FieldSeller:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSeller(v)
+		return nil
+	case purchase.FieldAmount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAmount(v)
+		return nil
+	case purchase.FieldCurrency:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCurrency(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Purchase field %s", name)
 }
@@ -12772,6 +13510,15 @@ func (m *PurchaseMutation) AddedFields() []string {
 	if m.addcost != nil {
 		fields = append(fields, purchase.FieldCost)
 	}
+	if m.addseller_percent != nil {
+		fields = append(fields, purchase.FieldSellerPercent)
+	}
+	if m.addseller != nil {
+		fields = append(fields, purchase.FieldSeller)
+	}
+	if m.addamount != nil {
+		fields = append(fields, purchase.FieldAmount)
+	}
 	return fields
 }
 
@@ -12786,6 +13533,12 @@ func (m *PurchaseMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedLink()
 	case purchase.FieldCost:
 		return m.AddedCost()
+	case purchase.FieldSellerPercent:
+		return m.AddedSellerPercent()
+	case purchase.FieldSeller:
+		return m.AddedSeller()
+	case purchase.FieldAmount:
+		return m.AddedAmount()
 	}
 	return nil, false
 }
@@ -12816,6 +13569,27 @@ func (m *PurchaseMutation) AddField(name string, value ent.Value) error {
 		}
 		m.AddCost(v)
 		return nil
+	case purchase.FieldSellerPercent:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSellerPercent(v)
+		return nil
+	case purchase.FieldSeller:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSeller(v)
+		return nil
+	case purchase.FieldAmount:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAmount(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Purchase numeric field %s", name)
 }
@@ -12823,7 +13597,26 @@ func (m *PurchaseMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *PurchaseMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(purchase.FieldBuyer) {
+		fields = append(fields, purchase.FieldBuyer)
+	}
+	if m.FieldCleared(purchase.FieldTicketHash) {
+		fields = append(fields, purchase.FieldTicketHash)
+	}
+	if m.FieldCleared(purchase.FieldSessionID) {
+		fields = append(fields, purchase.FieldSessionID)
+	}
+	if m.FieldCleared(purchase.FieldSeller) {
+		fields = append(fields, purchase.FieldSeller)
+	}
+	if m.FieldCleared(purchase.FieldAmount) {
+		fields = append(fields, purchase.FieldAmount)
+	}
+	if m.FieldCleared(purchase.FieldCurrency) {
+		fields = append(fields, purchase.FieldCurrency)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -12836,6 +13629,26 @@ func (m *PurchaseMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *PurchaseMutation) ClearField(name string) error {
+	switch name {
+	case purchase.FieldBuyer:
+		m.ClearBuyer()
+		return nil
+	case purchase.FieldTicketHash:
+		m.ClearTicketHash()
+		return nil
+	case purchase.FieldSessionID:
+		m.ClearSessionID()
+		return nil
+	case purchase.FieldSeller:
+		m.ClearSeller()
+		return nil
+	case purchase.FieldAmount:
+		m.ClearAmount()
+		return nil
+	case purchase.FieldCurrency:
+		m.ClearCurrency()
+		return nil
+	}
 	return fmt.Errorf("unknown Purchase nullable field %s", name)
 }
 
@@ -12854,6 +13667,27 @@ func (m *PurchaseMutation) ResetField(name string) error {
 		return nil
 	case purchase.FieldCost:
 		m.ResetCost()
+		return nil
+	case purchase.FieldSellerPercent:
+		m.ResetSellerPercent()
+		return nil
+	case purchase.FieldPaid:
+		m.ResetPaid()
+		return nil
+	case purchase.FieldTicketHash:
+		m.ResetTicketHash()
+		return nil
+	case purchase.FieldSessionID:
+		m.ResetSessionID()
+		return nil
+	case purchase.FieldSeller:
+		m.ResetSeller()
+		return nil
+	case purchase.FieldAmount:
+		m.ResetAmount()
+		return nil
+	case purchase.FieldCurrency:
+		m.ResetCurrency()
 		return nil
 	}
 	return fmt.Errorf("unknown Purchase field %s", name)

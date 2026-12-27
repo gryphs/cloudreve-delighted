@@ -43,6 +43,7 @@ func getDefaultView() *types.ExplorerView {
 type (
 	File struct {
 		Model             *ent.File
+		hideHistory       bool
 		Children          map[string]*File
 		Parent            *File
 		Path              [2]*fs.URI
@@ -298,8 +299,13 @@ func (f *File) IsRootFile() bool {
 }
 
 func (f *File) Entities() []fs.Entity {
-	return lo.Map(f.Model.Edges.Entities, func(item *ent.Entity, index int) fs.Entity {
-		return fs.NewEntity(item)
+	// Keep the full database model available for upload finalization and
+	// retention. Only expose published versions to share viewers.
+	return lo.FilterMap(f.Model.Edges.Entities, func(item *ent.Entity, _ int) (fs.Entity, bool) {
+		if f.hideHistory && item.Type == int(types.EntityTypeVersion) && item.ID != f.PrimaryEntityID() {
+			return nil, false
+		}
+		return fs.NewEntity(item), true
 	})
 }
 
@@ -343,6 +349,7 @@ func newFile(parent *File, model *ent.File) *File {
 		}
 
 		f.CapabilitiesBs = parent.CapabilitiesBs
+		f.hideHistory = parent.hideHistory
 		f.mu = parent.mu
 		parent.mu.Unlock()
 	} else {
@@ -376,6 +383,7 @@ func (f *File) Recycle() {
 	f.FileExtendedInfo = nil
 	f.FileFolderSummary = nil
 	f.disableView = false
+	f.hideHistory = false
 	f.mu = nil
 
 	filePool.Put(f)

@@ -30,8 +30,10 @@ type Activity struct {
 	// Target holds the value of the "target" field.
 	Target int `json:"target,omitempty"`
 	// Status holds the value of the "status" field.
-	Status       int `json:"status,omitempty"`
-	selectValues sql.SelectValues
+	Status int `json:"status,omitempty"`
+	// CorrelationID holds the value of the "correlation_id" field.
+	CorrelationID string `json:"correlation_id,omitempty"`
+	selectValues  sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -41,7 +43,7 @@ func (*Activity) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case activity.FieldID, activity.FieldActor, activity.FieldTarget, activity.FieldStatus:
 			values[i] = new(sql.NullInt64)
-		case activity.FieldAction, activity.FieldIP, activity.FieldAgent:
+		case activity.FieldAction, activity.FieldIP, activity.FieldAgent, activity.FieldCorrelationID:
 			values[i] = new(sql.NullString)
 		case activity.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -108,6 +110,12 @@ func (a *Activity) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				a.Status = int(value.Int64)
 			}
+		case activity.FieldCorrelationID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field correlation_id", values[i])
+			} else if value.Valid {
+				a.CorrelationID = value.String
+			}
 		default:
 			a.selectValues.Set(columns[i], values[i])
 		}
@@ -164,6 +172,9 @@ func (a *Activity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", a.Status))
+	builder.WriteString(", ")
+	builder.WriteString("correlation_id=")
+	builder.WriteString(a.CorrelationID)
 	builder.WriteByte(')')
 	return builder.String()
 }

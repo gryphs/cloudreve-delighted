@@ -66,7 +66,7 @@ func (t *relocateTask) Do(ctx context.Context) (task.Status, error) {
 	}
 	d := dependency.FromContext(ctx)
 	u, err := d.UserClient().GetLoginUserByID(ctx, t.Owner().ID)
-	if err != nil || !dbfs.AllowedPolicy(u.Edges.Group, s.Policy) || u.Edges.Group.Settings.DisableRelocation {
+	if err != nil || !dbfs.AllowedPolicy(u.Edges.Group, s.Policy) || u.Edges.Group.Settings == nil || u.Edges.Group.Settings.DisableRelocation {
 		return task.StatusError, fs.ErrOwnerOnly
 	}
 	ctx = context.WithValue(ctx, inventory.UserCtx{}, u)
@@ -84,6 +84,9 @@ func (t *relocateTask) Do(ctx context.Context) (task.Status, error) {
 	}
 	destinations := map[int]bool{s.Policy: true}
 	if target.Type == "load_balance" {
+		if target.Settings == nil || len(target.Settings.Children) == 0 {
+			return task.StatusError, fmt.Errorf("no child policies")
+		}
 		for _, child := range target.Settings.Children {
 			destinations[child.ID] = true
 		}
@@ -106,7 +109,7 @@ func (t *relocateTask) Do(ctx context.Context) (task.Status, error) {
 			}
 			files = append(files, item{f.Uri(false).String(), f.ID(), f.PrimaryEntityID()})
 			return nil
-		}, dbfs.WithFileEntities())
+		})
 		if err != nil {
 			return task.StatusError, err
 		}
@@ -132,8 +135,18 @@ func (t *relocateTask) Do(ctx context.Context) (task.Status, error) {
 		if err != nil {
 			return task.StatusError, err
 		}
-		// The existing upload pipeline performs quota reservation, encryption and atomic placeholder promotion.
-		_, err = m.Update(ctx, &fs.UploadRequest{Props: &fs.UploadProps{Uri: uri, PreviousVersion: hashid.EncodeEntityID(d.HashIDEncoder(), file.version), Size: current.Size()}, File: src, Mode: fs.ModeOverwrite})
+		// Preserve modification time while changing the physical storage.
+		modified := current.UpdatedAt()
+		_, err = m.Update(ctx, &fs.UploadRequest{
+			Props: &fs.UploadProps{
+				Uri:             uri,
+				PreviousVersion: hashid.EncodeEntityID(d.HashIDEncoder(), file.version),
+				Size:            current.Size(),
+				LastModified:    &modified,
+			},
+			File: src,
+			Mode: fs.ModeOverwrite,
+		})
 		src.Close()
 		if err != nil {
 			return task.StatusError, err

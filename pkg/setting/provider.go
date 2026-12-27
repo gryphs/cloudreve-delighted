@@ -25,12 +25,15 @@ type (
 		// RegisterEnabled returns true if public sign-up is enabled.
 		RegisterEnabled(ctx context.Context) bool
 		AuditEnabled(ctx context.Context) bool
+		ShareSellerPercent(ctx context.Context) int
 		// AuthnEnabled returns true if Webauthn is enabled.
 		AuthnEnabled(ctx context.Context) bool
 		// RegCaptchaEnabled returns true if registration captcha is enabled.
 		RegCaptchaEnabled(ctx context.Context) bool
 		// LoginCaptchaEnabled returns true if login captcha is enabled.
 		LoginCaptchaEnabled(ctx context.Context) bool
+		// AbuseCaptchaEnabled controls verification of abuse reports.
+		AbuseCaptchaEnabled(ctx context.Context) bool
 		// ForgotPasswordCaptchaEnabled returns true if forgot password captcha is enabled.
 		ForgotPasswordCaptchaEnabled(ctx context.Context) bool
 		// CaptchaType returns the type of captcha used.
@@ -852,6 +855,10 @@ func (s *settingProvider) LoginCaptchaEnabled(ctx context.Context) bool {
 	return s.getBoolean(ctx, "login_captcha", false)
 }
 
+func (s *settingProvider) AbuseCaptchaEnabled(ctx context.Context) bool {
+	return s.getBoolean(ctx, "abuse_captcha", true)
+}
+
 func (s *settingProvider) ForgotPasswordCaptchaEnabled(ctx context.Context) bool {
 	return s.getBoolean(ctx, "forget_captcha", false)
 }
@@ -983,4 +990,8 @@ func UseFirstSiteUrl(ctx context.Context) context.Context {
 }
 func (s *settingProvider) AuditEnabled(ctx context.Context) bool {
 	return s.getBoolean(ctx, "audit_enabled", true)
+}
+
+func (s *settingProvider) ShareSellerPercent(ctx context.Context) int {
+	return s.getInt(ctx, "share_seller_percent", 100)
 }

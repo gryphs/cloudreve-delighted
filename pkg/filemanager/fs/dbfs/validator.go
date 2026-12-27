@@ -63,6 +63,9 @@ func validateFileNameRegexp(name string, policy *ent.StoragePolicy) error {
 
 // validateFileSize validates the file size.
 func validateFileSize(size int64, policy *ent.StoragePolicy) error {
+	if size < 0 {
+		return fs.ErrFileSizeTooBig
+	}
 	if policy.MaxSize == 0 {
 		return nil
 	} else if size > policy.MaxSize {
@@ -104,7 +107,7 @@ func (f *DBFS) validateUserCapacity(ctx context.Context, size int64, u *ent.User
 
 // validateUserCapacityRaw validates the user capacity, but does not fetch the capacity.
 func (f *DBFS) validateUserCapacityRaw(ctx context.Context, size int64, capacity *fs.Capacity) error {
-	if capacity.Used+size > capacity.Total {
+	if size < 0 || capacity.Used > capacity.Total || size > capacity.Total-capacity.Used {
 		return fs.ErrInsufficientCapacity
 	}
 	return nil

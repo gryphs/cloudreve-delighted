@@ -74,6 +74,41 @@ func Cost(v int64) predicate.Purchase {
 	return predicate.Purchase(sql.FieldEQ(FieldCost, v))
 }
 
+// SellerPercent applies equality check predicate on the "seller_percent" field. It's identical to SellerPercentEQ.
+func SellerPercent(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSellerPercent, v))
+}
+
+// Paid applies equality check predicate on the "paid" field. It's identical to PaidEQ.
+func Paid(v bool) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldPaid, v))
+}
+
+// TicketHash applies equality check predicate on the "ticket_hash" field. It's identical to TicketHashEQ.
+func TicketHash(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldTicketHash, v))
+}
+
+// SessionID applies equality check predicate on the "session_id" field. It's identical to SessionIDEQ.
+func SessionID(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSessionID, v))
+}
+
+// Seller applies equality check predicate on the "seller" field. It's identical to SellerEQ.
+func Seller(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSeller, v))
+}
+
+// Amount applies equality check predicate on the "amount" field. It's identical to AmountEQ.
+func Amount(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldAmount, v))
+}
+
+// Currency applies equality check predicate on the "currency" field. It's identical to CurrencyEQ.
+func Currency(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldCurrency, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.Purchase {
 	return predicate.Purchase(sql.FieldEQ(FieldCreatedAt, v))
@@ -154,6 +189,16 @@ func BuyerLTE(v int) predicate.Purchase {
 	return predicate.Purchase(sql.FieldLTE(FieldBuyer, v))
 }
 
+// BuyerIsNil applies the IsNil predicate on the "buyer" field.
+func BuyerIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldBuyer))
+}
+
+// BuyerNotNil applies the NotNil predicate on the "buyer" field.
+func BuyerNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldBuyer))
+}
+
 // LinkEQ applies the EQ predicate on the "link" field.
 func LinkEQ(v int) predicate.Purchase {
 	return predicate.Purchase(sql.FieldEQ(FieldLink, v))
@@ -232,6 +277,381 @@ func CostLT(v int64) predicate.Purchase {
 // CostLTE applies the LTE predicate on the "cost" field.
 func CostLTE(v int64) predicate.Purchase {
 	return predicate.Purchase(sql.FieldLTE(FieldCost, v))
+}
+
+// SellerPercentEQ applies the EQ predicate on the "seller_percent" field.
+func SellerPercentEQ(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSellerPercent, v))
+}
+
+// SellerPercentNEQ applies the NEQ predicate on the "seller_percent" field.
+func SellerPercentNEQ(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldSellerPercent, v))
+}
+
+// SellerPercentIn applies the In predicate on the "seller_percent" field.
+func SellerPercentIn(vs ...int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldSellerPercent, vs...))
+}
+
+// SellerPercentNotIn applies the NotIn predicate on the "seller_percent" field.
+func SellerPercentNotIn(vs ...int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldSellerPercent, vs...))
+}
+
+// SellerPercentGT applies the GT predicate on the "seller_percent" field.
+func SellerPercentGT(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldSellerPercent, v))
+}
+
+// SellerPercentGTE applies the GTE predicate on the "seller_percent" field.
+func SellerPercentGTE(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldSellerPercent, v))
+}
+
+// SellerPercentLT applies the LT predicate on the "seller_percent" field.
+func SellerPercentLT(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldSellerPercent, v))
+}
+
+// SellerPercentLTE applies the LTE predicate on the "seller_percent" field.
+func SellerPercentLTE(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldSellerPercent, v))
+}
+
+// PaidEQ applies the EQ predicate on the "paid" field.
+func PaidEQ(v bool) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldPaid, v))
+}
+
+// PaidNEQ applies the NEQ predicate on the "paid" field.
+func PaidNEQ(v bool) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldPaid, v))
+}
+
+// TicketHashEQ applies the EQ predicate on the "ticket_hash" field.
+func TicketHashEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldTicketHash, v))
+}
+
+// TicketHashNEQ applies the NEQ predicate on the "ticket_hash" field.
+func TicketHashNEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldTicketHash, v))
+}
+
+// TicketHashIn applies the In predicate on the "ticket_hash" field.
+func TicketHashIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldTicketHash, vs...))
+}
+
+// TicketHashNotIn applies the NotIn predicate on the "ticket_hash" field.
+func TicketHashNotIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldTicketHash, vs...))
+}
+
+// TicketHashGT applies the GT predicate on the "ticket_hash" field.
+func TicketHashGT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldTicketHash, v))
+}
+
+// TicketHashGTE applies the GTE predicate on the "ticket_hash" field.
+func TicketHashGTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldTicketHash, v))
+}
+
+// TicketHashLT applies the LT predicate on the "ticket_hash" field.
+func TicketHashLT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldTicketHash, v))
+}
+
+// TicketHashLTE applies the LTE predicate on the "ticket_hash" field.
+func TicketHashLTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldTicketHash, v))
+}
+
+// TicketHashContains applies the Contains predicate on the "ticket_hash" field.
+func TicketHashContains(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContains(FieldTicketHash, v))
+}
+
+// TicketHashHasPrefix applies the HasPrefix predicate on the "ticket_hash" field.
+func TicketHashHasPrefix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasPrefix(FieldTicketHash, v))
+}
+
+// TicketHashHasSuffix applies the HasSuffix predicate on the "ticket_hash" field.
+func TicketHashHasSuffix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasSuffix(FieldTicketHash, v))
+}
+
+// TicketHashIsNil applies the IsNil predicate on the "ticket_hash" field.
+func TicketHashIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldTicketHash))
+}
+
+// TicketHashNotNil applies the NotNil predicate on the "ticket_hash" field.
+func TicketHashNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldTicketHash))
+}
+
+// TicketHashEqualFold applies the EqualFold predicate on the "ticket_hash" field.
+func TicketHashEqualFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEqualFold(FieldTicketHash, v))
+}
+
+// TicketHashContainsFold applies the ContainsFold predicate on the "ticket_hash" field.
+func TicketHashContainsFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContainsFold(FieldTicketHash, v))
+}
+
+// SessionIDEQ applies the EQ predicate on the "session_id" field.
+func SessionIDEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSessionID, v))
+}
+
+// SessionIDNEQ applies the NEQ predicate on the "session_id" field.
+func SessionIDNEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldSessionID, v))
+}
+
+// SessionIDIn applies the In predicate on the "session_id" field.
+func SessionIDIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldSessionID, vs...))
+}
+
+// SessionIDNotIn applies the NotIn predicate on the "session_id" field.
+func SessionIDNotIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldSessionID, vs...))
+}
+
+// SessionIDGT applies the GT predicate on the "session_id" field.
+func SessionIDGT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldSessionID, v))
+}
+
+// SessionIDGTE applies the GTE predicate on the "session_id" field.
+func SessionIDGTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldSessionID, v))
+}
+
+// SessionIDLT applies the LT predicate on the "session_id" field.
+func SessionIDLT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldSessionID, v))
+}
+
+// SessionIDLTE applies the LTE predicate on the "session_id" field.
+func SessionIDLTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldSessionID, v))
+}
+
+// SessionIDContains applies the Contains predicate on the "session_id" field.
+func SessionIDContains(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContains(FieldSessionID, v))
+}
+
+// SessionIDHasPrefix applies the HasPrefix predicate on the "session_id" field.
+func SessionIDHasPrefix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasPrefix(FieldSessionID, v))
+}
+
+// SessionIDHasSuffix applies the HasSuffix predicate on the "session_id" field.
+func SessionIDHasSuffix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasSuffix(FieldSessionID, v))
+}
+
+// SessionIDIsNil applies the IsNil predicate on the "session_id" field.
+func SessionIDIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldSessionID))
+}
+
+// SessionIDNotNil applies the NotNil predicate on the "session_id" field.
+func SessionIDNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldSessionID))
+}
+
+// SessionIDEqualFold applies the EqualFold predicate on the "session_id" field.
+func SessionIDEqualFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEqualFold(FieldSessionID, v))
+}
+
+// SessionIDContainsFold applies the ContainsFold predicate on the "session_id" field.
+func SessionIDContainsFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContainsFold(FieldSessionID, v))
+}
+
+// SellerEQ applies the EQ predicate on the "seller" field.
+func SellerEQ(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldSeller, v))
+}
+
+// SellerNEQ applies the NEQ predicate on the "seller" field.
+func SellerNEQ(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldSeller, v))
+}
+
+// SellerIn applies the In predicate on the "seller" field.
+func SellerIn(vs ...int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldSeller, vs...))
+}
+
+// SellerNotIn applies the NotIn predicate on the "seller" field.
+func SellerNotIn(vs ...int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldSeller, vs...))
+}
+
+// SellerGT applies the GT predicate on the "seller" field.
+func SellerGT(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldSeller, v))
+}
+
+// SellerGTE applies the GTE predicate on the "seller" field.
+func SellerGTE(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldSeller, v))
+}
+
+// SellerLT applies the LT predicate on the "seller" field.
+func SellerLT(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldSeller, v))
+}
+
+// SellerLTE applies the LTE predicate on the "seller" field.
+func SellerLTE(v int) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldSeller, v))
+}
+
+// SellerIsNil applies the IsNil predicate on the "seller" field.
+func SellerIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldSeller))
+}
+
+// SellerNotNil applies the NotNil predicate on the "seller" field.
+func SellerNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldSeller))
+}
+
+// AmountEQ applies the EQ predicate on the "amount" field.
+func AmountEQ(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldAmount, v))
+}
+
+// AmountNEQ applies the NEQ predicate on the "amount" field.
+func AmountNEQ(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldAmount, v))
+}
+
+// AmountIn applies the In predicate on the "amount" field.
+func AmountIn(vs ...int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldAmount, vs...))
+}
+
+// AmountNotIn applies the NotIn predicate on the "amount" field.
+func AmountNotIn(vs ...int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldAmount, vs...))
+}
+
+// AmountGT applies the GT predicate on the "amount" field.
+func AmountGT(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldAmount, v))
+}
+
+// AmountGTE applies the GTE predicate on the "amount" field.
+func AmountGTE(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldAmount, v))
+}
+
+// AmountLT applies the LT predicate on the "amount" field.
+func AmountLT(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldAmount, v))
+}
+
+// AmountLTE applies the LTE predicate on the "amount" field.
+func AmountLTE(v int64) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldAmount, v))
+}
+
+// AmountIsNil applies the IsNil predicate on the "amount" field.
+func AmountIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldAmount))
+}
+
+// AmountNotNil applies the NotNil predicate on the "amount" field.
+func AmountNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldAmount))
+}
+
+// CurrencyEQ applies the EQ predicate on the "currency" field.
+func CurrencyEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEQ(FieldCurrency, v))
+}
+
+// CurrencyNEQ applies the NEQ predicate on the "currency" field.
+func CurrencyNEQ(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNEQ(FieldCurrency, v))
+}
+
+// CurrencyIn applies the In predicate on the "currency" field.
+func CurrencyIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldIn(FieldCurrency, vs...))
+}
+
+// CurrencyNotIn applies the NotIn predicate on the "currency" field.
+func CurrencyNotIn(vs ...string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotIn(FieldCurrency, vs...))
+}
+
+// CurrencyGT applies the GT predicate on the "currency" field.
+func CurrencyGT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGT(FieldCurrency, v))
+}
+
+// CurrencyGTE applies the GTE predicate on the "currency" field.
+func CurrencyGTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldGTE(FieldCurrency, v))
+}
+
+// CurrencyLT applies the LT predicate on the "currency" field.
+func CurrencyLT(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLT(FieldCurrency, v))
+}
+
+// CurrencyLTE applies the LTE predicate on the "currency" field.
+func CurrencyLTE(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldLTE(FieldCurrency, v))
+}
+
+// CurrencyContains applies the Contains predicate on the "currency" field.
+func CurrencyContains(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContains(FieldCurrency, v))
+}
+
+// CurrencyHasPrefix applies the HasPrefix predicate on the "currency" field.
+func CurrencyHasPrefix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasPrefix(FieldCurrency, v))
+}
+
+// CurrencyHasSuffix applies the HasSuffix predicate on the "currency" field.
+func CurrencyHasSuffix(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldHasSuffix(FieldCurrency, v))
+}
+
+// CurrencyIsNil applies the IsNil predicate on the "currency" field.
+func CurrencyIsNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldIsNull(FieldCurrency))
+}
+
+// CurrencyNotNil applies the NotNil predicate on the "currency" field.
+func CurrencyNotNil() predicate.Purchase {
+	return predicate.Purchase(sql.FieldNotNull(FieldCurrency))
+}
+
+// CurrencyEqualFold applies the EqualFold predicate on the "currency" field.
+func CurrencyEqualFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldEqualFold(FieldCurrency, v))
+}
+
+// CurrencyContainsFold applies the ContainsFold predicate on the "currency" field.
+func CurrencyContainsFold(v string) predicate.Purchase {
+	return predicate.Purchase(sql.FieldContainsFold(FieldCurrency, v))
 }
 
 // And groups predicates with the AND operator between them.

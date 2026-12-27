@@ -352,6 +352,11 @@ func handleGetHeadPost(c *gin.Context, user *ent.User, fm manager.FileManager) (
 		return http.StatusMethodNotAllowed, nil
 	}
 
+	if c.Request.Method != http.MethodHead {
+		if err := fm.BeforeDownload(c, target); err != nil {
+			return purposeStatusCodeFromError(err), err
+		}
+	}
 	es, err := fm.GetEntitySource(c, target.PrimaryEntityID())
 	if err != nil {
 		return purposeStatusCodeFromError(err), err

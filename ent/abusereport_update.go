@@ -140,6 +140,53 @@ func (aru *AbuseReportUpdate) SetNillableResolved(b *bool) *AbuseReportUpdate {
 	return aru
 }
 
+// SetResolvedBy sets the "resolved_by" field.
+func (aru *AbuseReportUpdate) SetResolvedBy(i int) *AbuseReportUpdate {
+	aru.mutation.ResetResolvedBy()
+	aru.mutation.SetResolvedBy(i)
+	return aru
+}
+
+// SetNillableResolvedBy sets the "resolved_by" field if the given value is not nil.
+func (aru *AbuseReportUpdate) SetNillableResolvedBy(i *int) *AbuseReportUpdate {
+	if i != nil {
+		aru.SetResolvedBy(*i)
+	}
+	return aru
+}
+
+// AddResolvedBy adds i to the "resolved_by" field.
+func (aru *AbuseReportUpdate) AddResolvedBy(i int) *AbuseReportUpdate {
+	aru.mutation.AddResolvedBy(i)
+	return aru
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (aru *AbuseReportUpdate) ClearResolvedBy() *AbuseReportUpdate {
+	aru.mutation.ClearResolvedBy()
+	return aru
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (aru *AbuseReportUpdate) SetResolvedAt(t time.Time) *AbuseReportUpdate {
+	aru.mutation.SetResolvedAt(t)
+	return aru
+}
+
+// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
+func (aru *AbuseReportUpdate) SetNillableResolvedAt(t *time.Time) *AbuseReportUpdate {
+	if t != nil {
+		aru.SetResolvedAt(*t)
+	}
+	return aru
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (aru *AbuseReportUpdate) ClearResolvedAt() *AbuseReportUpdate {
+	aru.mutation.ClearResolvedAt()
+	return aru
+}
+
 // Mutation returns the AbuseReportMutation object of the builder.
 func (aru *AbuseReportUpdate) Mutation() *AbuseReportMutation {
 	return aru.mutation
@@ -207,6 +254,21 @@ func (aru *AbuseReportUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := aru.mutation.Resolved(); ok {
 		_spec.SetField(abusereport.FieldResolved, field.TypeBool, value)
+	}
+	if value, ok := aru.mutation.ResolvedBy(); ok {
+		_spec.SetField(abusereport.FieldResolvedBy, field.TypeInt, value)
+	}
+	if value, ok := aru.mutation.AddedResolvedBy(); ok {
+		_spec.AddField(abusereport.FieldResolvedBy, field.TypeInt, value)
+	}
+	if aru.mutation.ResolvedByCleared() {
+		_spec.ClearField(abusereport.FieldResolvedBy, field.TypeInt)
+	}
+	if value, ok := aru.mutation.ResolvedAt(); ok {
+		_spec.SetField(abusereport.FieldResolvedAt, field.TypeTime, value)
+	}
+	if aru.mutation.ResolvedAtCleared() {
+		_spec.ClearField(abusereport.FieldResolvedAt, field.TypeTime)
 	}
 	if n, err = sqlgraph.UpdateNodes(ctx, aru.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -340,6 +402,53 @@ func (aruo *AbuseReportUpdateOne) SetNillableResolved(b *bool) *AbuseReportUpdat
 	return aruo
 }
 
+// SetResolvedBy sets the "resolved_by" field.
+func (aruo *AbuseReportUpdateOne) SetResolvedBy(i int) *AbuseReportUpdateOne {
+	aruo.mutation.ResetResolvedBy()
+	aruo.mutation.SetResolvedBy(i)
+	return aruo
+}
+
+// SetNillableResolvedBy sets the "resolved_by" field if the given value is not nil.
+func (aruo *AbuseReportUpdateOne) SetNillableResolvedBy(i *int) *AbuseReportUpdateOne {
+	if i != nil {
+		aruo.SetResolvedBy(*i)
+	}
+	return aruo
+}
+
+// AddResolvedBy adds i to the "resolved_by" field.
+func (aruo *AbuseReportUpdateOne) AddResolvedBy(i int) *AbuseReportUpdateOne {
+	aruo.mutation.AddResolvedBy(i)
+	return aruo
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (aruo *AbuseReportUpdateOne) ClearResolvedBy() *AbuseReportUpdateOne {
+	aruo.mutation.ClearResolvedBy()
+	return aruo
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (aruo *AbuseReportUpdateOne) SetResolvedAt(t time.Time) *AbuseReportUpdateOne {
+	aruo.mutation.SetResolvedAt(t)
+	return aruo
+}
+
+// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
+func (aruo *AbuseReportUpdateOne) SetNillableResolvedAt(t *time.Time) *AbuseReportUpdateOne {
+	if t != nil {
+		aruo.SetResolvedAt(*t)
+	}
+	return aruo
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (aruo *AbuseReportUpdateOne) ClearResolvedAt() *AbuseReportUpdateOne {
+	aruo.mutation.ClearResolvedAt()
+	return aruo
+}
+
 // Mutation returns the AbuseReportMutation object of the builder.
 func (aruo *AbuseReportUpdateOne) Mutation() *AbuseReportMutation {
 	return aruo.mutation
@@ -437,6 +546,21 @@ func (aruo *AbuseReportUpdateOne) sqlSave(ctx context.Context) (_node *AbuseRepo
 	}
 	if value, ok := aruo.mutation.Resolved(); ok {
 		_spec.SetField(abusereport.FieldResolved, field.TypeBool, value)
+	}
+	if value, ok := aruo.mutation.ResolvedBy(); ok {
+		_spec.SetField(abusereport.FieldResolvedBy, field.TypeInt, value)
+	}
+	if value, ok := aruo.mutation.AddedResolvedBy(); ok {
+		_spec.AddField(abusereport.FieldResolvedBy, field.TypeInt, value)
+	}
+	if aruo.mutation.ResolvedByCleared() {
+		_spec.ClearField(abusereport.FieldResolvedBy, field.TypeInt)
+	}
+	if value, ok := aruo.mutation.ResolvedAt(); ok {
+		_spec.SetField(abusereport.FieldResolvedAt, field.TypeTime, value)
+	}
+	if aruo.mutation.ResolvedAtCleared() {
+		_spec.ClearField(abusereport.FieldResolvedAt, field.TypeTime)
 	}
 	_node = &AbuseReport{config: aruo.config}
 	_spec.Assign = _node.assignValues

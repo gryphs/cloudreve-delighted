@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/user"
@@ -125,7 +126,7 @@ func (service *UserLoginService) Login(c *gin.Context) (*ent.User, string, error
 	dep := dependency.FromContext(c)
 	userClient := dep.UserClient()
 
-	ctx := context.WithValue(c, inventory.LoadUserGroup{}, true)
+	ctx := context.WithValue(c.Request.Context(), inventory.LoadUserGroup{}, true)
 	expectedUser, err := userClient.GetByEmail(ctx, service.UserName)
 
 	// 一系列校验
@@ -167,6 +168,18 @@ func IssueToken(c *gin.Context) (*BuiltinLoginResponse, error) {
 		return nil, serializer.NewError(serializer.CodeEncryptError, "Failed to issue token pair", err)
 	}
 
+	// A pending challenge is not a successful sign-in. Only record a login
+	// once we have actually issued credentials to the authenticated user.
+	switch c.FullPath() {
+	case constants.APIPrefix + "/session/token":
+		inventory.RecordActivity(c, 0, "login_password")
+	case constants.APIPrefix + "/session/token/2fa":
+		inventory.RecordActivity(c, 0, "login_2fa")
+	case constants.APIPrefix + "/session/authn":
+		inventory.RecordActivity(c, 0, "login_passkey")
+	case constants.APIPrefix + "/session/oidc":
+		inventory.RecordActivity(c, 0, "login_oidc")
+	}
 	return &BuiltinLoginResponse{
 		User:  BuildUser(u, dep.HashIDEncoder()),
 		Token: *token,
@@ -225,21 +238,25 @@ func (service *OtpValidationService) Verify2FA(c *gin.Context) (*ent.User, error
 		return nil, serializer.NewError(serializer.CodeNotFound, "Session not found", nil)
 	}
 
-	uid := sessionRaw.(int)
-	ctx := context.WithValue(c, inventory.LoadUserGroup{}, true)
+	uid, ok := sessionRaw.(int)
+	if !ok || uid < 1 {
+		return nil, serializer.NewError(serializer.CodeNotFound, "Session not found", nil)
+	}
+	ctx := context.WithValue(c.Request.Context(), inventory.LoadUserGroup{}, true)
 	expectedUser, err := dep.UserClient().GetByID(ctx, uid)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeNotFound, "User not found", err)
 	}
 
-	if expectedUser.TwoFactorSecret != "" {
-		if !totp.Validate(service.OTP, expectedUser.TwoFactorSecret) {
-			err := serializer.NewError(serializer.Code2FACodeErr, "Incorrect 2FA code", nil)
-			return nil, err
-		}
+	if expectedUser.Status != user.StatusActive || expectedUser.TwoFactorSecret == "" {
+		return nil, serializer.NewError(serializer.CodeNoPermissionErr, "Account or second factor changed", nil)
 	}
-
-	kv.Delete("user_2fa_", service.SessionID)
+	if !totp.Validate(service.OTP, expectedUser.TwoFactorSecret) {
+		return nil, serializer.NewError(serializer.Code2FACodeErr, "Incorrect 2FA code", nil)
+	}
+	if consumed, ok := kv.Take("user_2fa_" + service.SessionID); !ok || consumed != uid {
+		return nil, serializer.NewError(serializer.CodeNotFound, "Session not found", nil)
+	}
 	return expectedUser, nil
 }
 
@@ -252,7 +269,7 @@ type (
 
 func (service *PrepareLoginService) Prepare(c *gin.Context) (*PrepareLoginResponse, error) {
 	dep := dependency.FromContext(c)
-	ctx := context.WithValue(c, inventory.LoadUserPasskey{}, true)
+	ctx := context.WithValue(c.Request.Context(), inventory.LoadUserPasskey{}, true)
 	expectedUser, err := dep.UserClient().GetByEmail(ctx, service.Email)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeNotFound, "User not found", err)

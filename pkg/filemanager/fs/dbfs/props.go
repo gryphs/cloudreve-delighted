@@ -62,6 +62,13 @@ func (f *DBFS) PatchProps(ctx context.Context, uri *fs.URI, props *types.FilePro
 		return serializer.NewError(serializer.CodeDBError, "failed to update file props", err)
 	}
 
+	if props.Access != nil {
+		inventory.RecordFile(ctx, target.ID(), "permissions")
+	}
+	if props.PreferredPolicy != 0 {
+		inventory.RecordFile(ctx, target.ID(), "policy")
+	}
+
 	return nil
 }
 
@@ -156,5 +163,8 @@ func (f *DBFS) PatchMetadata(ctx context.Context, path []*fs.URI, metas ...fs.Me
 		return serializer.NewError(serializer.CodeDBError, "Failed to commit metadata change", err)
 	}
 
+	for _, target := range targets {
+		inventory.RecordFile(ctx, target.ID(), "metadata")
+	}
 	return ae.Aggregate()
 }

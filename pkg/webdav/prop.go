@@ -112,8 +112,11 @@ func (m *metadataDeadProps) DeadProps() (map[xml.Name]Property, error) {
 			continue
 		}
 
-		spaceLocal := strings.SplitN(strings.TrimPrefix(k, DeadPropsMetadataPrefix), SpaceNameSeparator, 2)
-		name := xml.Name{spaceLocal[0], spaceLocal[1]}
+		space, local, ok := strings.Cut(strings.TrimPrefix(k, DeadPropsMetadataPrefix), SpaceNameSeparator)
+		if !ok || local == "" {
+			continue
+		}
+		name := xml.Name{Space: space, Local: local}
 		propsStore := &DeadPropsStore{}
 		if err := json.Unmarshal([]byte(v), propsStore); err != nil {
 			return nil, err

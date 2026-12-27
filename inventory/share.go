@@ -213,15 +213,19 @@ func (c *shareClient) Viewed(ctx context.Context, share *ent.Share) error {
 }
 
 // Downloaded increments the download count of the share.
-func (c *shareClient) Downloaded(ctx context.Context, share *ent.Share) error {
-	stm := c.client.Share.
-		UpdateOneID(share.ID).
-		AddDownloads(1)
-	if share.RemainDownloads != nil && *share.RemainDownloads >= 0 {
-		stm.AddRemainDownloads(-1)
+func (c *shareClient) Downloaded(ctx context.Context, link *ent.Share) error {
+	stm := c.client.Share.UpdateOneID(link.ID).
+		Where(share.Or(share.ExpiresIsNil(), share.ExpiresGT(time.Now()))).AddDownloads(1)
+	if link.RemainDownloads != nil && *link.RemainDownloads >= 0 {
+		stm.Where(share.RemainDownloadsGT(0)).AddRemainDownloads(-1)
+	} else {
+		stm.Where(share.Or(share.RemainDownloadsIsNil(), share.RemainDownloadsLT(0)))
 	}
-	_, err := stm.Save(ctx)
-	return err
+	if err := stm.Exec(ctx); ent.IsNotFound(err) {
+		return ErrShareLinkExpired
+	} else {
+		return err
+	}
 }
 
 func IsValidShare(share *ent.Share) error {

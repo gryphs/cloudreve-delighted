@@ -128,6 +128,25 @@ func (store *RedisStore) Get(key string) (any, bool) {
 
 }
 
+// MULTI is supported by older Redis deployments that do not provide GETDEL.
+func (store *RedisStore) Take(key string) (any, bool) {
+	conn := store.pool.Get()
+	defer conn.Close()
+	if conn.Send("MULTI") != nil || conn.Send("GET", key) != nil || conn.Send("DEL", key) != nil {
+		return nil, false
+	}
+	values, err := redis.Values(conn.Do("EXEC"))
+	if err != nil || len(values) != 2 || values[1] != int64(1) {
+		return nil, false
+	}
+	data, err := redis.Bytes(values[0], nil)
+	if err != nil {
+		return nil, false
+	}
+	value, err := deserializer(data)
+	return value, err == nil
+}
+
 // Gets 批量取值
 func (store *RedisStore) Gets(keys []string, prefix string) (map[string]any, []string) {
 	rc := store.pool.Get()

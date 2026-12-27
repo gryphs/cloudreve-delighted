@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -239,7 +240,7 @@ func (f *DBFS) Capacity(ctx context.Context, u *ent.User) (*fs.Capacity, error) 
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to get user's group", err)
 	}
 
-	res.Used = f.user.Storage
+	res.Used = u.Storage
 	res.Total = requesterGroup.MaxStorage
 	return res, nil
 }
@@ -309,6 +310,10 @@ func (f *DBFS) CreateEntity(ctx context.Context, file fs.File, policy *ent.Stora
 }
 
 func (f *DBFS) SharedAddressTranslation(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.File, *fs.URI, error) {
+	return f.resolveSharedAddress(ctx, path, make(map[int]bool), opts...)
+}
+
+func (f *DBFS) resolveSharedAddress(ctx context.Context, path *fs.URI, redirects map[int]bool, opts ...fs.Option) (fs.File, *fs.URI, error) {
 	o := newDbfsOption()
 	for _, opt := range opts {
 		o.apply(opt)
@@ -326,7 +331,10 @@ func (f *DBFS) SharedAddressTranslation(ctx context.Context, path *fs.URI, opts 
 	}
 
 	uriTranslation := func(target *File, rebase bool) (fs.File, *fs.URI, error) {
-		// Translate shared address to real address
+		if redirects[target.ID()] || len(redirects) >= 32 {
+			return nil, nil, fs.ErrPathNotExist
+		}
+		redirects[target.ID()] = true
 		metadata := target.Metadata()
 		if metadata == nil {
 			if err := f.fileClient.QueryMetadata(ctx, target.Model); err != nil {
@@ -347,7 +355,7 @@ func (f *DBFS) SharedAddressTranslation(ctx context.Context, path *fs.URI, opts 
 		if rebase {
 			newUri = redirectUri.Rebase(path, target.Uri(false))
 		}
-		return f.SharedAddressTranslation(ctx, newUri, opts...)
+		return f.resolveSharedAddress(ctx, newUri, redirects, opts...)
 	}
 
 	target, err := f.getFileByPath(ctx, navigator, path)
@@ -377,10 +385,17 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 		o.apply(opt)
 	}
 
-	// Get navigator
-	navigator, err := f.getNavigator(ctx, path, o.requiredCapabilities...)
-	if err != nil {
-		return nil, err
+	// Long-running and multipart uploads can outlive a permission change.
+	// Resolve the share again, including its current root and ancestor rules.
+	var navigator Navigator
+	if o.UploadSession != nil && path.FileSystem() == constants.FileSystemShare {
+		navigator = NewShareNavigator(f.user, f.fileClient, f.shareClient, f.l, f.settingClient.DBFS(ctx), f.hasher)
+	} else {
+		var err error
+		navigator, err = f.getNavigator(ctx, path, o.requiredCapabilities...)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	if o.loadFilePublicMetadata || o.extendedInfo {
@@ -411,6 +426,21 @@ func (f *DBFS) Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fil
 
 	if o.notRoot && (target == nil || target.IsRootFolder()) {
 		return nil, fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot operate root file"))
+	}
+
+	if session := o.UploadSession; session != nil {
+		if session.FileID != target.ID() || session.UID != f.user.ID {
+			return nil, fs.ErrStaleVersion
+		}
+		if _, shared := navigator.(*shareNavigator); shared && target.OwnerID() != f.user.ID {
+			right := inventory.Modify
+			if session.NewFileCreated {
+				right = inventory.Create
+			}
+			if !permitted(navigator, target, right) {
+				return nil, fs.ErrOwnerOnly
+			}
+		}
 	}
 
 	if o.extendedInfo && target != nil {
@@ -549,8 +579,14 @@ func (f *DBFS) Walk(ctx context.Context, path *fs.URI, depth int, walk fs.WalkFu
 		return err
 	}
 
-	// Require Read permission
-	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
+	walkTree := navigator.Walk
+	if n, ok := navigator.(*shareNavigator); ok && slices.Contains(o.requiredCapabilities, NavigatorCapabilityDownloadFile) {
+		// The parent used for a single file link is only a virtual root.
+		if (n.singleFileShare && target == n.shareRoot) || !permitted(n, target, inventory.View) {
+			return ErrShareNotFound
+		}
+		walkTree = n.walkVisible
+	} else if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
 		return fs.ErrOwnerOnly
 	}
 
@@ -560,7 +596,7 @@ func (f *DBFS) Walk(ctx context.Context, path *fs.URI, depth int, walk fs.WalkFu
 	}
 	limit := max(f.user.Edges.Group.Settings.MaxWalkedFiles, 1)
 
-	if err := navigator.Walk(ctx, []*File{target}, limit, depth, func(files []*File, l int) error {
+	if err := walkTree(ctx, []*File{target}, limit, depth, func(files []*File, l int) error {
 		for _, file := range files {
 			if err := walk(file, l); err != nil {
 				return err
@@ -581,6 +617,9 @@ func (f *DBFS) ExecuteNavigatorHooks(ctx context.Context, hookType fs.HookType, 
 	}
 
 	if dbfsFile, ok := file.(*File); ok {
+		if hookType == fs.HookTypeBeforeDownload {
+			inventory.RecordFile(ctx, dbfsFile.ID(), "download")
+		}
 		return navigator.ExecuteHook(ctx, hookType, dbfsFile)
 	}
 
@@ -767,6 +806,7 @@ func (f *DBFS) getNavigator(ctx context.Context, path *fs.URI, requiredCapabilit
 	if n, ok := res.(*shareNavigator); ok {
 		if n.shareRoot == nil {
 			if _, err := n.Root(ctx, path); err != nil {
+				delete(f.navigators, navigatorId)
 				return nil, err
 			}
 		}
@@ -817,6 +857,13 @@ func generateSavePath(policy *ent.StoragePolicy, req *fs.UploadRequest, user *en
 }
 
 func canMoveOrCopyTo(src, dst *fs.URI, isCopy bool) bool {
+	if src.FileSystem() == constants.FileSystemShare {
+		return isCopy && dst.FileSystem() == constants.FileSystemMy ||
+			dst.FileSystem() == constants.FileSystemShare && src.ID("") != "" && src.ID("") == dst.ID("")
+	}
+	if isCopy && src.FileSystem() == constants.FileSystemMy && dst.FileSystem() == constants.FileSystemShare {
+		return true
+	}
 	if isCopy {
 		return src.FileSystem() == dst.FileSystem() && src.FileSystem() == constants.FileSystemMy
 	} else {

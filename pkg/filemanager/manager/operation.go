@@ -2,6 +2,7 @@ package manager
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/gob"
 	"fmt"
 	"strings"
@@ -16,7 +17,6 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/lock"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
-	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/samber/lo"
 )
 
@@ -91,12 +91,7 @@ func (m *manager) List(ctx context.Context, path *fs.URI, args *ListArgs) (fs.Fi
 }
 
 func (m *manager) SharedAddressTranslation(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.File, *fs.URI, error) {
-	o := newOption()
-	for _, opt := range opts {
-		opt.Apply(o)
-	}
-
-	return m.fs.SharedAddressTranslation(ctx, path)
+	return m.fs.SharedAddressTranslation(ctx, path, opts...)
 }
 
 func (m *manager) Create(ctx context.Context, path *fs.URI, fileType types.FileType, opts ...fs.Option) (fs.File, error) {
@@ -334,12 +329,12 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 	shareClient := l.dep.ShareClient()
 	if args.ExistedShareID != 0 {
 		loadShareCtx := context.WithValue(ctx, inventory.LoadShareFile{}, true)
-		existed, err = shareClient.GetByID(loadShareCtx, args.ExistedShareID)
+		existed, err = shareClient.GetByIDUser(loadShareCtx, args.ExistedShareID, l.user.ID)
 		if err != nil {
 			return nil, serializer.NewError(serializer.CodeNotFound, "failed to get existed share", err)
 		}
 
-		if existed.Edges.File.ID != file.ID() {
+		if existed.Edges.File == nil || existed.Edges.File.ID != file.ID() {
 			return nil, serializer.NewError(serializer.CodeNotFound, "share link not found", nil)
 		}
 	}
@@ -348,7 +343,7 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 	if args.IsPrivate {
 		password = args.Password
 		if strings.TrimSpace(password) == "" {
-			password = util.RandString(8, util.RandomLowerCases)
+			password = strings.ToLower(rand.Text()[:8])
 		}
 	}
 
@@ -373,6 +368,11 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 		return nil, serializer.NewError(serializer.CodeDBError, "failed to create share", err)
 	}
 
+	if existed != nil {
+		inventory.RecordFile(ctx, file.ID(), "share_update")
+	} else {
+		inventory.RecordFile(ctx, file.ID(), "share")
+	}
 	return share, nil
 }
 

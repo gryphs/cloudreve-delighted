@@ -147,6 +147,20 @@ func (au *ActivityUpdate) AddStatus(i int) *ActivityUpdate {
 	return au
 }
 
+// SetCorrelationID sets the "correlation_id" field.
+func (au *ActivityUpdate) SetCorrelationID(s string) *ActivityUpdate {
+	au.mutation.SetCorrelationID(s)
+	return au
+}
+
+// SetNillableCorrelationID sets the "correlation_id" field if the given value is not nil.
+func (au *ActivityUpdate) SetNillableCorrelationID(s *string) *ActivityUpdate {
+	if s != nil {
+		au.SetCorrelationID(*s)
+	}
+	return au
+}
+
 // Mutation returns the ActivityMutation object of the builder.
 func (au *ActivityUpdate) Mutation() *ActivityMutation {
 	return au.mutation
@@ -217,6 +231,9 @@ func (au *ActivityUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := au.mutation.AddedStatus(); ok {
 		_spec.AddField(activity.FieldStatus, field.TypeInt, value)
+	}
+	if value, ok := au.mutation.CorrelationID(); ok {
+		_spec.SetField(activity.FieldCorrelationID, field.TypeString, value)
 	}
 	if n, err = sqlgraph.UpdateNodes(ctx, au.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -357,6 +374,20 @@ func (auo *ActivityUpdateOne) AddStatus(i int) *ActivityUpdateOne {
 	return auo
 }
 
+// SetCorrelationID sets the "correlation_id" field.
+func (auo *ActivityUpdateOne) SetCorrelationID(s string) *ActivityUpdateOne {
+	auo.mutation.SetCorrelationID(s)
+	return auo
+}
+
+// SetNillableCorrelationID sets the "correlation_id" field if the given value is not nil.
+func (auo *ActivityUpdateOne) SetNillableCorrelationID(s *string) *ActivityUpdateOne {
+	if s != nil {
+		auo.SetCorrelationID(*s)
+	}
+	return auo
+}
+
 // Mutation returns the ActivityMutation object of the builder.
 func (auo *ActivityUpdateOne) Mutation() *ActivityMutation {
 	return auo.mutation
@@ -457,6 +488,9 @@ func (auo *ActivityUpdateOne) sqlSave(ctx context.Context) (_node *Activity, err
 	}
 	if value, ok := auo.mutation.AddedStatus(); ok {
 		_spec.AddField(activity.FieldStatus, field.TypeInt, value)
+	}
+	if value, ok := auo.mutation.CorrelationID(); ok {
+		_spec.SetField(activity.FieldCorrelationID, field.TypeString, value)
 	}
 	_node = &Activity{config: auo.config}
 	_spec.Assign = _node.assignValues

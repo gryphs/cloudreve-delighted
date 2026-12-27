@@ -54,7 +54,8 @@ func (a *authnUser) WebAuthnCredentials() []webauthn.Credential {
 }
 
 const (
-	authnSessionKey = "authn_session_"
+	authnSessionKey  = "authn_session_"
+	authnRegisterKey = "authn_registration_"
 )
 
 func PreparePasskeyLogin(c *gin.Context) (*PreparePasskeyLoginResponse, error) {
@@ -93,12 +94,10 @@ func (s *FinishPasskeyLoginService) FinishPasskeyLogin(c *gin.Context) (*ent.Use
 	kv := dep.KV()
 	userClient := dep.UserClient()
 
-	sessionDataRaw, ok := kv.Get(fmt.Sprintf("%s%s", authnSessionKey, s.SessionID))
+	sessionDataRaw, ok := kv.Take(authnSessionKey + s.SessionID)
 	if !ok {
 		return nil, serializer.NewError(serializer.CodeNotFound, "Session not found", nil)
 	}
-
-	_ = kv.Delete(authnSessionKey, s.SessionID)
 
 	webAuthn, err := dep.WebAuthn(c)
 	if err != nil {
@@ -118,7 +117,7 @@ func (s *FinishPasskeyLoginService) FinishPasskeyLogin(c *gin.Context) (*ent.Use
 			return nil, err
 		}
 
-		ctx := context.WithValue(c, inventory.LoadUserPasskey{}, true)
+		ctx := context.WithValue(c.Request.Context(), inventory.LoadUserPasskey{}, true)
 		ctx = context.WithValue(ctx, inventory.LoadUserGroup{}, true)
 		u, err := userClient.GetLoginUserByID(ctx, uid)
 		if err != nil {
@@ -149,7 +148,7 @@ func (s *FinishPasskeyLoginService) FinishPasskeyLogin(c *gin.Context) (*ent.Use
 	}
 
 	// Update used at
-	if err := userClient.MarkPasskeyUsed(c, loginedUser.ID, usedCredential.CredentialID); err != nil {
+	if err := userClient.MarkPasskeyUsed(c.Request.Context(), loginedUser.ID, usedCredential.CredentialID); err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update passkey", err)
 	}
 
@@ -192,7 +191,7 @@ func PreparePasskeyRegister(c *gin.Context) (*protocol.CredentialCreation, error
 		return nil, serializer.NewError(serializer.CodeInitializeAuthn, "Failed to begin registration", err)
 	}
 
-	if err := dep.KV().Set(fmt.Sprintf("%s%d", authnSessionKey, u.ID), *sessionData, 300); err != nil {
+	if err := dep.KV().Set(authnRegisterKey+strconv.Itoa(u.ID), *sessionData, 300); err != nil {
 		return nil, serializer.NewError(serializer.CodeInternalSetting, "Failed to store session data", err)
 	}
 
@@ -213,12 +212,10 @@ func (s *FinishPasskeyRegisterService) FinishPasskeyRegister(c *gin.Context) (*P
 	kv := dep.KV()
 	u := inventory.UserFromContext(c)
 
-	sessionDataRaw, ok := kv.Get(fmt.Sprintf("%s%d", authnSessionKey, u.ID))
+	sessionDataRaw, ok := kv.Take(authnRegisterKey + strconv.Itoa(u.ID))
 	if !ok {
 		return nil, serializer.NewError(serializer.CodeNotFound, "Session not found", nil)
 	}
-
-	_ = kv.Delete(authnSessionKey, strconv.Itoa(u.ID))
 
 	webAuthn, err := dep.WebAuthn(c)
 	if err != nil {

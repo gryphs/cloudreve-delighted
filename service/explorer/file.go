@@ -63,7 +63,7 @@ func (service *ArchiveService) DownloadArchived(c *gin.Context) error {
 
 	// Switch to user context
 	archiveSession := archiveSessionRaw.(ArchiveDownloadSession)
-	requester, err := dep.UserClient().GetLoginUserByID(c, archiveSession.RequesterID)
+	requester, err := dep.UserClient().GetLoginUserByID(c.Request.Context(), archiveSession.RequesterID)
 	if err != nil {
 		return serializer.NewError(serializer.CodeNotFound, "Requester not found", err)
 	}

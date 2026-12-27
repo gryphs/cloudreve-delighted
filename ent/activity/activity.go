@@ -27,6 +27,8 @@ const (
 	FieldTarget = "target"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldCorrelationID holds the string denoting the correlation_id field in the database.
+	FieldCorrelationID = "correlation_id"
 	// Table holds the table name of the activity in the database.
 	Table = "activities"
 )
@@ -41,6 +43,7 @@ var Columns = []string{
 	FieldAgent,
 	FieldTarget,
 	FieldStatus,
+	FieldCorrelationID,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -58,6 +61,8 @@ var (
 	DefaultCreatedAt func() time.Time
 	// DefaultTarget holds the default value on creation for the "target" field.
 	DefaultTarget int
+	// DefaultCorrelationID holds the default value on creation for the "correlation_id" field.
+	DefaultCorrelationID string
 )
 
 // OrderOption defines the ordering options for the Activity queries.
@@ -101,4 +106,9 @@ func ByTarget(opts ...sql.OrderTermOption) OrderOption {
 // ByStatus orders the results by the status field.
 func ByStatus(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldStatus, opts...).ToFunc()
+}
+
+// ByCorrelationID orders the results by the correlation_id field.
+func ByCorrelationID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCorrelationID, opts...).ToFunc()
 }

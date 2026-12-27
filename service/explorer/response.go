@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
@@ -317,7 +318,14 @@ type Entity struct {
 	EncryptedWith types.Cipher     `json:"encrypted_with,omitempty"`
 }
 
+type ShareCheckout struct {
+	Pending  bool   `json:"pending,omitempty"`
+	Amount   int64  `json:"amount"`
+	Currency string `json:"currency"`
+}
+
 type Share struct {
+	Checkout          *ShareCheckout    `json:"checkout,omitempty"`
 	Balance           *int64            `json:"balance,omitempty"`
 	Access            types.AccessRules `json:"access,omitempty"`
 	Price             int64             `json:"price,omitempty"`
@@ -396,7 +404,13 @@ func BuildShare(ctx context.Context, s *ent.Share, base *url.URL, hasher hashid.
 func BuildListResponse(ctx context.Context, u *ent.User, parent fs.File, res *fs.ListFileResult, hasher hashid.Encoder) *ListResponse {
 	r := &ListResponse{
 		Files: lo.Map(res.Files, func(f fs.File, index int) FileResponse {
-			return *BuildFileResponse(ctx, u, f, hasher, res.Props.Capability)
+			// Descendants of a shared folder can have stricter permissions
+			// than their parent, just as in streamed listings.
+			capability := res.Props.Capability
+			if f.Uri(false).FileSystem() == constants.FileSystemShare {
+				capability = f.Capabilities()
+			}
+			return *BuildFileResponse(ctx, u, f, hasher, capability)
 		}),
 		Pagination:            res.Pagination,
 		Props:                 res.Props,

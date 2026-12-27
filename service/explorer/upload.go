@@ -145,7 +145,11 @@ func (service *UploadService) SlaveUpload(c *gin.Context) error {
 	uploadSession.Props.ClientSideEncrypted = true
 
 	// Parse chunk index from query
-	service.Index, _ = strconv.Atoi(c.Query("chunk"))
+	index, err := strconv.Atoi(c.DefaultQuery("chunk", "0"))
+	if err != nil {
+		return serializer.NewError(serializer.CodeInvalidChunkIndex, "Invalid chunk index", err)
+	}
+	service.Index = index
 
 	m := manager.NewFileManager(dep, nil)
 	defer m.Recycle()
@@ -155,11 +159,9 @@ func (service *UploadService) SlaveUpload(c *gin.Context) error {
 
 func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.UploadSession, index int, file fs.File, mode fs.WriteMode) error {
 	// 取得并校验文件大小是否符合分片要求
-	chunkSize := session.ChunkSize
-	isLastChunk := session.ChunkSize == 0 || int64(index+1)*chunkSize >= session.Props.Size
-	expectedLength := chunkSize
-	if isLastChunk {
-		expectedLength = session.Props.Size - int64(index)*chunkSize
+	offset, expectedLength, valid := session.ChunkRange(index)
+	if !valid {
+		return serializer.NewError(serializer.CodeInvalidChunkIndex, "Invalid chunk index", nil)
 	}
 
 	rc, fileSize, err := request.SniffContentLength(c.Request)
@@ -178,7 +180,7 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 
 	req := &fs.UploadRequest{
 		File:   rc,
-		Offset: chunkSize * int64(index),
+		Offset: offset,
 		Props:  session.Props.Copy(),
 		Mode:   mode,
 	}
@@ -190,11 +192,10 @@ func processChunkUpload(c *gin.Context, m manager.FileManager, session *fs.Uploa
 		return err
 	}
 
-	if rc, ok := req.File.(request.LimitReaderCloser); ok {
-		if rc.Count() != expectedLength {
-			err := fmt.Errorf("uploaded data(%d) does not match purposed size(%d)", rc.Count(), req.Props.Size)
-			return serializer.NewError(serializer.CodeIOFailed, "Uploaded data does not match purposed size", err)
-		}
+	// The driver may wrap req.File in an encrypting reader.
+	if rc.Count() != expectedLength {
+		err := fmt.Errorf("uploaded data (%d) does not match expected size (%d)", rc.Count(), expectedLength)
+		return serializer.NewError(serializer.CodeIOFailed, "Uploaded data does not match expected size", err)
 	}
 
 	// Finish upload only after every chunk has been received. When the client

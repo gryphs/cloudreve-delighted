@@ -138,9 +138,10 @@ func (service *SingleUserService) CalibrateStorage(c *gin.Context) (*GetUserResp
 
 type (
 	UpsertUserService struct {
-		User     *ent.User `json:"user" binding:"required"`
-		Password string    `json:"password" binding:"omitempty,min=6,max=128"`
-		TwoFA    string    `json:"two_fa"`
+		User            *ent.User `json:"user" binding:"required"`
+		ExpectedCredits *int64    `json:"expected_credits" binding:"omitempty,min=0,max=9007199254740991"`
+		Password        string    `json:"password" binding:"omitempty,min=6,max=128"`
+		TwoFA           string    `json:"two_fa"`
 	}
 	UpsertUserParamCtx struct{}
 )
@@ -170,6 +171,9 @@ func (s *UpsertUserService) Update(c *gin.Context) (*GetUserResponse, error) {
 	dep := dependency.FromContext(c)
 	userClient := dep.UserClient()
 
+	if s.User.ID <= 0 || strconv.Itoa(s.User.ID) != c.Param("id") {
+		return nil, serializer.NewError(serializer.CodeParamErr, "User ID mismatch", nil)
+	}
 	ctx := context.WithValue(c, inventory.LoadUserGroup{}, true)
 	existing, err := userClient.GetByID(ctx, s.User.ID)
 	if err != nil {
@@ -187,7 +191,18 @@ func (s *UpsertUserService) Update(c *gin.Context) (*GetUserResponse, error) {
 
 	}
 
-	newUser, err := userClient.Upsert(ctx, s.User, s.Password, s.TwoFA)
+	// Older clients returned the whole user object when adjusting a positive
+	// balance. Omitted credits must not reset a user's balance to zero.
+	if s.ExpectedCredits == nil && s.User.Credits > 0 && s.User.Credits != existing.Credits {
+		if !s.User.UpdatedAt.Equal(existing.UpdatedAt) {
+			return nil, serializer.NewError(serializer.CodeParamErr, "Balance changed, reload the user and retry", nil)
+		}
+		s.ExpectedCredits = &existing.Credits
+	}
+	newUser, err := userClient.Upsert(ctx, s.User, s.Password, s.TwoFA, s.ExpectedCredits)
+	if ent.IsNotFound(err) && s.ExpectedCredits != nil {
+		return nil, serializer.NewError(serializer.CodeParamErr, "Balance changed, reload the user and retry", nil)
+	}
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to update user", err)
 	}
@@ -212,7 +227,7 @@ func (s *UpsertUserService) Create(c *gin.Context) (*GetUserResponse, error) {
 		return nil, serializer.NewError(serializer.CodeParamErr, "ID must be 0", nil)
 	}
 
-	user, err := userClient.Upsert(c, s.User, s.Password, s.TwoFA)
+	user, err := userClient.Upsert(c, s.User, s.Password, s.TwoFA, nil)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to create user", err)
 	}

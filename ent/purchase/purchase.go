@@ -21,6 +21,20 @@ const (
 	FieldLink = "link"
 	// FieldCost holds the string denoting the cost field in the database.
 	FieldCost = "cost"
+	// FieldSellerPercent holds the string denoting the seller_percent field in the database.
+	FieldSellerPercent = "seller_percent"
+	// FieldPaid holds the string denoting the paid field in the database.
+	FieldPaid = "paid"
+	// FieldTicketHash holds the string denoting the ticket_hash field in the database.
+	FieldTicketHash = "ticket_hash"
+	// FieldSessionID holds the string denoting the session_id field in the database.
+	FieldSessionID = "session_id"
+	// FieldSeller holds the string denoting the seller field in the database.
+	FieldSeller = "seller"
+	// FieldAmount holds the string denoting the amount field in the database.
+	FieldAmount = "amount"
+	// FieldCurrency holds the string denoting the currency field in the database.
+	FieldCurrency = "currency"
 	// Table holds the table name of the purchase in the database.
 	Table = "purchases"
 )
@@ -32,6 +46,13 @@ var Columns = []string{
 	FieldBuyer,
 	FieldLink,
 	FieldCost,
+	FieldSellerPercent,
+	FieldPaid,
+	FieldTicketHash,
+	FieldSessionID,
+	FieldSeller,
+	FieldAmount,
+	FieldCurrency,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -47,6 +68,12 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
+	// DefaultSellerPercent holds the default value on creation for the "seller_percent" field.
+	DefaultSellerPercent int
+	// SellerPercentValidator is a validator for the "seller_percent" field. It is called by the builders before save.
+	SellerPercentValidator func(int) error
+	// DefaultPaid holds the default value on creation for the "paid" field.
+	DefaultPaid bool
 )
 
 // OrderOption defines the ordering options for the Purchase queries.
@@ -75,4 +102,39 @@ func ByLink(opts ...sql.OrderTermOption) OrderOption {
 // ByCost orders the results by the cost field.
 func ByCost(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCost, opts...).ToFunc()
+}
+
+// BySellerPercent orders the results by the seller_percent field.
+func BySellerPercent(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSellerPercent, opts...).ToFunc()
+}
+
+// ByPaid orders the results by the paid field.
+func ByPaid(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPaid, opts...).ToFunc()
+}
+
+// ByTicketHash orders the results by the ticket_hash field.
+func ByTicketHash(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTicketHash, opts...).ToFunc()
+}
+
+// BySessionID orders the results by the session_id field.
+func BySessionID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSessionID, opts...).ToFunc()
+}
+
+// BySeller orders the results by the seller field.
+func BySeller(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSeller, opts...).ToFunc()
+}
+
+// ByAmount orders the results by the amount field.
+func ByAmount(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAmount, opts...).ToFunc()
+}
+
+// ByCurrency orders the results by the currency field.
+func ByCurrency(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldCurrency, opts...).ToFunc()
 }

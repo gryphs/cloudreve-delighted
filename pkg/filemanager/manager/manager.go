@@ -33,6 +33,8 @@ const (
 
 type (
 	FileOperation interface {
+		// BeforeDownload applies the navigator's download limits and audit hooks.
+		BeforeDownload(ctx context.Context, file fs.File) error
 		// Get gets file object by given path
 		Get(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.File, error)
 		// List lists files under given path

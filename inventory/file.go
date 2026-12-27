@@ -141,6 +141,7 @@ type (
 	}
 
 	CopyParameter struct {
+		PublicOnly           bool
 		Files                []*ent.File
 		DstMap               map[int][]*ent.File
 		ExcludedMetadataKeys []string
@@ -819,7 +820,7 @@ func (f *fileClient) Copy(ctx context.Context, args *CopyParameter) (map[int][]*
 			stm.SetPrimaryEntity(file.PrimaryEntity)
 		}
 
-		if file.Props != nil && dstMap[file.FileChildren][0].OwnerID == file.OwnerID {
+		if !args.PublicOnly && file.Props != nil && dstMap[file.FileChildren][0].OwnerID == file.OwnerID {
 			stm.SetProps(file.Props)
 		}
 
@@ -836,13 +837,15 @@ func (f *fileClient) Copy(ctx context.Context, args *CopyParameter) (map[int][]*
 			return nil, nil, fmt.Errorf("failed to copy file: %w", err)
 		}
 
+		publicOnly := args.PublicOnly || files[index].OwnerID != newFile.OwnerID
+		primary := files[index].PrimaryEntity
 		fileMetadata, err := files[index].Edges.MetadataOrErr()
 		if err != nil {
 			return nil, nil, fmt.Errorf("failed to get metadata of file: %w", err)
 		}
 
 		metadataStm = append(metadataStm, lo.FilterMap(fileMetadata, func(metadata *ent.Metadata, index int) (*ent.MetadataCreate, bool) {
-			if lo.Contains(args.ExcludedMetadataKeys, metadata.Name) {
+			if publicOnly && !metadata.IsPublic || lo.Contains(args.ExcludedMetadataKeys, metadata.Name) {
 				return nil, false
 			}
 			return f.client.Metadata.Create().
@@ -858,7 +861,7 @@ func (f *fileClient) Copy(ctx context.Context, args *CopyParameter) (map[int][]*
 		}
 		ids := lo.FilterMap(fileEntities, func(entity *ent.Entity, index int) (int, bool) {
 			// Skip entities that are still uploading
-			if entity.UploadSessionID != nil {
+			if entity.UploadSessionID != nil || publicOnly && entity.ID != primary {
 				return 0, false
 			}
 			sizeDiff += entity.Size
@@ -943,9 +946,9 @@ func (f *fileClient) RemoveMetadata(ctx context.Context, file *ent.File, keys ..
 	return nil
 }
 
-func (f *fileClient) UpgradePlaceholder(ctx context.Context, file *ent.File, modifiedAt *time.Time, entityId int,
+func (f *fileClient) UpgradePlaceholder(ctx context.Context, target *ent.File, modifiedAt *time.Time, entityId int,
 	entityType types.EntityType) error {
-	entities, err := file.Edges.EntitiesOrErr()
+	entities, err := target.Edges.EntitiesOrErr()
 	if err != nil {
 		return err
 	}
@@ -954,12 +957,15 @@ func (f *fileClient) UpgradePlaceholder(ctx context.Context, file *ent.File, mod
 		return e.ID == entityId
 	})
 	if !found {
-		return fmt.Errorf("no identity with id %d entity for file %d", entityId, file.ID)
+		return fmt.Errorf("no identity with id %d entity for file %d", entityId, target.ID)
 	}
 
 	stm := f.client.Entity.
 		UpdateOne(placeholder).
 		ClearUploadSessionID()
+	if placeholder.UploadSessionID != nil {
+		stm.Where(entity.UploadSessionID(*placeholder.UploadSessionID))
+	}
 	if modifiedAt != nil {
 		stm.SetUpdatedAt(*modifiedAt)
 	}
@@ -969,10 +975,13 @@ func (f *fileClient) UpgradePlaceholder(ctx context.Context, file *ent.File, mod
 	}
 
 	if entityType == types.EntityTypeVersion {
-		stm := f.client.File.UpdateOne(file).
+		stm := f.client.File.UpdateOne(target).
 			SetSize(placeholder.Size).
 			SetStoragePolicyFiles(placeholder.StoragePolicyEntities).
 			SetPrimaryEntity(placeholder.ID)
+		if target.PrimaryEntity != 0 {
+			stm.Where(file.PrimaryEntity(target.PrimaryEntity))
+		}
 
 		if modifiedAt != nil {
 			stm.SetUpdatedAt(*modifiedAt)
@@ -986,7 +995,7 @@ func (f *fileClient) UpgradePlaceholder(ctx context.Context, file *ent.File, mod
 }
 
 func (f *fileClient) SetPrimaryEntity(ctx context.Context, file *ent.File, entity *ent.Entity) error {
-	return f.client.File.UpdateOne(file).SetPrimaryEntity(entity.ID).SetSize(entity.Size).Exec(ctx)
+	return f.client.File.UpdateOne(file).SetPrimaryEntity(entity.ID).SetStoragePolicyFiles(entity.StoragePolicyEntities).SetSize(entity.Size).Exec(ctx)
 }
 
 func (f *fileClient) CreateFile(ctx context.Context, root *ent.File, args *CreateFileParameters) (*ent.File, *ent.Entity, StorageDiff, error) {

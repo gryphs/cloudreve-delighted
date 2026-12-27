@@ -20,3 +20,21 @@ func TestRulePriority(t *testing.T) {
 	require.Equal(t, View|Create, Rights(rules, &ent.User{ID: 9, GroupUsers: 5}, h))
 	require.Equal(t, View, Rights(nil, u, h))
 }
+
+func TestRuleValidation(t *testing.T) {
+	h, err := hashid.New("rules")
+	require.NoError(t, err)
+	u := &ent.User{ID: 7, GroupUsers: 4, Edges: ent.UserEdges{Group: &ent.Group{}}}
+	group := hashid.EncodeGroupID(h, 4)
+	person := hashid.EncodeUserID(h, 11)
+	require.True(t, ValidRules(u, types.AccessRules{"guest": View, "everyone": 0, "group:" + group: 3, person: 15}, h))
+	for _, rule := range []types.AccessRules{
+		{"guest": Modify}, {"everyone": -1}, {"guest": 17},
+		{"group:" + person: 3}, {group: 3}, {"unknown:id": View}, {"": View},
+	} {
+		require.False(t, ValidRules(u, rule, h), "invalid rule %v", rule)
+	}
+	u.Edges.Group.Settings = &types.GroupSetting{RestrictGuests: true}
+	require.False(t, ValidRules(u, types.AccessRules{"guest": View | Create}, h))
+	require.True(t, ValidRules(u, types.AccessRules{"guest": 0, "everyone": View | Create}, h))
+}

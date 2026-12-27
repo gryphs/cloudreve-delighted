@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"io"
 	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/bodgit/sevenzip"
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs/dbfs"
@@ -169,8 +169,25 @@ func (m *manager) CreateArchive(ctx context.Context, uris []*fs.URI, writer io.W
 		files = append(files, file)
 	}
 
+	// A single archive request consumes one download per share, regardless
+	// of how many paths within that share are packed into the archive.
+	if o.DryRun == nil {
+		counted := make(map[string]bool)
+		for _, file := range files {
+			uri := file.Uri(false)
+			if uri.FileSystem() == constants.FileSystemShare {
+				id := uri.ID("")
+				if counted[id] {
+					continue
+				}
+				counted[id] = true
+			}
+			if err := m.BeforeDownload(ctx, file); err != nil {
+				return 0, err
+			}
+		}
+	}
 	zipWriter := zip.NewWriter(writer)
-	defer zipWriter.Close()
 
 	var compressed int64
 	for _, file := range files {
@@ -210,14 +227,13 @@ func (m *manager) CreateArchive(ctx context.Context, uris []*fs.URI, writer io.W
 				}
 
 				return nil
-			}); err != nil {
-				m.l.Warning("Failed to walk folder %s: %s, skipping it...", file.Uri(false), err)
-				failed++
+			}, dbfs.WithRequiredCapabilities(dbfs.NavigatorCapabilityDownloadFile)); err != nil {
+				return failed, fmt.Errorf("failed to walk archive folder: %w", err)
 			}
 		}
 	}
 
-	return failed, nil
+	return failed, zipWriter.Close()
 }
 
 func (m *manager) compressFileToArchive(ctx context.Context, parent string, file fs.File, zipWriter *zip.Writer,
@@ -227,7 +243,8 @@ func (m *manager) compressFileToArchive(ctx context.Context, parent string, file
 		return fmt.Errorf("failed to get entity source for file %s: %w", file.Uri(false), err)
 	}
 
-	zipName := filepath.FromSlash(path.Join(parent, file.DisplayName()))
+	defer es.Close()
+	zipName := strings.TrimPrefix(path.Join("/", parent, file.DisplayName()), "/")
 	if dryrun != nil {
 		dryrun(zipName, es.Entity())
 		return nil

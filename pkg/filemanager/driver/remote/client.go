@@ -61,7 +61,7 @@ func NewClient(ctx context.Context, policy *ent.StoragePolicy, settings setting.
 		return nil, fmt.Errorf("remote storage policy %d has no node", policy.ID)
 	}
 
-	authInstance := auth.HMACAuth{[]byte(policy.Edges.Node.SlaveKey)}
+	authInstance := auth.HMACAuth{SecretKey: []byte(policy.Edges.Node.SlaveKey)}
 	serverURL, err := url.Parse(policy.Edges.Node.Server)
 	if err != nil {
 		return nil, err
@@ -173,12 +173,14 @@ func (c *remoteClient) DeleteFiles(ctx context.Context, files ...string) ([]stri
 	}
 
 	if resp.Code != 0 {
-		var failed []string
-		failed = files
 		if resp.Code == serializer.CodeNotFullySuccess {
-			resp.GobDecode(&failed)
+			var failed []string
+			if err := resp.DecodeGobData(&failed); err != nil {
+				return files, err
+			}
+			return failed, serializer.NewErrorFromResponse(resp)
 		}
-		return failed, errors.New(resp.Error)
+		return files, serializer.NewErrorFromResponse(resp)
 	}
 
 	return nil, nil
@@ -201,7 +203,9 @@ func (c *remoteClient) MediaMeta(ctx context.Context, src, ext, language string)
 	}
 
 	var metas []driver.MediaMeta
-	resp.GobDecode(&metas)
+	if err := resp.DecodeGobData(&metas); err != nil {
+		return nil, err
+	}
 	return metas, nil
 }
 
@@ -250,7 +254,9 @@ func (c *remoteClient) List(ctx context.Context, path string, recursive bool) ([
 	}
 
 	var objects []fs.PhysicalObject
-	resp.GobDecode(&objects)
+	if err := resp.DecodeGobData(&objects); err != nil {
+		return nil, err
+	}
 	return objects, nil
 
 }

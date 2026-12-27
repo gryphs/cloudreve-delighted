@@ -76,6 +76,9 @@ func (s *ShareInfoService) Get(c *gin.Context) (*explorer.Share, error) {
 		return nil, serializer.NewError(serializer.CodeNotFound, "Share link expired", err)
 	}
 
+	if !inventory.CanOpenShare(ctx, shareClient, share, u, dep.HashIDEncoder()) {
+		return nil, serializer.NewError(serializer.CodeNotFound, "Share not found", nil)
+	}
 	if s.CountViews {
 		_ = shareClient.Viewed(c, share)
 	}
@@ -96,6 +99,17 @@ func (s *ShareInfoService) Get(c *gin.Context) (*explorer.Share, error) {
 			res.Balance = &u.Credits
 		}
 		res.Purchased = res.Price == 0 || inventory.FreeShares(u) || inventory.Purchased(c, shareClient, share.ID, u.ID)
+		if !res.Purchased {
+			cfg := checkoutSettings(c)
+			if amount := cfg.amount(res.Price); amount > 0 {
+				ticket, _ := c.Value(inventory.GuestReceipt{}).(string)
+				existing, err := checkoutRecord(c, dep.DBClient(), share.ID, u.ID, ticket)
+				if err != nil {
+					return nil, errCheckout
+				}
+				res.Checkout = &explorer.ShareCheckout{Amount: amount, Currency: cfg.currency, Pending: existing != nil && !existing.Paid}
+			}
+		}
 	}
 	if s.OwnerExtended && share.Edges.User.ID == u.ID {
 		// Add more information about the shared file

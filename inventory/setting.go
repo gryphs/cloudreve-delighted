@@ -496,11 +496,18 @@ var mailTemplateContents = []MailTemplateContent{
 }
 
 var DefaultSettings = map[string]string{
+	"share_seller_percent":                       "100",
+	"stripe_enabled":                             "0",
+	"stripe_secret":                              "",
+	"stripe_webhook":                             "",
+	"stripe_currency":                            "cny",
+	"stripe_unit":                                "1",
 	"filter_mode":                                "0",
 	"filter_domains":                             "",
 	"filter_plus":                                "0",
 	"default_symbolics":                          "[]",
 	"oidc_enabled":                               "0",
+	"oidc_discovery":                             "",
 	"oidc_issuer":                                "",
 	"oidc_client":                                "",
 	"oidc_secret":                                "",
@@ -542,6 +549,7 @@ var DefaultSettings = map[string]string{
 	"login_captcha":                              `0`,
 	"reg_captcha":                                `0`,
 	"email_active":                               `0`,
+	"abuse_captcha":                              `1`,
 	"forget_captcha":                             `0`,
 	"gravatar_server":                            `https://www.gravatar.com/`,
 	"defaultTheme":                               `#1976d2`,
@@ -713,6 +721,8 @@ var DefaultSettings = map[string]string{
 }
 
 var RedactedSettings = map[string]struct{}{
+	"stripe_secret":      {},
+	"stripe_webhook":     {},
 	"oidc_secret":        {},
 	"encrypt_master_key": {},
 	"secret_key":         {},

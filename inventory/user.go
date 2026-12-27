@@ -107,7 +107,7 @@ type (
 		// ListUsers list users with pagination.
 		ListUsers(ctx context.Context, args *ListUserParameters) (*ListUserResult, error)
 		// Upsert upserts a user.
-		Upsert(ctx context.Context, u *ent.User, password, twoFa string) (*ent.User, error)
+		Upsert(ctx context.Context, u *ent.User, password, twoFa string, expectedCredits *int64) (*ent.User, error)
 		// Delete deletes a user.
 		Delete(ctx context.Context, uid int) error
 		// CalculateStorage calculate user's storage from scratch and update user's storage.
@@ -573,7 +573,7 @@ func (c *userClient) ListUsers(ctx context.Context, args *ListUserParameters) (*
 	}, nil
 }
 
-func (c *userClient) Upsert(ctx context.Context, u *ent.User, password, twoFa string) (*ent.User, error) {
+func (c *userClient) Upsert(ctx context.Context, u *ent.User, password, twoFa string, expectedCredits *int64) (*ent.User, error) {
 	if u.ID == 0 {
 		q := c.client.User.Create().
 			SetEmail(u.Email).
@@ -599,10 +599,14 @@ func (c *userClient) Upsert(ctx context.Context, u *ent.User, password, twoFa st
 	q := c.client.User.UpdateOne(u).
 		SetEmail(u.Email).
 		SetNick(u.Nick).
-		SetCredits(u.Credits).
 		SetAvatar(u.Avatar).
 		SetStatus(u.Status).
 		SetGroupID(u.GroupUsers)
+
+	// A profile edit must never replay a stale balance over a simultaneous purchase.
+	if expectedCredits != nil {
+		q.Where(user.CreditsEQ(*expectedCredits)).SetCredits(u.Credits)
+	}
 
 	if password != "" {
 		pwdDigest, err := digestPassword(password)

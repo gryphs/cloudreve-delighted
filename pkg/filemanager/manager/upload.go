@@ -3,11 +3,13 @@ package manager
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"sync"
 	"time"
 
+	"github.com/cloudreve/Cloudreve/v4/application/constants"
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/task"
@@ -64,20 +66,6 @@ func lockUploadSession(sessionID string) *sync.Mutex {
 
 func releaseUploadSessionLock(sessionID string) {
 	uploadSessionLocks.Delete(sessionID)
-}
-
-// expectedChunkCount returns the total number of chunks the client is expected
-// to upload for the given session. An empty file still produces a single
-// zero-byte chunk on the client side (see assets/.../utils/helper.ts::getChunks
-// which falls back to `file.slice(0)` when no chunks are produced).
-func expectedChunkCount(s *fs.UploadSession) int {
-	if s == nil || s.Props == nil {
-		return 1
-	}
-	if s.ChunkSize <= 0 || s.Props.Size == 0 {
-		return 1
-	}
-	return int((s.Props.Size + s.ChunkSize - 1) / s.ChunkSize)
 }
 
 func (m *manager) PreValidateUpload(ctx context.Context, dst *fs.URI, files ...fs.PreValidateFile) error {
@@ -184,9 +172,12 @@ func (m *manager) CreateUploadSession(ctx context.Context, req *fs.UploadRequest
 }
 
 func (m *manager) ConfirmUploadSession(ctx context.Context, session *fs.UploadSession, chunkIndex int) (fs.File, error) {
-	// Get placeholder file
-	file, err := m.fs.Get(ctx, session.Props.Uri)
+	if _, _, valid := session.ChunkRange(chunkIndex); !valid {
+		return nil, serializer.NewError(serializer.CodeInvalidChunkIndex, "Invalid chunk index", nil)
+	}
+	file, err := m.fs.Get(ctx, session.Props.Uri, fs.WithUploadSession(session))
 	if err != nil {
+		m.cancelRevokedUpload(ctx, session, err)
 		return nil, fmt.Errorf("failed to get placeholder file: %w", err)
 	}
 
@@ -204,15 +195,6 @@ func (m *manager) ConfirmUploadSession(ctx context.Context, session *fs.UploadSe
 	// Make sure this storage policy is OK to receive data from clients to Cloudreve server.
 	if session.Policy.Type != types.PolicyTypeLocal && !session.Policy.Settings.Relay {
 		return nil, serializer.NewError(serializer.CodePolicyNotAllowed, "", nil)
-	}
-
-	actualSizeStart := int64(chunkIndex) * session.ChunkSize
-	if session.Policy.Settings.ChunkSize == 0 && chunkIndex > 0 {
-		return nil, serializer.NewError(serializer.CodeInvalidChunkIndex, "Chunk index cannot be greater than 0", nil)
-	}
-
-	if actualSizeStart > 0 && actualSizeStart >= session.Props.Size {
-		return nil, serializer.NewError(serializer.CodeInvalidChunkIndex, "Chunk offset cannot be greater than file size", nil)
 	}
 
 	return file, nil
@@ -239,7 +221,7 @@ func (m *manager) Upload(ctx context.Context, req *fs.UploadRequest, policy *ent
 			return fmt.Errorf("failed to load encrypt metadata: %w", err)
 		}
 
-		if err := cryptor.SetSource(req.File, req.Seeker, req.Props.Size, 0); err != nil {
+		if err := cryptor.SetSource(req.File, req.Seeker, req.Props.Size, req.Offset); err != nil {
 			return fmt.Errorf("failed to set source: %w", err)
 		}
 
@@ -281,15 +263,18 @@ func (m *manager) MarkChunkUploaded(ctx context.Context, session *fs.UploadSessi
 	if !ok {
 		return false, fmt.Errorf("unexpected upload session type in KV")
 	}
+	if _, _, valid := fresh.ChunkRange(chunkIndex); !valid {
+		return false, serializer.NewError(serializer.CodeInvalidChunkIndex, "Invalid chunk index", nil)
+	}
 	if fresh.ChunksReceived == nil {
 		fresh.ChunksReceived = make(map[int]struct{})
 	}
 
-	total := expectedChunkCount(&fresh)
+	total := fresh.ChunkCount()
 	// If completion has already been claimed by a previous caller (e.g. a
 	// duplicate chunk retry after the server-side write succeeded), do not
 	// re-trigger CompleteUpload.
-	alreadyComplete := len(fresh.ChunksReceived) >= total
+	alreadyComplete := int64(len(fresh.ChunksReceived)) >= total
 
 	// Idempotent add: recording the same chunk index twice is a no-op.
 	fresh.ChunksReceived[chunkIndex] = struct{}{}
@@ -303,7 +288,7 @@ func (m *manager) MarkChunkUploaded(ctx context.Context, session *fs.UploadSessi
 
 	// Only the caller that transitioned the tracker from incomplete to
 	// complete is allowed to trigger CompleteUpload.
-	if !alreadyComplete && len(fresh.ChunksReceived) >= total {
+	if !alreadyComplete && int64(len(fresh.ChunksReceived)) >= total {
 		session.ChunksReceived = fresh.ChunksReceived
 		return true, nil
 	}
@@ -319,6 +304,27 @@ func (m *manager) CancelUploadSession(ctx context.Context, path *fs.URI, session
 		session = &sessionTyped
 	}
 
+	return m.cancelUploadSession(ctx, path, sessionID, session)
+}
+
+// A contributor may lose permission while chunks are in transit. Discard
+// only their reserved placeholder. Transient errors must remain retryable.
+func (m *manager) cancelRevokedUpload(ctx context.Context, session *fs.UploadSession, err error) {
+	if session.Props.Uri.FileSystem() != constants.FileSystemShare {
+		return
+	}
+	var appErr serializer.AppError
+	if !errors.As(err, &appErr) {
+		return
+	}
+	switch appErr.Code {
+	case serializer.CodeOwnerOnly, serializer.CodeNotFound, serializer.CodeNoPermissionErr,
+		serializer.CodePurchaseRequired, serializer.CodeIncorrectPassword:
+		m.OnUploadFailed(ctx, session)
+	}
+}
+
+func (m *manager) cancelUploadSession(ctx context.Context, path *fs.URI, sessionID string, session *fs.UploadSession) error {
 	var (
 		staleEntities []fs.Entity
 		indexDiff     *fs.IndexDiff
@@ -394,6 +400,7 @@ func (m *manager) CompleteUpload(ctx context.Context, session *fs.UploadSession)
 	if m.fs != nil {
 		file, err = m.fs.CompleteUpload(ctx, session)
 		if err != nil {
+			m.cancelRevokedUpload(ctx, session, err)
 			return nil, fmt.Errorf("failed to complete upload: %w", err)
 		}
 
@@ -460,8 +467,15 @@ func (m *manager) Update(ctx context.Context, req *fs.UploadRequest, opts ...fs.
 
 func (m *manager) OnUploadFailed(ctx context.Context, session *fs.UploadSession) {
 	ctx = context.WithoutCancel(ctx)
-	if session != nil && session.Props != nil {
-		defer releaseUploadSessionLock(session.Props.UploadSessionID)
+	if session == nil || session.Props == nil {
+		return
+	}
+	defer releaseUploadSessionLock(session.Props.UploadSessionID)
+	if !m.stateless && !session.Importing && session.Props.Uri != nil && session.Props.Uri.FileSystem() == constants.FileSystemShare {
+		if err := m.cancelUploadSession(ctx, session.Props.Uri, session.Props.UploadSessionID, session); err != nil {
+			m.l.Warning("Failed to cancel shared upload: %s", err)
+		}
+		return
 	}
 	if !m.stateless {
 		if session.LockToken != "" {
@@ -483,6 +497,7 @@ func (m *manager) OnUploadFailed(ctx context.Context, session *fs.UploadSession)
 		d, err := m.GetStorageDriver(ctx, m.CastStoragePolicyOnSlave(ctx, session.Policy))
 		if err != nil {
 			m.l.Warning("OnUploadFailed hook failed: %s", err)
+			return
 		}
 
 		if failed, err := d.Delete(ctx, session.Props.SavePath); err != nil {

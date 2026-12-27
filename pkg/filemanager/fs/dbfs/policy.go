@@ -16,7 +16,7 @@ import (
 type TransferPolicy struct{}
 
 func AllowedPolicy(g *ent.Group, id int) bool {
-	return id > 0 && (g.StoragePolicyID == id || g.Settings != nil && slices.Contains(g.Settings.PolicyIDs, id))
+	return g != nil && id > 0 && (g.StoragePolicyID == id || g.Settings != nil && slices.Contains(g.Settings.PolicyIDs, id))
 }
 
 func (f *DBFS) resolvePolicy(ctx context.Context, file *File, sc inventory.StoragePolicyClient, g *ent.Group) (*ent.StoragePolicy, error) {
@@ -78,7 +78,7 @@ func (f *DBFS) seedShares(ctx context.Context, root *ent.File) {
 	ctx = context.WithValue(ctx, inventory.LoadShareUser{}, true)
 	for _, id := range ids {
 		s, err := f.shareClient.GetByID(ctx, id)
-		if err != nil || inventory.IsValidShare(s) != nil || s.Password != "" || s.Props != nil && s.Props.Price != 0 || s.Edges.File == nil {
+		if err != nil || inventory.IsValidShare(s) != nil || s.Password != "" || s.Props != nil && s.Props.Price != 0 || !inventory.CanOpenShare(ctx, f.shareClient, s, f.user, f.hasher) {
 			continue
 		}
 		src := s.Edges.File

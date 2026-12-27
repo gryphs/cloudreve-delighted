@@ -15,6 +15,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/email"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
+	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
 	"github.com/gin-gonic/gin"
 )
@@ -34,12 +35,19 @@ func (service *UserRegisterService) Register(c *gin.Context) serializer.Response
 	dep := dependency.FromContext(c)
 	settings := dep.SettingProvider()
 
-	filters, filterErr := dep.SettingClient().Gets(c, []string{"filter_mode", "filter_domains", "filter_plus"})
+	// SQL cancellation may outlive a query. Use the immutable request
+	// context because successful registration updates the Gin request.
+	ctx := c.Request.Context()
+	filters, filterErr := dep.SettingClient().Gets(ctx, []string{"filter_mode", "filter_domains", "filter_plus"})
 	if filterErr != nil {
 		return serializer.DBErr(c, "Failed to load registration policy", filterErr)
 	}
 	if !allowedEmail(service.UserName, filters) {
-		return serializer.ErrWithDetails(c, serializer.CodeParamErr, "此 Email 服务提供商不可用，请更换其他 Email 地址", nil)
+		local, _, _ := strings.Cut(service.UserName, "@")
+		if filters["filter_plus"] == "1" && strings.Contains(local, "+") {
+			return serializer.ErrWithDetails(c, serializer.CodeEmailSubaddressDisabled, "Email subaddresses are disabled for registration", nil)
+		}
+		return serializer.ErrWithDetails(c, serializer.CodeEmailProviderBaned, "Email domain not allowed for registration", nil)
 	}
 	isEmailRequired := settings.EmailActivationEnabled(c)
 	args := &inventory.NewUserArgs{
@@ -54,21 +62,17 @@ func (service *UserRegisterService) Register(c *gin.Context) serializer.Response
 	}
 
 	userClient := dep.UserClient()
-	uc, tx, _, err := inventory.WithTx(c, userClient)
+	uc, tx, tc, err := inventory.WithTx(ctx, userClient)
 	if err != nil {
 		return serializer.DBErr(c, "Failed to start transaction", err)
 	}
 
-	expectedUser, err := uc.Create(c, args)
+	expectedUser, err := uc.Create(tc, args)
 	isReRegistration := errors.Is(err, inventory.ErrInactiveUserExisted)
 	if isReRegistration {
-		expectedUser, err = uc.UpdateInactivePassword(c, expectedUser, service.Password)
+		expectedUser, err = uc.UpdateInactivePassword(tc, expectedUser, service.Password)
 		isEmailRequired = true
 	}
-	if expectedUser != nil {
-		util.WithValue(c, inventory.UserCtx{}, expectedUser)
-	}
-
 	if err != nil {
 		_ = inventory.Rollback(tx)
 		if errors.Is(err, inventory.ErrUserEmailExisted) {
@@ -86,6 +90,7 @@ func (service *UserRegisterService) Register(c *gin.Context) serializer.Response
 		return serializer.DBErr(c, "Failed to commit user row", err)
 	}
 
+	util.WithValue(c, inventory.UserCtx{}, expectedUser)
 	if isEmailRequired {
 		if err := sendActivationEmail(c, dep, expectedUser); err != nil {
 			return serializer.ErrWithDetails(c, serializer.CodeNotSet, "", err)
@@ -139,7 +144,7 @@ func ActivateUser(c *gin.Context) serializer.Response {
 	userClient := dep.UserClient()
 
 	// 查找待激活用户
-	inactiveUser, err := userClient.GetByID(c, uid)
+	inactiveUser, err := userClient.GetByID(c.Request.Context(), uid)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return serializer.ErrWithDetails(c, serializer.CodeInvalidSign, invalidLinkMessage, nil)
@@ -157,7 +162,7 @@ func ActivateUser(c *gin.Context) serializer.Response {
 	}
 
 	// 激活用户
-	activeUser, err := userClient.Activate(c, inactiveUser)
+	activeUser, err := userClient.Activate(c.Request.Context(), inactiveUser)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return serializer.ErrWithDetails(c, serializer.CodeInvalidSign, invalidLinkMessage, nil)
@@ -170,15 +175,19 @@ func ActivateUser(c *gin.Context) serializer.Response {
 }
 
 func allowedEmail(email string, cfg map[string]string) bool {
-	local, domain, ok := strings.Cut(strings.ToLower(email), "@")
-	if !ok || domain == "" || cfg["filter_plus"] == "1" && strings.Contains(local, "+") {
+	local, rawDomain, ok := strings.Cut(email, "@")
+	if !ok || local == "" || rawDomain == "" || cfg["filter_plus"] == "1" && strings.Contains(local, "+") {
 		return false
 	}
 	mode := cfg["filter_mode"]
 	if mode == "" || mode == "0" {
 		return true
 	}
-	for _, entry := range strings.Split(cfg["filter_domains"], ",") {
+	domain, err := setting.RegistrationDomain(rawDomain)
+	if err != nil {
+		return false
+	}
+	for entry := range strings.SplitSeq(cfg["filter_domains"], ",") {
 		if strings.EqualFold(strings.TrimSpace(entry), domain) {
 			return mode == "1"
 		}

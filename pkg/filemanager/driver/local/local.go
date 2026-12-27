@@ -127,12 +127,8 @@ func (handler *Driver) Put(ctx context.Context, file *fs.UploadRequest) error {
 	defer file.Close()
 	dst := util.RelativePath(filepath.FromSlash(file.Props.SavePath))
 
-	// 如果非 Overwrite，则检查是否有重名冲突
-	if file.Mode&fs.ModeOverwrite != fs.ModeOverwrite {
-		if util.Exists(dst) {
-			handler.l.Warning("File with the same name existed or unavailable: %s", dst)
-			return errors.New("file with the same name existed or unavailable")
-		}
+	if file.Offset < 0 || file.Offset > file.Props.Size {
+		return errors.New("invalid upload offset")
 	}
 
 	if err := handler.prepareFileDirectory(dst); err != nil {
@@ -140,9 +136,9 @@ func (handler *Driver) Put(ctx context.Context, file *fs.UploadRequest) error {
 	}
 
 	openMode := os.O_CREATE | os.O_RDWR
-	// if file.Mode&fs.ModeOverwrite == fs.ModeOverwrite && file.Offset == 0 {
-	// 	openMode |= os.O_TRUNC
-	// }
+	if file.Mode&fs.ModeOverwrite == 0 {
+		openMode |= os.O_EXCL
+	}
 
 	out, err := os.OpenFile(dst, openMode, Perm)
 	if err != nil {
@@ -151,16 +147,8 @@ func (handler *Driver) Put(ctx context.Context, file *fs.UploadRequest) error {
 	}
 	defer out.Close()
 
-	stat, err := out.Stat()
-	if err != nil {
-		handler.l.Warning("Failed to read file info: %s", err)
-		return err
-	}
-
-	if stat.Size() < file.Offset {
-		return errors.New("size of unfinished uploaded chunks is not as expected")
-	}
-
+	// Chunks can reach the driver out of order even without preallocation.
+	// Only the session's verified, complete set of chunks is published.
 	if _, err := out.Seek(file.Offset, io.SeekStart); err != nil {
 		return fmt.Errorf("failed to seek to desired offset %d: %s", file.Offset, err)
 	}
@@ -206,16 +194,18 @@ func (handler *Driver) Source(ctx context.Context, e fs.Entity, args *driver.Get
 
 // Token 获取上传策略和认证Token，本地策略直接返回空值
 func (handler *Driver) Token(ctx context.Context, uploadSession *fs.UploadSession, file *fs.UploadRequest) (*fs.UploadCredential, error) {
-	if file.Mode&fs.ModeOverwrite != fs.ModeOverwrite && util.Exists(uploadSession.Props.SavePath) {
-		return nil, errors.New("placeholder file already exist")
-	}
-
 	dst := util.RelativePath(filepath.FromSlash(uploadSession.Props.SavePath))
 	if err := handler.prepareFileDirectory(dst); err != nil {
 		return nil, fmt.Errorf("failed to prepare file directory: %w", err)
 	}
 
-	f, err := os.OpenFile(dst, os.O_RDWR|os.O_CREATE|os.O_TRUNC, Perm)
+	mode := os.O_RDWR | os.O_CREATE
+	if file.Mode&fs.ModeOverwrite == 0 {
+		mode |= os.O_EXCL
+	} else {
+		mode |= os.O_TRUNC
+	}
+	f, err := os.OpenFile(dst, mode, Perm)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create placeholder file: %w", err)
 	}
@@ -229,9 +219,9 @@ func (handler *Driver) Token(ctx context.Context, uploadSession *fs.UploadSessio
 	} else {
 		// When disk pre-allocation is disabled, concurrent chunk uploads must be 1
 		// to avoid disk fragmentation and write contention on local storage.
- 		settings := *handler.Policy.Settings
- 		settings.ChunkConcurrency = 1
- 		handler.Policy.Settings = &settings
+		settings := *handler.Policy.Settings
+		settings.ChunkConcurrency = 1
+		handler.Policy.Settings = &settings
 	}
 
 	return &fs.UploadCredential{
@@ -275,7 +265,7 @@ func (handler *Driver) CompleteUpload(ctx context.Context, session *fs.UploadSes
 		nil,
 		request.WithTimeout(time.Duration(handler.config.Slave().CallbackTimeout)*time.Second),
 		request.WithCredential(
-			auth.HMACAuth{[]byte(session.Policy.Edges.Node.SlaveKey)},
+			auth.HMACAuth{SecretKey: []byte(session.Policy.Edges.Node.SlaveKey)},
 			int64(handler.config.Slave().SignatureTTL),
 		),
 		request.WithContext(ctx),

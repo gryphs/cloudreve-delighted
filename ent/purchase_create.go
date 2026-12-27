@@ -42,6 +42,14 @@ func (pc *PurchaseCreate) SetBuyer(i int) *PurchaseCreate {
 	return pc
 }
 
+// SetNillableBuyer sets the "buyer" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableBuyer(i *int) *PurchaseCreate {
+	if i != nil {
+		pc.SetBuyer(*i)
+	}
+	return pc
+}
+
 // SetLink sets the "link" field.
 func (pc *PurchaseCreate) SetLink(i int) *PurchaseCreate {
 	pc.mutation.SetLink(i)
@@ -51,6 +59,104 @@ func (pc *PurchaseCreate) SetLink(i int) *PurchaseCreate {
 // SetCost sets the "cost" field.
 func (pc *PurchaseCreate) SetCost(i int64) *PurchaseCreate {
 	pc.mutation.SetCost(i)
+	return pc
+}
+
+// SetSellerPercent sets the "seller_percent" field.
+func (pc *PurchaseCreate) SetSellerPercent(i int) *PurchaseCreate {
+	pc.mutation.SetSellerPercent(i)
+	return pc
+}
+
+// SetNillableSellerPercent sets the "seller_percent" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableSellerPercent(i *int) *PurchaseCreate {
+	if i != nil {
+		pc.SetSellerPercent(*i)
+	}
+	return pc
+}
+
+// SetPaid sets the "paid" field.
+func (pc *PurchaseCreate) SetPaid(b bool) *PurchaseCreate {
+	pc.mutation.SetPaid(b)
+	return pc
+}
+
+// SetNillablePaid sets the "paid" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillablePaid(b *bool) *PurchaseCreate {
+	if b != nil {
+		pc.SetPaid(*b)
+	}
+	return pc
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (pc *PurchaseCreate) SetTicketHash(s string) *PurchaseCreate {
+	pc.mutation.SetTicketHash(s)
+	return pc
+}
+
+// SetNillableTicketHash sets the "ticket_hash" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableTicketHash(s *string) *PurchaseCreate {
+	if s != nil {
+		pc.SetTicketHash(*s)
+	}
+	return pc
+}
+
+// SetSessionID sets the "session_id" field.
+func (pc *PurchaseCreate) SetSessionID(s string) *PurchaseCreate {
+	pc.mutation.SetSessionID(s)
+	return pc
+}
+
+// SetNillableSessionID sets the "session_id" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableSessionID(s *string) *PurchaseCreate {
+	if s != nil {
+		pc.SetSessionID(*s)
+	}
+	return pc
+}
+
+// SetSeller sets the "seller" field.
+func (pc *PurchaseCreate) SetSeller(i int) *PurchaseCreate {
+	pc.mutation.SetSeller(i)
+	return pc
+}
+
+// SetNillableSeller sets the "seller" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableSeller(i *int) *PurchaseCreate {
+	if i != nil {
+		pc.SetSeller(*i)
+	}
+	return pc
+}
+
+// SetAmount sets the "amount" field.
+func (pc *PurchaseCreate) SetAmount(i int64) *PurchaseCreate {
+	pc.mutation.SetAmount(i)
+	return pc
+}
+
+// SetNillableAmount sets the "amount" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableAmount(i *int64) *PurchaseCreate {
+	if i != nil {
+		pc.SetAmount(*i)
+	}
+	return pc
+}
+
+// SetCurrency sets the "currency" field.
+func (pc *PurchaseCreate) SetCurrency(s string) *PurchaseCreate {
+	pc.mutation.SetCurrency(s)
+	return pc
+}
+
+// SetNillableCurrency sets the "currency" field if the given value is not nil.
+func (pc *PurchaseCreate) SetNillableCurrency(s *string) *PurchaseCreate {
+	if s != nil {
+		pc.SetCurrency(*s)
+	}
 	return pc
 }
 
@@ -93,6 +199,14 @@ func (pc *PurchaseCreate) defaults() {
 		v := purchase.DefaultCreatedAt()
 		pc.mutation.SetCreatedAt(v)
 	}
+	if _, ok := pc.mutation.SellerPercent(); !ok {
+		v := purchase.DefaultSellerPercent
+		pc.mutation.SetSellerPercent(v)
+	}
+	if _, ok := pc.mutation.Paid(); !ok {
+		v := purchase.DefaultPaid
+		pc.mutation.SetPaid(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -100,14 +214,22 @@ func (pc *PurchaseCreate) check() error {
 	if _, ok := pc.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "Purchase.created_at"`)}
 	}
-	if _, ok := pc.mutation.Buyer(); !ok {
-		return &ValidationError{Name: "buyer", err: errors.New(`ent: missing required field "Purchase.buyer"`)}
-	}
 	if _, ok := pc.mutation.Link(); !ok {
 		return &ValidationError{Name: "link", err: errors.New(`ent: missing required field "Purchase.link"`)}
 	}
 	if _, ok := pc.mutation.Cost(); !ok {
 		return &ValidationError{Name: "cost", err: errors.New(`ent: missing required field "Purchase.cost"`)}
+	}
+	if _, ok := pc.mutation.SellerPercent(); !ok {
+		return &ValidationError{Name: "seller_percent", err: errors.New(`ent: missing required field "Purchase.seller_percent"`)}
+	}
+	if v, ok := pc.mutation.SellerPercent(); ok {
+		if err := purchase.SellerPercentValidator(v); err != nil {
+			return &ValidationError{Name: "seller_percent", err: fmt.Errorf(`ent: validator failed for field "Purchase.seller_percent": %w`, err)}
+		}
+	}
+	if _, ok := pc.mutation.Paid(); !ok {
+		return &ValidationError{Name: "paid", err: errors.New(`ent: missing required field "Purchase.paid"`)}
 	}
 	return nil
 }
@@ -158,6 +280,34 @@ func (pc *PurchaseCreate) createSpec() (*Purchase, *sqlgraph.CreateSpec) {
 	if value, ok := pc.mutation.Cost(); ok {
 		_spec.SetField(purchase.FieldCost, field.TypeInt64, value)
 		_node.Cost = value
+	}
+	if value, ok := pc.mutation.SellerPercent(); ok {
+		_spec.SetField(purchase.FieldSellerPercent, field.TypeInt, value)
+		_node.SellerPercent = value
+	}
+	if value, ok := pc.mutation.Paid(); ok {
+		_spec.SetField(purchase.FieldPaid, field.TypeBool, value)
+		_node.Paid = value
+	}
+	if value, ok := pc.mutation.TicketHash(); ok {
+		_spec.SetField(purchase.FieldTicketHash, field.TypeString, value)
+		_node.TicketHash = value
+	}
+	if value, ok := pc.mutation.SessionID(); ok {
+		_spec.SetField(purchase.FieldSessionID, field.TypeString, value)
+		_node.SessionID = value
+	}
+	if value, ok := pc.mutation.Seller(); ok {
+		_spec.SetField(purchase.FieldSeller, field.TypeInt, value)
+		_node.Seller = value
+	}
+	if value, ok := pc.mutation.Amount(); ok {
+		_spec.SetField(purchase.FieldAmount, field.TypeInt64, value)
+		_node.Amount = value
+	}
+	if value, ok := pc.mutation.Currency(); ok {
+		_spec.SetField(purchase.FieldCurrency, field.TypeString, value)
+		_node.Currency = value
 	}
 	return _node, _spec
 }
@@ -241,6 +391,12 @@ func (u *PurchaseUpsert) AddBuyer(v int) *PurchaseUpsert {
 	return u
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (u *PurchaseUpsert) ClearBuyer() *PurchaseUpsert {
+	u.SetNull(purchase.FieldBuyer)
+	return u
+}
+
 // SetLink sets the "link" field.
 func (u *PurchaseUpsert) SetLink(v int) *PurchaseUpsert {
 	u.Set(purchase.FieldLink, v)
@@ -274,6 +430,138 @@ func (u *PurchaseUpsert) UpdateCost() *PurchaseUpsert {
 // AddCost adds v to the "cost" field.
 func (u *PurchaseUpsert) AddCost(v int64) *PurchaseUpsert {
 	u.Add(purchase.FieldCost, v)
+	return u
+}
+
+// SetSellerPercent sets the "seller_percent" field.
+func (u *PurchaseUpsert) SetSellerPercent(v int) *PurchaseUpsert {
+	u.Set(purchase.FieldSellerPercent, v)
+	return u
+}
+
+// UpdateSellerPercent sets the "seller_percent" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateSellerPercent() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldSellerPercent)
+	return u
+}
+
+// AddSellerPercent adds v to the "seller_percent" field.
+func (u *PurchaseUpsert) AddSellerPercent(v int) *PurchaseUpsert {
+	u.Add(purchase.FieldSellerPercent, v)
+	return u
+}
+
+// SetPaid sets the "paid" field.
+func (u *PurchaseUpsert) SetPaid(v bool) *PurchaseUpsert {
+	u.Set(purchase.FieldPaid, v)
+	return u
+}
+
+// UpdatePaid sets the "paid" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdatePaid() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldPaid)
+	return u
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *PurchaseUpsert) SetTicketHash(v string) *PurchaseUpsert {
+	u.Set(purchase.FieldTicketHash, v)
+	return u
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateTicketHash() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldTicketHash)
+	return u
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *PurchaseUpsert) ClearTicketHash() *PurchaseUpsert {
+	u.SetNull(purchase.FieldTicketHash)
+	return u
+}
+
+// SetSessionID sets the "session_id" field.
+func (u *PurchaseUpsert) SetSessionID(v string) *PurchaseUpsert {
+	u.Set(purchase.FieldSessionID, v)
+	return u
+}
+
+// UpdateSessionID sets the "session_id" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateSessionID() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldSessionID)
+	return u
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (u *PurchaseUpsert) ClearSessionID() *PurchaseUpsert {
+	u.SetNull(purchase.FieldSessionID)
+	return u
+}
+
+// SetSeller sets the "seller" field.
+func (u *PurchaseUpsert) SetSeller(v int) *PurchaseUpsert {
+	u.Set(purchase.FieldSeller, v)
+	return u
+}
+
+// UpdateSeller sets the "seller" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateSeller() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldSeller)
+	return u
+}
+
+// AddSeller adds v to the "seller" field.
+func (u *PurchaseUpsert) AddSeller(v int) *PurchaseUpsert {
+	u.Add(purchase.FieldSeller, v)
+	return u
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (u *PurchaseUpsert) ClearSeller() *PurchaseUpsert {
+	u.SetNull(purchase.FieldSeller)
+	return u
+}
+
+// SetAmount sets the "amount" field.
+func (u *PurchaseUpsert) SetAmount(v int64) *PurchaseUpsert {
+	u.Set(purchase.FieldAmount, v)
+	return u
+}
+
+// UpdateAmount sets the "amount" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateAmount() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldAmount)
+	return u
+}
+
+// AddAmount adds v to the "amount" field.
+func (u *PurchaseUpsert) AddAmount(v int64) *PurchaseUpsert {
+	u.Add(purchase.FieldAmount, v)
+	return u
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (u *PurchaseUpsert) ClearAmount() *PurchaseUpsert {
+	u.SetNull(purchase.FieldAmount)
+	return u
+}
+
+// SetCurrency sets the "currency" field.
+func (u *PurchaseUpsert) SetCurrency(v string) *PurchaseUpsert {
+	u.Set(purchase.FieldCurrency, v)
+	return u
+}
+
+// UpdateCurrency sets the "currency" field to the value that was provided on create.
+func (u *PurchaseUpsert) UpdateCurrency() *PurchaseUpsert {
+	u.SetExcluded(purchase.FieldCurrency)
+	return u
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (u *PurchaseUpsert) ClearCurrency() *PurchaseUpsert {
+	u.SetNull(purchase.FieldCurrency)
 	return u
 }
 
@@ -352,6 +640,13 @@ func (u *PurchaseUpsertOne) UpdateBuyer() *PurchaseUpsertOne {
 	})
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (u *PurchaseUpsertOne) ClearBuyer() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearBuyer()
+	})
+}
+
 // SetLink sets the "link" field.
 func (u *PurchaseUpsertOne) SetLink(v int) *PurchaseUpsertOne {
 	return u.Update(func(s *PurchaseUpsert) {
@@ -391,6 +686,160 @@ func (u *PurchaseUpsertOne) AddCost(v int64) *PurchaseUpsertOne {
 func (u *PurchaseUpsertOne) UpdateCost() *PurchaseUpsertOne {
 	return u.Update(func(s *PurchaseUpsert) {
 		s.UpdateCost()
+	})
+}
+
+// SetSellerPercent sets the "seller_percent" field.
+func (u *PurchaseUpsertOne) SetSellerPercent(v int) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSellerPercent(v)
+	})
+}
+
+// AddSellerPercent adds v to the "seller_percent" field.
+func (u *PurchaseUpsertOne) AddSellerPercent(v int) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddSellerPercent(v)
+	})
+}
+
+// UpdateSellerPercent sets the "seller_percent" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateSellerPercent() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSellerPercent()
+	})
+}
+
+// SetPaid sets the "paid" field.
+func (u *PurchaseUpsertOne) SetPaid(v bool) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetPaid(v)
+	})
+}
+
+// UpdatePaid sets the "paid" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdatePaid() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdatePaid()
+	})
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *PurchaseUpsertOne) SetTicketHash(v string) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetTicketHash(v)
+	})
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateTicketHash() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateTicketHash()
+	})
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *PurchaseUpsertOne) ClearTicketHash() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearTicketHash()
+	})
+}
+
+// SetSessionID sets the "session_id" field.
+func (u *PurchaseUpsertOne) SetSessionID(v string) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSessionID(v)
+	})
+}
+
+// UpdateSessionID sets the "session_id" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateSessionID() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSessionID()
+	})
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (u *PurchaseUpsertOne) ClearSessionID() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearSessionID()
+	})
+}
+
+// SetSeller sets the "seller" field.
+func (u *PurchaseUpsertOne) SetSeller(v int) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSeller(v)
+	})
+}
+
+// AddSeller adds v to the "seller" field.
+func (u *PurchaseUpsertOne) AddSeller(v int) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddSeller(v)
+	})
+}
+
+// UpdateSeller sets the "seller" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateSeller() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSeller()
+	})
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (u *PurchaseUpsertOne) ClearSeller() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearSeller()
+	})
+}
+
+// SetAmount sets the "amount" field.
+func (u *PurchaseUpsertOne) SetAmount(v int64) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetAmount(v)
+	})
+}
+
+// AddAmount adds v to the "amount" field.
+func (u *PurchaseUpsertOne) AddAmount(v int64) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddAmount(v)
+	})
+}
+
+// UpdateAmount sets the "amount" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateAmount() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateAmount()
+	})
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (u *PurchaseUpsertOne) ClearAmount() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearAmount()
+	})
+}
+
+// SetCurrency sets the "currency" field.
+func (u *PurchaseUpsertOne) SetCurrency(v string) *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetCurrency(v)
+	})
+}
+
+// UpdateCurrency sets the "currency" field to the value that was provided on create.
+func (u *PurchaseUpsertOne) UpdateCurrency() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateCurrency()
+	})
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (u *PurchaseUpsertOne) ClearCurrency() *PurchaseUpsertOne {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearCurrency()
 	})
 }
 
@@ -638,6 +1087,13 @@ func (u *PurchaseUpsertBulk) UpdateBuyer() *PurchaseUpsertBulk {
 	})
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (u *PurchaseUpsertBulk) ClearBuyer() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearBuyer()
+	})
+}
+
 // SetLink sets the "link" field.
 func (u *PurchaseUpsertBulk) SetLink(v int) *PurchaseUpsertBulk {
 	return u.Update(func(s *PurchaseUpsert) {
@@ -677,6 +1133,160 @@ func (u *PurchaseUpsertBulk) AddCost(v int64) *PurchaseUpsertBulk {
 func (u *PurchaseUpsertBulk) UpdateCost() *PurchaseUpsertBulk {
 	return u.Update(func(s *PurchaseUpsert) {
 		s.UpdateCost()
+	})
+}
+
+// SetSellerPercent sets the "seller_percent" field.
+func (u *PurchaseUpsertBulk) SetSellerPercent(v int) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSellerPercent(v)
+	})
+}
+
+// AddSellerPercent adds v to the "seller_percent" field.
+func (u *PurchaseUpsertBulk) AddSellerPercent(v int) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddSellerPercent(v)
+	})
+}
+
+// UpdateSellerPercent sets the "seller_percent" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateSellerPercent() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSellerPercent()
+	})
+}
+
+// SetPaid sets the "paid" field.
+func (u *PurchaseUpsertBulk) SetPaid(v bool) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetPaid(v)
+	})
+}
+
+// UpdatePaid sets the "paid" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdatePaid() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdatePaid()
+	})
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (u *PurchaseUpsertBulk) SetTicketHash(v string) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetTicketHash(v)
+	})
+}
+
+// UpdateTicketHash sets the "ticket_hash" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateTicketHash() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateTicketHash()
+	})
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (u *PurchaseUpsertBulk) ClearTicketHash() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearTicketHash()
+	})
+}
+
+// SetSessionID sets the "session_id" field.
+func (u *PurchaseUpsertBulk) SetSessionID(v string) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSessionID(v)
+	})
+}
+
+// UpdateSessionID sets the "session_id" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateSessionID() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSessionID()
+	})
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (u *PurchaseUpsertBulk) ClearSessionID() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearSessionID()
+	})
+}
+
+// SetSeller sets the "seller" field.
+func (u *PurchaseUpsertBulk) SetSeller(v int) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetSeller(v)
+	})
+}
+
+// AddSeller adds v to the "seller" field.
+func (u *PurchaseUpsertBulk) AddSeller(v int) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddSeller(v)
+	})
+}
+
+// UpdateSeller sets the "seller" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateSeller() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateSeller()
+	})
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (u *PurchaseUpsertBulk) ClearSeller() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearSeller()
+	})
+}
+
+// SetAmount sets the "amount" field.
+func (u *PurchaseUpsertBulk) SetAmount(v int64) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetAmount(v)
+	})
+}
+
+// AddAmount adds v to the "amount" field.
+func (u *PurchaseUpsertBulk) AddAmount(v int64) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.AddAmount(v)
+	})
+}
+
+// UpdateAmount sets the "amount" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateAmount() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateAmount()
+	})
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (u *PurchaseUpsertBulk) ClearAmount() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearAmount()
+	})
+}
+
+// SetCurrency sets the "currency" field.
+func (u *PurchaseUpsertBulk) SetCurrency(v string) *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.SetCurrency(v)
+	})
+}
+
+// UpdateCurrency sets the "currency" field to the value that was provided on create.
+func (u *PurchaseUpsertBulk) UpdateCurrency() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.UpdateCurrency()
+	})
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (u *PurchaseUpsertBulk) ClearCurrency() *PurchaseUpsertBulk {
+	return u.Update(func(s *PurchaseUpsert) {
+		s.ClearCurrency()
 	})
 }
 

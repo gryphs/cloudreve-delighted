@@ -24,7 +24,21 @@ type Purchase struct {
 	// Link holds the value of the "link" field.
 	Link int `json:"link,omitempty"`
 	// Cost holds the value of the "cost" field.
-	Cost         int64 `json:"cost,omitempty"`
+	Cost int64 `json:"cost,omitempty"`
+	// SellerPercent holds the value of the "seller_percent" field.
+	SellerPercent int `json:"seller_percent,omitempty"`
+	// Paid holds the value of the "paid" field.
+	Paid bool `json:"paid,omitempty"`
+	// TicketHash holds the value of the "ticket_hash" field.
+	TicketHash string `json:"-"`
+	// SessionID holds the value of the "session_id" field.
+	SessionID string `json:"-"`
+	// Seller holds the value of the "seller" field.
+	Seller int `json:"seller,omitempty"`
+	// Amount holds the value of the "amount" field.
+	Amount int64 `json:"amount,omitempty"`
+	// Currency holds the value of the "currency" field.
+	Currency     string `json:"currency,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -33,8 +47,12 @@ func (*Purchase) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case purchase.FieldID, purchase.FieldBuyer, purchase.FieldLink, purchase.FieldCost:
+		case purchase.FieldPaid:
+			values[i] = new(sql.NullBool)
+		case purchase.FieldID, purchase.FieldBuyer, purchase.FieldLink, purchase.FieldCost, purchase.FieldSellerPercent, purchase.FieldSeller, purchase.FieldAmount:
 			values[i] = new(sql.NullInt64)
+		case purchase.FieldTicketHash, purchase.FieldSessionID, purchase.FieldCurrency:
+			values[i] = new(sql.NullString)
 		case purchase.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
 		default:
@@ -81,6 +99,48 @@ func (pu *Purchase) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field cost", values[i])
 			} else if value.Valid {
 				pu.Cost = value.Int64
+			}
+		case purchase.FieldSellerPercent:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field seller_percent", values[i])
+			} else if value.Valid {
+				pu.SellerPercent = int(value.Int64)
+			}
+		case purchase.FieldPaid:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field paid", values[i])
+			} else if value.Valid {
+				pu.Paid = value.Bool
+			}
+		case purchase.FieldTicketHash:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ticket_hash", values[i])
+			} else if value.Valid {
+				pu.TicketHash = value.String
+			}
+		case purchase.FieldSessionID:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field session_id", values[i])
+			} else if value.Valid {
+				pu.SessionID = value.String
+			}
+		case purchase.FieldSeller:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field seller", values[i])
+			} else if value.Valid {
+				pu.Seller = int(value.Int64)
+			}
+		case purchase.FieldAmount:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field amount", values[i])
+			} else if value.Valid {
+				pu.Amount = value.Int64
+			}
+		case purchase.FieldCurrency:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field currency", values[i])
+			} else if value.Valid {
+				pu.Currency = value.String
 			}
 		default:
 			pu.selectValues.Set(columns[i], values[i])
@@ -129,6 +189,25 @@ func (pu *Purchase) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("cost=")
 	builder.WriteString(fmt.Sprintf("%v", pu.Cost))
+	builder.WriteString(", ")
+	builder.WriteString("seller_percent=")
+	builder.WriteString(fmt.Sprintf("%v", pu.SellerPercent))
+	builder.WriteString(", ")
+	builder.WriteString("paid=")
+	builder.WriteString(fmt.Sprintf("%v", pu.Paid))
+	builder.WriteString(", ")
+	builder.WriteString("ticket_hash=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("session_id=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("seller=")
+	builder.WriteString(fmt.Sprintf("%v", pu.Seller))
+	builder.WriteString(", ")
+	builder.WriteString("amount=")
+	builder.WriteString(fmt.Sprintf("%v", pu.Amount))
+	builder.WriteString(", ")
+	builder.WriteString("currency=")
+	builder.WriteString(pu.Currency)
 	builder.WriteByte(')')
 	return builder.String()
 }

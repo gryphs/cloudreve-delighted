@@ -52,6 +52,10 @@ func init() {
 	activityDescTarget := activityFields[5].Descriptor()
 	// activity.DefaultTarget holds the default value on creation for the target field.
 	activity.DefaultTarget = activityDescTarget.Default.(int)
+	// activityDescCorrelationID is the schema descriptor for correlation_id field.
+	activityDescCorrelationID := activityFields[7].Descriptor()
+	// activity.DefaultCorrelationID holds the default value on creation for the correlation_id field.
+	activity.DefaultCorrelationID = activityDescCorrelationID.Default.(string)
 	davaccountMixin := schema.DavAccount{}.Mixin()
 	davaccountMixinHooks0 := davaccountMixin[0].Hooks()
 	davaccount.Hooks[0] = davaccountMixinHooks0[0]
@@ -324,6 +328,30 @@ func init() {
 	purchaseDescCreatedAt := purchaseFields[0].Descriptor()
 	// purchase.DefaultCreatedAt holds the default value on creation for the created_at field.
 	purchase.DefaultCreatedAt = purchaseDescCreatedAt.Default.(func() time.Time)
+	// purchaseDescSellerPercent is the schema descriptor for seller_percent field.
+	purchaseDescSellerPercent := purchaseFields[4].Descriptor()
+	// purchase.DefaultSellerPercent holds the default value on creation for the seller_percent field.
+	purchase.DefaultSellerPercent = purchaseDescSellerPercent.Default.(int)
+	// purchase.SellerPercentValidator is a validator for the "seller_percent" field. It is called by the builders before save.
+	purchase.SellerPercentValidator = func() func(int) error {
+		validators := purchaseDescSellerPercent.Validators
+		fns := [...]func(int) error{
+			validators[0].(func(int) error),
+			validators[1].(func(int) error),
+		}
+		return func(seller_percent int) error {
+			for _, fn := range fns {
+				if err := fn(seller_percent); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// purchaseDescPaid is the schema descriptor for paid field.
+	purchaseDescPaid := purchaseFields[5].Descriptor()
+	// purchase.DefaultPaid holds the default value on creation for the paid field.
+	purchase.DefaultPaid = purchaseDescPaid.Default.(bool)
 	settingMixin := schema.Setting{}.Mixin()
 	settingMixinHooks0 := settingMixin[0].Hooks()
 	setting.Hooks[0] = settingMixinHooks0[0]

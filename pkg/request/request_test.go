@@ -6,23 +6,12 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/stretchr/testify/assert"
-	testMock "github.com/stretchr/testify/mock"
-	"io"
 	"io/ioutil"
 	"net/http"
 	"strings"
 	"testing"
 	"time"
 )
-
-type ClientMock struct {
-	testMock.Mock
-}
-
-func (m ClientMock) Request(method, target string, body io.Reader, opts ...Option) *Response {
-	args := m.Called(method, target, body, opts)
-	return args.Get(0).(*Response)
-}
 
 func TestWithTimeout(t *testing.T) {
 	asserts := assert.New(t)

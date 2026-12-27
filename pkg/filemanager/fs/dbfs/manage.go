@@ -270,6 +270,13 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 			continue
 		}
 
+		if target.OwnerID() != f.user.ID {
+			if err := checkSharedRemoval(ctx, navigator, target, f.user.Edges.Group.Settings.MaxWalkedFiles); err != nil {
+				ae.Add(p.String(), err)
+				continue
+			}
+		}
+
 		// Root folder cannot be deleted
 		if target.IsRootFolder() {
 			ae.Add(p.String(), fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot delete root folder")))
@@ -535,7 +542,7 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 	// Get destination file
 	destination, err := f.getFileByPath(ctx, dstNavigator, dst)
 	if err != nil {
-		return nil, fmt.Errorf("faield to get destination folder: %w", err)
+		return nil, fmt.Errorf("failed to get destination folder: %w", err)
 	}
 
 	if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && destination.Owner().ID != f.user.ID && !permitted(dstNavigator, destination, inventory.Create) {
@@ -563,7 +570,7 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 
 		// Check fs capability
 		if !canMoveOrCopyTo(p, dst, isCopy) {
-			ae.Add(p.String(), fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot move or copy file form %s to %s", p.String(), dst.String())))
+			ae.Add(p.String(), fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot move or copy file from %s to %s", p.String(), dst.String())))
 			continue
 		}
 
@@ -574,9 +581,25 @@ func (f *DBFS) MoveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 			continue
 		}
 
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.Owner().ID != f.user.ID {
+		_, bypass := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool)
+		// Moving across owners would leave the files charged to the wrong user.
+		// Shared content may be copied out, but only moved inside the same share.
+		if !isCopy && target.OwnerID() != destination.OwnerID() {
 			ae.Add(p.String(), fs.ErrOwnerOnly)
 			continue
+		}
+		if !bypass && target.OwnerID() != f.user.ID {
+			if inventory.IsAnonymousUser(f.user) || !permitted(navigator, target, inventory.View) ||
+				!isCopy && (!permitted(navigator, target, inventory.Remove) || navigator != dstNavigator) {
+				ae.Add(p.String(), fs.ErrOwnerOnly)
+				continue
+			}
+			if !isCopy {
+				if err := checkSharedRemoval(ctx, navigator, target, f.user.Edges.Group.Settings.MaxWalkedFiles); err != nil {
+					ae.Add(p.String(), err)
+					continue
+				}
+			}
 		}
 
 		// Root folder cannot be moved or copied
@@ -751,19 +774,19 @@ func (f *DBFS) deleteEntity(ctx context.Context, target *File, entityId int) (in
 		return nil, fs.ErrNotSupportedAction.WithError(fmt.Errorf("cannot delete current version"))
 	}
 
-	targetVersion, found := lo.Find(target.Entities(), func(item fs.Entity) bool {
-		return item.ID() == entityId
+	model, found := lo.Find(target.Model.Edges.Entities, func(item *ent.Entity) bool {
+		return item.ID == entityId
 	})
 	if !found {
 		return nil, fs.ErrEntityNotExist.WithError(fmt.Errorf("version not found"))
 	}
 
-	diff, err := f.fileClient.UnlinkEntity(ctx, targetVersion.Model(), target.Model, target.Owner())
+	diff, err := f.fileClient.UnlinkEntity(ctx, model, target.Model, target.Owner())
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to unlink entity", err)
 	}
 
-	if targetVersion.UploadSessionID() != nil {
+	if model.UploadSessionID != nil {
 		err = f.fileClient.RemoveMetadata(ctx, target.Model, MetadataUploadSessionID)
 		if err != nil {
 			return nil, serializer.NewError(serializer.CodeDBError, "Failed to remove upload session metadata", err)
@@ -1036,12 +1059,26 @@ func (f *DBFS) copyFiles(ctx context.Context, targets map[Navigator][]*File, des
 		}
 
 		defer reset()
+		_, shared := n.(*shareNavigator)
+		shared = shared && len(files) > 0 && files[0].OwnerID() != f.user.ID
+		if shared {
+			if err := n.ExecuteHook(ctx, fs.HookTypeBeforeDownload, files[0]); err != nil {
+				return nil, nil, nil, err
+			}
+		}
 
 		if err := n.Walk(ctx, files, limit, intsets.MaxInt, func(targets []*File, level int) error {
 			// check capacity for each file
 			sizeTotal := int64(0)
 			for _, file := range targets {
-				sizeTotal += file.SizeUsed()
+				if shared || file.OwnerID() != destination.OwnerID() {
+					if file.IsSymbolic() {
+						return ErrSymbolicFolderFound
+					}
+					sizeTotal += file.Size()
+				} else {
+					sizeTotal += file.SizeUsed()
+				}
 			}
 
 			if err := f.validateUserCapacityRaw(ctx, sizeTotal, capacity); err != nil {
@@ -1053,6 +1090,7 @@ func (f *DBFS) copyFiles(ctx context.Context, targets map[Navigator][]*File, des
 				Files: lo.Map(targets, func(item *File, index int) *ent.File {
 					return item.Model
 				}),
+				PublicOnly:           shared,
 				ExcludedMetadataKeys: []string{FullTextIndexKey},
 				DstMap:               initialDstMap,
 			})

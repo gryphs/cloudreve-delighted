@@ -16,6 +16,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
 	"github.com/cloudreve/Cloudreve/v4/pkg/request"
+	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 )
 
 type (
@@ -167,7 +168,7 @@ func NewSlaveManager(kv cache.Driver, config conf.ConfigProvider) CredManager {
 		client: request.NewClient(
 			config,
 			request.WithCredential(auth.HMACAuth{
-				[]byte(config.Slave().Secret),
+				SecretKey: []byte(config.Slave().Secret),
 			}, int64(config.Slave().SignatureTTL)),
 		),
 	}
@@ -227,8 +228,16 @@ func (m *slaveCredManager) requestCredFromMaster(ctx context.Context, key string
 		return nil, fmt.Errorf("failed to request credential from master: %w", err)
 	}
 
+	if resp.Code != 0 {
+		return nil, serializer.NewErrorFromResponse(resp)
+	}
 	cred := &CredentialResponse{}
-	resp.GobDecode(&cred)
+	if err := resp.DecodeGobData(cred); err != nil {
+		return nil, err
+	}
+	if cred.Token == "" || !cred.Expiry().After(time.Now()) {
+		return nil, errors.New("empty or expired master credential")
+	}
 
 	if err := m.kv.Set(key, *cred, max(int(time.Until(cred.Expiry()).Seconds()), 1)); err != nil {
 		return nil, fmt.Errorf("failed to update credential in KV for key %q: %w", key, err)

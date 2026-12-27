@@ -27,6 +27,10 @@ const (
 	FieldDetail = "detail"
 	// FieldResolved holds the string denoting the resolved field in the database.
 	FieldResolved = "resolved"
+	// FieldResolvedBy holds the string denoting the resolved_by field in the database.
+	FieldResolvedBy = "resolved_by"
+	// FieldResolvedAt holds the string denoting the resolved_at field in the database.
+	FieldResolvedAt = "resolved_at"
 	// Table holds the table name of the abusereport in the database.
 	Table = "abuse_reports"
 )
@@ -41,6 +45,8 @@ var Columns = []string{
 	FieldReason,
 	FieldDetail,
 	FieldResolved,
+	FieldResolvedBy,
+	FieldResolvedAt,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -101,4 +107,14 @@ func ByDetail(opts ...sql.OrderTermOption) OrderOption {
 // ByResolved orders the results by the resolved field.
 func ByResolved(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldResolved, opts...).ToFunc()
+}
+
+// ByResolvedBy orders the results by the resolved_by field.
+func ByResolvedBy(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldResolvedBy, opts...).ToFunc()
+}
+
+// ByResolvedAt orders the results by the resolved_at field.
+func ByResolvedAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldResolvedAt, opts...).ToFunc()
 }

@@ -57,6 +57,10 @@ type (
 	}
 )
 
+func (m *manager) BeforeDownload(ctx context.Context, file fs.File) error {
+	return m.fs.ExecuteNavigatorHooks(ctx, fs.HookTypeBeforeDownload, file)
+}
+
 func (m *manager) GetDirectLink(ctx context.Context, urls ...*fs.URI) ([]DirectLink, error) {
 	ae := serializer.NewAggregateError()
 	res := make([]DirectLink, 0, len(urls))
@@ -92,8 +96,9 @@ func (m *manager) GetDirectLink(ctx context.Context, urls ...*fs.URI) ([]DirectL
 		}
 
 		// Hooks for entity download
-		if err := m.fs.ExecuteNavigatorHooks(ctx, fs.HookTypeBeforeDownload, file); err != nil {
-			m.l.Warning("Failed to execute navigator hooks: %s", err)
+		if err := m.BeforeDownload(ctx, file); err != nil {
+			ae.Add(url.String(), err)
+			continue
 		}
 
 		if useRedirect {
@@ -247,8 +252,9 @@ func (m *manager) GetEntityUrls(ctx context.Context, args []GetEntityUrlArgs, op
 		}
 
 		// Hooks for entity download
-		if err := m.fs.ExecuteNavigatorHooks(ctx, fs.HookTypeBeforeDownload, file); err != nil {
-			m.l.Warning("Failed to execute navigator hooks: %s", err)
+		if err := m.BeforeDownload(ctx, file); err != nil {
+			ae.Add(arg.URI.String(), err)
+			continue
 		}
 
 		policy, d, err := m.getEntityPolicyDriver(ctx, target, nil)

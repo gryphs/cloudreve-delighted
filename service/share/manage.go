@@ -3,11 +3,11 @@ package share
 import (
 	"context"
 	"fmt"
-	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
@@ -26,8 +26,8 @@ type (
 		Uri             string            `json:"uri" binding:"required"`
 		IsPrivate       bool              `json:"is_private"`
 		Password        string            `json:"password" binding:"omitempty,max=32,alphanum"`
-		RemainDownloads int               `json:"downloads"`
-		Expire          int               `json:"expire"`
+		RemainDownloads int               `json:"downloads" binding:"min=0,max=2147483647"`
+		Expire          int               `json:"expire" binding:"min=0,max=9223372036"`
 		ShareView       bool              `json:"share_view"`
 		ShowReadMe      bool              `json:"show_readme"`
 		Note            string            `json:"note" binding:"omitempty,max=100"`
@@ -70,7 +70,7 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 	m := manager.NewFileManager(dep, user)
 	defer m.Recycle()
 
-	if !inventory.ValidRules(user, service.Access) {
+	if !inventory.ValidRules(user, service.Access, dep.HashIDEncoder()) {
 		return "", serializer.NewError(serializer.CodeNoPermissionErr, "分享权限不符合用户组设置", nil)
 	}
 	// Check group permission for creating share link
@@ -96,9 +96,10 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		Expire:          expires,
 		ExistedShareID:  existed,
 		ShareView:       service.ShareView,
-		Access:          service.Access, Price: service.Price,
-		ShowReadMe: service.ShowReadMe,
-		Note:       service.Note,
+		Access:          service.Access,
+		Price:           service.Price,
+		ShowReadMe:      service.ShowReadMe,
+		Note:            service.Note,
 	})
 	if err != nil {
 		return "", err
@@ -134,43 +135,57 @@ func DeleteShare(c *gin.Context, shareId int) error {
 	return nil
 }
 
+const maxCredits int64 = 1<<53 - 1
+
+// Only whole points are credited. The upper bound on the share price keeps
+// the multiplication exact even for a 100 percent payout.
+func awardSeller(ctx context.Context, db *ent.Client, seller int, price int64, percent int) error {
+	if seller <= 0 || price < 1 || price > 1000000000 || percent < 0 || percent > 100 {
+		return errUnavailable
+	}
+	payout := price * int64(percent) / 100
+	if payout == 0 {
+		return nil
+	}
+	return db.User.UpdateOneID(seller).Where(user.CreditsLTE(maxCredits - payout)).AddCredits(payout).Exec(ctx)
+}
+
 // Purchase uses a conditional debit and a unique buyer/link pair to prevent duplicate charges.
 func Purchase(c *gin.Context) error {
 	d := dependency.FromContext(c)
 	u := inventory.UserFromContext(c)
-	if inventory.FreeShares(u) {
-		return serializer.NewError(serializer.CodeParamErr, "此账号无需购买", nil)
-	}
-	var req struct {
-		Price    int64  `json:"price" binding:"required,min=1,max=1000000000"`
-		Password string `json:"password"`
-	}
+	var req purchaseRequest
 	if c.ShouldBindJSON(&req) != nil {
 		return serializer.NewError(serializer.CodeParamErr, "Invalid purchase", nil)
 	}
+	percent := d.SettingProvider().ShareSellerPercent(c)
 	sc, tx, ctx, err := inventory.WithTx(c, d.ShareClient())
 	if err != nil {
 		return err
 	}
 	defer inventory.Rollback(tx)
-	ctx = context.WithValue(ctx, inventory.LoadShareUser{}, true)
-	ctx = context.WithValue(ctx, inventory.LoadShareFile{}, true)
-	s, err := sc.GetByID(ctx, hashid.FromContext(c))
-	if err != nil || inventory.IsValidShare(s) != nil || s.Password != req.Password || s.Props == nil || s.Props.Price != req.Price || s.Edges.User.ID == u.ID || inventory.Rights(s.Props.Access, u, d.HashIDEncoder())&inventory.View == 0 {
-		return serializer.NewError(serializer.CodeNoPermissionErr, "分享不可购买或价格已变更", nil)
+	s, err := req.validate(ctx, sc, hashid.FromContext(c), u, d.HashIDEncoder())
+	if err != nil {
+		return err
 	}
 	db := sc.GetClient()
 	if inventory.Purchased(ctx, sc, s.ID, u.ID) {
 		return nil
 	}
-	if err = db.Purchase.Create().SetBuyer(u.ID).SetLink(s.ID).SetCost(req.Price).Exec(ctx); err != nil {
+	if err = db.Purchase.Create().SetBuyer(u.ID).SetLink(s.ID).SetCost(req.Price).SetSellerPercent(percent).SetSeller(s.Edges.User.ID).Exec(ctx); err != nil {
+		if ent.IsConstraintError(err) {
+			return serializer.NewError(serializer.CodeParamErr, "已有支付请求，请刷新后查看", nil)
+		}
 		return err
 	}
 	n, err := db.User.Update().Where(user.ID(u.ID), user.CreditsGTE(req.Price)).AddCredits(-req.Price).Save(ctx)
-	if err != nil || n != 1 {
-		return serializer.NewError(serializer.CodeNoPermissionErr, "积分不足", nil)
+	if err != nil {
+		return err
 	}
-	if err = db.User.UpdateOneID(s.Edges.User.ID).AddCredits(req.Price).Exec(ctx); err != nil {
+	if n != 1 {
+		return serializer.NewError(serializer.CodeInsufficientCredit, "积分不足", nil)
+	}
+	if err = awardSeller(ctx, db, s.Edges.User.ID, req.Price, percent); err != nil {
 		return err
 	}
 	return inventory.Commit(tx)

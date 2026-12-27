@@ -30,7 +30,11 @@ type AbuseReport struct {
 	// Detail holds the value of the "detail" field.
 	Detail string `json:"detail,omitempty"`
 	// Resolved holds the value of the "resolved" field.
-	Resolved     bool `json:"resolved,omitempty"`
+	Resolved bool `json:"resolved,omitempty"`
+	// ResolvedBy holds the value of the "resolved_by" field.
+	ResolvedBy int `json:"resolved_by,omitempty"`
+	// ResolvedAt holds the value of the "resolved_at" field.
+	ResolvedAt   *time.Time `json:"resolved_at,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -41,11 +45,11 @@ func (*AbuseReport) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case abusereport.FieldResolved:
 			values[i] = new(sql.NullBool)
-		case abusereport.FieldID, abusereport.FieldActor, abusereport.FieldTarget:
+		case abusereport.FieldID, abusereport.FieldActor, abusereport.FieldTarget, abusereport.FieldResolvedBy:
 			values[i] = new(sql.NullInt64)
 		case abusereport.FieldKind, abusereport.FieldReason, abusereport.FieldDetail:
 			values[i] = new(sql.NullString)
-		case abusereport.FieldCreatedAt:
+		case abusereport.FieldCreatedAt, abusereport.FieldResolvedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -110,6 +114,19 @@ func (ar *AbuseReport) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				ar.Resolved = value.Bool
 			}
+		case abusereport.FieldResolvedBy:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field resolved_by", values[i])
+			} else if value.Valid {
+				ar.ResolvedBy = int(value.Int64)
+			}
+		case abusereport.FieldResolvedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field resolved_at", values[i])
+			} else if value.Valid {
+				ar.ResolvedAt = new(time.Time)
+				*ar.ResolvedAt = value.Time
+			}
 		default:
 			ar.selectValues.Set(columns[i], values[i])
 		}
@@ -166,6 +183,14 @@ func (ar *AbuseReport) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("resolved=")
 	builder.WriteString(fmt.Sprintf("%v", ar.Resolved))
+	builder.WriteString(", ")
+	builder.WriteString("resolved_by=")
+	builder.WriteString(fmt.Sprintf("%v", ar.ResolvedBy))
+	builder.WriteString(", ")
+	if v := ar.ResolvedAt; v != nil {
+		builder.WriteString("resolved_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -233,8 +233,12 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 
 	// 用户会话
 	v4.Use(middleware.CurrentUser())
+	v4.Use(sharesvc.Receipt)
 	v4.Use(middleware.Activity(dep))
-	v4.POST("abuse", middleware.CaptchaRequired(func(*gin.Context) bool { return true }), controllers.Report)
+	v4.POST("payment/stripe/webhook", controllers.StripeWebhook)
+	v4.POST("abuse", middleware.CaptchaRequired(func(c *gin.Context) bool {
+		return dep.SettingProvider().AbuseCaptchaEnabled(c)
+	}), controllers.Report)
 
 	// 禁止缓存
 	v4.Use(middleware.CacheControl()) // Done
@@ -284,6 +288,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 
 		// User authentication
 		session := v4.Group("session")
+		session.GET("logins", middleware.LoginRequired(), middleware.FirstPartyRequired(), controllers.RecentLogins)
 		session.GET("oidc/name", controllers.OIDCName)
 		binding := session.Group("oidc", middleware.LoginRequired(), middleware.FirstPartyRequired())
 		binding.GET("status", controllers.OIDCStatus)
@@ -831,6 +836,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 		// 分享相关
 		share := v4.Group("share")
 		share.Use(middleware.RequiredScopes(types.ScopeSharesRead))
+		share.POST(":id/checkout", middleware.RequiredScopes(types.ScopeFinanceWrite), middleware.HashID(hashid.ShareID), controllers.Checkout)
 		share.POST(":id/purchase", middleware.LoginRequired(), middleware.RequiredScopes(types.ScopeFinanceWrite), middleware.HashID(hashid.ShareID), controllers.Purchase)
 		{
 			// Create share link
@@ -1361,14 +1367,14 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 	}
 
 	// 初始化WebDAV相关路由
-	initWebDAV(r.Group("dav"))
+	initWebDAV(r.Group("dav"), dep)
 	return r
 }
 
 // initWebDAV 初始化WebDAV相关路由
-func initWebDAV(group *gin.RouterGroup) {
+func initWebDAV(group *gin.RouterGroup, dep dependency.Dep) {
 	{
-		group.Use(middleware.CacheControl(), middleware.WebDAVAuth())
+		group.Use(middleware.CacheControl(), middleware.WebDAVAuth(), middleware.Activity(dep))
 		group.Any("/*path", webdav.ServeHTTP)
 		group.Any("", webdav.ServeHTTP)
 		group.Handle("PROPFIND", "/*path", webdav.ServeHTTP)

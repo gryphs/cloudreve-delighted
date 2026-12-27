@@ -80,6 +80,34 @@ func (arc *AbuseReportCreate) SetNillableResolved(b *bool) *AbuseReportCreate {
 	return arc
 }
 
+// SetResolvedBy sets the "resolved_by" field.
+func (arc *AbuseReportCreate) SetResolvedBy(i int) *AbuseReportCreate {
+	arc.mutation.SetResolvedBy(i)
+	return arc
+}
+
+// SetNillableResolvedBy sets the "resolved_by" field if the given value is not nil.
+func (arc *AbuseReportCreate) SetNillableResolvedBy(i *int) *AbuseReportCreate {
+	if i != nil {
+		arc.SetResolvedBy(*i)
+	}
+	return arc
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (arc *AbuseReportCreate) SetResolvedAt(t time.Time) *AbuseReportCreate {
+	arc.mutation.SetResolvedAt(t)
+	return arc
+}
+
+// SetNillableResolvedAt sets the "resolved_at" field if the given value is not nil.
+func (arc *AbuseReportCreate) SetNillableResolvedAt(t *time.Time) *AbuseReportCreate {
+	if t != nil {
+		arc.SetResolvedAt(*t)
+	}
+	return arc
+}
+
 // Mutation returns the AbuseReportMutation object of the builder.
 func (arc *AbuseReportCreate) Mutation() *AbuseReportMutation {
 	return arc.mutation
@@ -209,6 +237,14 @@ func (arc *AbuseReportCreate) createSpec() (*AbuseReport, *sqlgraph.CreateSpec) 
 	if value, ok := arc.mutation.Resolved(); ok {
 		_spec.SetField(abusereport.FieldResolved, field.TypeBool, value)
 		_node.Resolved = value
+	}
+	if value, ok := arc.mutation.ResolvedBy(); ok {
+		_spec.SetField(abusereport.FieldResolvedBy, field.TypeInt, value)
+		_node.ResolvedBy = value
+	}
+	if value, ok := arc.mutation.ResolvedAt(); ok {
+		_spec.SetField(abusereport.FieldResolvedAt, field.TypeTime, value)
+		_node.ResolvedAt = &value
 	}
 	return _node, _spec
 }
@@ -355,6 +391,48 @@ func (u *AbuseReportUpsert) SetResolved(v bool) *AbuseReportUpsert {
 // UpdateResolved sets the "resolved" field to the value that was provided on create.
 func (u *AbuseReportUpsert) UpdateResolved() *AbuseReportUpsert {
 	u.SetExcluded(abusereport.FieldResolved)
+	return u
+}
+
+// SetResolvedBy sets the "resolved_by" field.
+func (u *AbuseReportUpsert) SetResolvedBy(v int) *AbuseReportUpsert {
+	u.Set(abusereport.FieldResolvedBy, v)
+	return u
+}
+
+// UpdateResolvedBy sets the "resolved_by" field to the value that was provided on create.
+func (u *AbuseReportUpsert) UpdateResolvedBy() *AbuseReportUpsert {
+	u.SetExcluded(abusereport.FieldResolvedBy)
+	return u
+}
+
+// AddResolvedBy adds v to the "resolved_by" field.
+func (u *AbuseReportUpsert) AddResolvedBy(v int) *AbuseReportUpsert {
+	u.Add(abusereport.FieldResolvedBy, v)
+	return u
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (u *AbuseReportUpsert) ClearResolvedBy() *AbuseReportUpsert {
+	u.SetNull(abusereport.FieldResolvedBy)
+	return u
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (u *AbuseReportUpsert) SetResolvedAt(v time.Time) *AbuseReportUpsert {
+	u.Set(abusereport.FieldResolvedAt, v)
+	return u
+}
+
+// UpdateResolvedAt sets the "resolved_at" field to the value that was provided on create.
+func (u *AbuseReportUpsert) UpdateResolvedAt() *AbuseReportUpsert {
+	u.SetExcluded(abusereport.FieldResolvedAt)
+	return u
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (u *AbuseReportUpsert) ClearResolvedAt() *AbuseReportUpsert {
+	u.SetNull(abusereport.FieldResolvedAt)
 	return u
 }
 
@@ -507,6 +585,55 @@ func (u *AbuseReportUpsertOne) SetResolved(v bool) *AbuseReportUpsertOne {
 func (u *AbuseReportUpsertOne) UpdateResolved() *AbuseReportUpsertOne {
 	return u.Update(func(s *AbuseReportUpsert) {
 		s.UpdateResolved()
+	})
+}
+
+// SetResolvedBy sets the "resolved_by" field.
+func (u *AbuseReportUpsertOne) SetResolvedBy(v int) *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.SetResolvedBy(v)
+	})
+}
+
+// AddResolvedBy adds v to the "resolved_by" field.
+func (u *AbuseReportUpsertOne) AddResolvedBy(v int) *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.AddResolvedBy(v)
+	})
+}
+
+// UpdateResolvedBy sets the "resolved_by" field to the value that was provided on create.
+func (u *AbuseReportUpsertOne) UpdateResolvedBy() *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.UpdateResolvedBy()
+	})
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (u *AbuseReportUpsertOne) ClearResolvedBy() *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.ClearResolvedBy()
+	})
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (u *AbuseReportUpsertOne) SetResolvedAt(v time.Time) *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.SetResolvedAt(v)
+	})
+}
+
+// UpdateResolvedAt sets the "resolved_at" field to the value that was provided on create.
+func (u *AbuseReportUpsertOne) UpdateResolvedAt() *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.UpdateResolvedAt()
+	})
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (u *AbuseReportUpsertOne) ClearResolvedAt() *AbuseReportUpsertOne {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.ClearResolvedAt()
 	})
 }
 
@@ -828,6 +955,55 @@ func (u *AbuseReportUpsertBulk) SetResolved(v bool) *AbuseReportUpsertBulk {
 func (u *AbuseReportUpsertBulk) UpdateResolved() *AbuseReportUpsertBulk {
 	return u.Update(func(s *AbuseReportUpsert) {
 		s.UpdateResolved()
+	})
+}
+
+// SetResolvedBy sets the "resolved_by" field.
+func (u *AbuseReportUpsertBulk) SetResolvedBy(v int) *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.SetResolvedBy(v)
+	})
+}
+
+// AddResolvedBy adds v to the "resolved_by" field.
+func (u *AbuseReportUpsertBulk) AddResolvedBy(v int) *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.AddResolvedBy(v)
+	})
+}
+
+// UpdateResolvedBy sets the "resolved_by" field to the value that was provided on create.
+func (u *AbuseReportUpsertBulk) UpdateResolvedBy() *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.UpdateResolvedBy()
+	})
+}
+
+// ClearResolvedBy clears the value of the "resolved_by" field.
+func (u *AbuseReportUpsertBulk) ClearResolvedBy() *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.ClearResolvedBy()
+	})
+}
+
+// SetResolvedAt sets the "resolved_at" field.
+func (u *AbuseReportUpsertBulk) SetResolvedAt(v time.Time) *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.SetResolvedAt(v)
+	})
+}
+
+// UpdateResolvedAt sets the "resolved_at" field to the value that was provided on create.
+func (u *AbuseReportUpsertBulk) UpdateResolvedAt() *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.UpdateResolvedAt()
+	})
+}
+
+// ClearResolvedAt clears the value of the "resolved_at" field.
+func (u *AbuseReportUpsertBulk) ClearResolvedAt() *AbuseReportUpsertBulk {
+	return u.Update(func(s *AbuseReportUpsert) {
+		s.ClearResolvedAt()
 	})
 }
 

@@ -18,12 +18,21 @@ var (
 		{Name: "reason", Type: field.TypeString},
 		{Name: "detail", Type: field.TypeString, Size: 2147483647},
 		{Name: "resolved", Type: field.TypeBool, Default: false},
+		{Name: "resolved_by", Type: field.TypeInt, Nullable: true},
+		{Name: "resolved_at", Type: field.TypeTime, Nullable: true},
 	}
 	// AbuseReportsTable holds the schema information for the "abuse_reports" table.
 	AbuseReportsTable = &schema.Table{
 		Name:       "abuse_reports",
 		Columns:    AbuseReportsColumns,
 		PrimaryKey: []*schema.Column{AbuseReportsColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "abusereport_resolved_id",
+				Unique:  false,
+				Columns: []*schema.Column{AbuseReportsColumns[7], AbuseReportsColumns[0]},
+			},
+		},
 	}
 	// ActivitiesColumns holds the columns for the "activities" table.
 	ActivitiesColumns = []*schema.Column{
@@ -35,6 +44,7 @@ var (
 		{Name: "agent", Type: field.TypeString, Size: 2147483647},
 		{Name: "target", Type: field.TypeInt, Default: 0},
 		{Name: "status", Type: field.TypeInt},
+		{Name: "correlation_id", Type: field.TypeString, Default: ""},
 	}
 	// ActivitiesTable holds the schema information for the "activities" table.
 	ActivitiesTable = &schema.Table{
@@ -411,9 +421,16 @@ var (
 	PurchasesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
 		{Name: "created_at", Type: field.TypeTime},
-		{Name: "buyer", Type: field.TypeInt},
+		{Name: "buyer", Type: field.TypeInt, Nullable: true},
 		{Name: "link", Type: field.TypeInt},
 		{Name: "cost", Type: field.TypeInt64},
+		{Name: "seller_percent", Type: field.TypeInt, Default: 100},
+		{Name: "paid", Type: field.TypeBool, Default: true},
+		{Name: "ticket_hash", Type: field.TypeString, Nullable: true},
+		{Name: "session_id", Type: field.TypeString, Unique: true, Nullable: true},
+		{Name: "seller", Type: field.TypeInt, Nullable: true},
+		{Name: "amount", Type: field.TypeInt64, Nullable: true},
+		{Name: "currency", Type: field.TypeString, Nullable: true},
 	}
 	// PurchasesTable holds the schema information for the "purchases" table.
 	PurchasesTable = &schema.Table{
@@ -425,6 +442,11 @@ var (
 				Name:    "purchase_buyer_link",
 				Unique:  true,
 				Columns: []*schema.Column{PurchasesColumns[2], PurchasesColumns[3]},
+			},
+			{
+				Name:    "purchase_ticket_hash_link",
+				Unique:  true,
+				Columns: []*schema.Column{PurchasesColumns[7], PurchasesColumns[3]},
 			},
 		},
 	}

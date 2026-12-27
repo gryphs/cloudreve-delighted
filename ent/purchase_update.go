@@ -63,6 +63,12 @@ func (pu *PurchaseUpdate) AddBuyer(i int) *PurchaseUpdate {
 	return pu
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (pu *PurchaseUpdate) ClearBuyer() *PurchaseUpdate {
+	pu.mutation.ClearBuyer()
+	return pu
+}
+
 // SetLink sets the "link" field.
 func (pu *PurchaseUpdate) SetLink(i int) *PurchaseUpdate {
 	pu.mutation.ResetLink()
@@ -105,6 +111,155 @@ func (pu *PurchaseUpdate) AddCost(i int64) *PurchaseUpdate {
 	return pu
 }
 
+// SetSellerPercent sets the "seller_percent" field.
+func (pu *PurchaseUpdate) SetSellerPercent(i int) *PurchaseUpdate {
+	pu.mutation.ResetSellerPercent()
+	pu.mutation.SetSellerPercent(i)
+	return pu
+}
+
+// SetNillableSellerPercent sets the "seller_percent" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableSellerPercent(i *int) *PurchaseUpdate {
+	if i != nil {
+		pu.SetSellerPercent(*i)
+	}
+	return pu
+}
+
+// AddSellerPercent adds i to the "seller_percent" field.
+func (pu *PurchaseUpdate) AddSellerPercent(i int) *PurchaseUpdate {
+	pu.mutation.AddSellerPercent(i)
+	return pu
+}
+
+// SetPaid sets the "paid" field.
+func (pu *PurchaseUpdate) SetPaid(b bool) *PurchaseUpdate {
+	pu.mutation.SetPaid(b)
+	return pu
+}
+
+// SetNillablePaid sets the "paid" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillablePaid(b *bool) *PurchaseUpdate {
+	if b != nil {
+		pu.SetPaid(*b)
+	}
+	return pu
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (pu *PurchaseUpdate) SetTicketHash(s string) *PurchaseUpdate {
+	pu.mutation.SetTicketHash(s)
+	return pu
+}
+
+// SetNillableTicketHash sets the "ticket_hash" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableTicketHash(s *string) *PurchaseUpdate {
+	if s != nil {
+		pu.SetTicketHash(*s)
+	}
+	return pu
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (pu *PurchaseUpdate) ClearTicketHash() *PurchaseUpdate {
+	pu.mutation.ClearTicketHash()
+	return pu
+}
+
+// SetSessionID sets the "session_id" field.
+func (pu *PurchaseUpdate) SetSessionID(s string) *PurchaseUpdate {
+	pu.mutation.SetSessionID(s)
+	return pu
+}
+
+// SetNillableSessionID sets the "session_id" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableSessionID(s *string) *PurchaseUpdate {
+	if s != nil {
+		pu.SetSessionID(*s)
+	}
+	return pu
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (pu *PurchaseUpdate) ClearSessionID() *PurchaseUpdate {
+	pu.mutation.ClearSessionID()
+	return pu
+}
+
+// SetSeller sets the "seller" field.
+func (pu *PurchaseUpdate) SetSeller(i int) *PurchaseUpdate {
+	pu.mutation.ResetSeller()
+	pu.mutation.SetSeller(i)
+	return pu
+}
+
+// SetNillableSeller sets the "seller" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableSeller(i *int) *PurchaseUpdate {
+	if i != nil {
+		pu.SetSeller(*i)
+	}
+	return pu
+}
+
+// AddSeller adds i to the "seller" field.
+func (pu *PurchaseUpdate) AddSeller(i int) *PurchaseUpdate {
+	pu.mutation.AddSeller(i)
+	return pu
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (pu *PurchaseUpdate) ClearSeller() *PurchaseUpdate {
+	pu.mutation.ClearSeller()
+	return pu
+}
+
+// SetAmount sets the "amount" field.
+func (pu *PurchaseUpdate) SetAmount(i int64) *PurchaseUpdate {
+	pu.mutation.ResetAmount()
+	pu.mutation.SetAmount(i)
+	return pu
+}
+
+// SetNillableAmount sets the "amount" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableAmount(i *int64) *PurchaseUpdate {
+	if i != nil {
+		pu.SetAmount(*i)
+	}
+	return pu
+}
+
+// AddAmount adds i to the "amount" field.
+func (pu *PurchaseUpdate) AddAmount(i int64) *PurchaseUpdate {
+	pu.mutation.AddAmount(i)
+	return pu
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (pu *PurchaseUpdate) ClearAmount() *PurchaseUpdate {
+	pu.mutation.ClearAmount()
+	return pu
+}
+
+// SetCurrency sets the "currency" field.
+func (pu *PurchaseUpdate) SetCurrency(s string) *PurchaseUpdate {
+	pu.mutation.SetCurrency(s)
+	return pu
+}
+
+// SetNillableCurrency sets the "currency" field if the given value is not nil.
+func (pu *PurchaseUpdate) SetNillableCurrency(s *string) *PurchaseUpdate {
+	if s != nil {
+		pu.SetCurrency(*s)
+	}
+	return pu
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (pu *PurchaseUpdate) ClearCurrency() *PurchaseUpdate {
+	pu.mutation.ClearCurrency()
+	return pu
+}
+
 // Mutation returns the PurchaseMutation object of the builder.
 func (pu *PurchaseUpdate) Mutation() *PurchaseMutation {
 	return pu.mutation
@@ -137,7 +292,20 @@ func (pu *PurchaseUpdate) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (pu *PurchaseUpdate) check() error {
+	if v, ok := pu.mutation.SellerPercent(); ok {
+		if err := purchase.SellerPercentValidator(v); err != nil {
+			return &ValidationError{Name: "seller_percent", err: fmt.Errorf(`ent: validator failed for field "Purchase.seller_percent": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (pu *PurchaseUpdate) sqlSave(ctx context.Context) (n int, err error) {
+	if err := pu.check(); err != nil {
+		return n, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(purchase.Table, purchase.Columns, sqlgraph.NewFieldSpec(purchase.FieldID, field.TypeInt))
 	if ps := pu.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -155,6 +323,9 @@ func (pu *PurchaseUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	if value, ok := pu.mutation.AddedBuyer(); ok {
 		_spec.AddField(purchase.FieldBuyer, field.TypeInt, value)
 	}
+	if pu.mutation.BuyerCleared() {
+		_spec.ClearField(purchase.FieldBuyer, field.TypeInt)
+	}
 	if value, ok := pu.mutation.Link(); ok {
 		_spec.SetField(purchase.FieldLink, field.TypeInt, value)
 	}
@@ -166,6 +337,51 @@ func (pu *PurchaseUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	}
 	if value, ok := pu.mutation.AddedCost(); ok {
 		_spec.AddField(purchase.FieldCost, field.TypeInt64, value)
+	}
+	if value, ok := pu.mutation.SellerPercent(); ok {
+		_spec.SetField(purchase.FieldSellerPercent, field.TypeInt, value)
+	}
+	if value, ok := pu.mutation.AddedSellerPercent(); ok {
+		_spec.AddField(purchase.FieldSellerPercent, field.TypeInt, value)
+	}
+	if value, ok := pu.mutation.Paid(); ok {
+		_spec.SetField(purchase.FieldPaid, field.TypeBool, value)
+	}
+	if value, ok := pu.mutation.TicketHash(); ok {
+		_spec.SetField(purchase.FieldTicketHash, field.TypeString, value)
+	}
+	if pu.mutation.TicketHashCleared() {
+		_spec.ClearField(purchase.FieldTicketHash, field.TypeString)
+	}
+	if value, ok := pu.mutation.SessionID(); ok {
+		_spec.SetField(purchase.FieldSessionID, field.TypeString, value)
+	}
+	if pu.mutation.SessionIDCleared() {
+		_spec.ClearField(purchase.FieldSessionID, field.TypeString)
+	}
+	if value, ok := pu.mutation.Seller(); ok {
+		_spec.SetField(purchase.FieldSeller, field.TypeInt, value)
+	}
+	if value, ok := pu.mutation.AddedSeller(); ok {
+		_spec.AddField(purchase.FieldSeller, field.TypeInt, value)
+	}
+	if pu.mutation.SellerCleared() {
+		_spec.ClearField(purchase.FieldSeller, field.TypeInt)
+	}
+	if value, ok := pu.mutation.Amount(); ok {
+		_spec.SetField(purchase.FieldAmount, field.TypeInt64, value)
+	}
+	if value, ok := pu.mutation.AddedAmount(); ok {
+		_spec.AddField(purchase.FieldAmount, field.TypeInt64, value)
+	}
+	if pu.mutation.AmountCleared() {
+		_spec.ClearField(purchase.FieldAmount, field.TypeInt64)
+	}
+	if value, ok := pu.mutation.Currency(); ok {
+		_spec.SetField(purchase.FieldCurrency, field.TypeString, value)
+	}
+	if pu.mutation.CurrencyCleared() {
+		_spec.ClearField(purchase.FieldCurrency, field.TypeString)
 	}
 	if n, err = sqlgraph.UpdateNodes(ctx, pu.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
@@ -222,6 +438,12 @@ func (puo *PurchaseUpdateOne) AddBuyer(i int) *PurchaseUpdateOne {
 	return puo
 }
 
+// ClearBuyer clears the value of the "buyer" field.
+func (puo *PurchaseUpdateOne) ClearBuyer() *PurchaseUpdateOne {
+	puo.mutation.ClearBuyer()
+	return puo
+}
+
 // SetLink sets the "link" field.
 func (puo *PurchaseUpdateOne) SetLink(i int) *PurchaseUpdateOne {
 	puo.mutation.ResetLink()
@@ -261,6 +483,155 @@ func (puo *PurchaseUpdateOne) SetNillableCost(i *int64) *PurchaseUpdateOne {
 // AddCost adds i to the "cost" field.
 func (puo *PurchaseUpdateOne) AddCost(i int64) *PurchaseUpdateOne {
 	puo.mutation.AddCost(i)
+	return puo
+}
+
+// SetSellerPercent sets the "seller_percent" field.
+func (puo *PurchaseUpdateOne) SetSellerPercent(i int) *PurchaseUpdateOne {
+	puo.mutation.ResetSellerPercent()
+	puo.mutation.SetSellerPercent(i)
+	return puo
+}
+
+// SetNillableSellerPercent sets the "seller_percent" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableSellerPercent(i *int) *PurchaseUpdateOne {
+	if i != nil {
+		puo.SetSellerPercent(*i)
+	}
+	return puo
+}
+
+// AddSellerPercent adds i to the "seller_percent" field.
+func (puo *PurchaseUpdateOne) AddSellerPercent(i int) *PurchaseUpdateOne {
+	puo.mutation.AddSellerPercent(i)
+	return puo
+}
+
+// SetPaid sets the "paid" field.
+func (puo *PurchaseUpdateOne) SetPaid(b bool) *PurchaseUpdateOne {
+	puo.mutation.SetPaid(b)
+	return puo
+}
+
+// SetNillablePaid sets the "paid" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillablePaid(b *bool) *PurchaseUpdateOne {
+	if b != nil {
+		puo.SetPaid(*b)
+	}
+	return puo
+}
+
+// SetTicketHash sets the "ticket_hash" field.
+func (puo *PurchaseUpdateOne) SetTicketHash(s string) *PurchaseUpdateOne {
+	puo.mutation.SetTicketHash(s)
+	return puo
+}
+
+// SetNillableTicketHash sets the "ticket_hash" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableTicketHash(s *string) *PurchaseUpdateOne {
+	if s != nil {
+		puo.SetTicketHash(*s)
+	}
+	return puo
+}
+
+// ClearTicketHash clears the value of the "ticket_hash" field.
+func (puo *PurchaseUpdateOne) ClearTicketHash() *PurchaseUpdateOne {
+	puo.mutation.ClearTicketHash()
+	return puo
+}
+
+// SetSessionID sets the "session_id" field.
+func (puo *PurchaseUpdateOne) SetSessionID(s string) *PurchaseUpdateOne {
+	puo.mutation.SetSessionID(s)
+	return puo
+}
+
+// SetNillableSessionID sets the "session_id" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableSessionID(s *string) *PurchaseUpdateOne {
+	if s != nil {
+		puo.SetSessionID(*s)
+	}
+	return puo
+}
+
+// ClearSessionID clears the value of the "session_id" field.
+func (puo *PurchaseUpdateOne) ClearSessionID() *PurchaseUpdateOne {
+	puo.mutation.ClearSessionID()
+	return puo
+}
+
+// SetSeller sets the "seller" field.
+func (puo *PurchaseUpdateOne) SetSeller(i int) *PurchaseUpdateOne {
+	puo.mutation.ResetSeller()
+	puo.mutation.SetSeller(i)
+	return puo
+}
+
+// SetNillableSeller sets the "seller" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableSeller(i *int) *PurchaseUpdateOne {
+	if i != nil {
+		puo.SetSeller(*i)
+	}
+	return puo
+}
+
+// AddSeller adds i to the "seller" field.
+func (puo *PurchaseUpdateOne) AddSeller(i int) *PurchaseUpdateOne {
+	puo.mutation.AddSeller(i)
+	return puo
+}
+
+// ClearSeller clears the value of the "seller" field.
+func (puo *PurchaseUpdateOne) ClearSeller() *PurchaseUpdateOne {
+	puo.mutation.ClearSeller()
+	return puo
+}
+
+// SetAmount sets the "amount" field.
+func (puo *PurchaseUpdateOne) SetAmount(i int64) *PurchaseUpdateOne {
+	puo.mutation.ResetAmount()
+	puo.mutation.SetAmount(i)
+	return puo
+}
+
+// SetNillableAmount sets the "amount" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableAmount(i *int64) *PurchaseUpdateOne {
+	if i != nil {
+		puo.SetAmount(*i)
+	}
+	return puo
+}
+
+// AddAmount adds i to the "amount" field.
+func (puo *PurchaseUpdateOne) AddAmount(i int64) *PurchaseUpdateOne {
+	puo.mutation.AddAmount(i)
+	return puo
+}
+
+// ClearAmount clears the value of the "amount" field.
+func (puo *PurchaseUpdateOne) ClearAmount() *PurchaseUpdateOne {
+	puo.mutation.ClearAmount()
+	return puo
+}
+
+// SetCurrency sets the "currency" field.
+func (puo *PurchaseUpdateOne) SetCurrency(s string) *PurchaseUpdateOne {
+	puo.mutation.SetCurrency(s)
+	return puo
+}
+
+// SetNillableCurrency sets the "currency" field if the given value is not nil.
+func (puo *PurchaseUpdateOne) SetNillableCurrency(s *string) *PurchaseUpdateOne {
+	if s != nil {
+		puo.SetCurrency(*s)
+	}
+	return puo
+}
+
+// ClearCurrency clears the value of the "currency" field.
+func (puo *PurchaseUpdateOne) ClearCurrency() *PurchaseUpdateOne {
+	puo.mutation.ClearCurrency()
 	return puo
 }
 
@@ -309,7 +680,20 @@ func (puo *PurchaseUpdateOne) ExecX(ctx context.Context) {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (puo *PurchaseUpdateOne) check() error {
+	if v, ok := puo.mutation.SellerPercent(); ok {
+		if err := purchase.SellerPercentValidator(v); err != nil {
+			return &ValidationError{Name: "seller_percent", err: fmt.Errorf(`ent: validator failed for field "Purchase.seller_percent": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (puo *PurchaseUpdateOne) sqlSave(ctx context.Context) (_node *Purchase, err error) {
+	if err := puo.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(purchase.Table, purchase.Columns, sqlgraph.NewFieldSpec(purchase.FieldID, field.TypeInt))
 	id, ok := puo.mutation.ID()
 	if !ok {
@@ -344,6 +728,9 @@ func (puo *PurchaseUpdateOne) sqlSave(ctx context.Context) (_node *Purchase, err
 	if value, ok := puo.mutation.AddedBuyer(); ok {
 		_spec.AddField(purchase.FieldBuyer, field.TypeInt, value)
 	}
+	if puo.mutation.BuyerCleared() {
+		_spec.ClearField(purchase.FieldBuyer, field.TypeInt)
+	}
 	if value, ok := puo.mutation.Link(); ok {
 		_spec.SetField(purchase.FieldLink, field.TypeInt, value)
 	}
@@ -355,6 +742,51 @@ func (puo *PurchaseUpdateOne) sqlSave(ctx context.Context) (_node *Purchase, err
 	}
 	if value, ok := puo.mutation.AddedCost(); ok {
 		_spec.AddField(purchase.FieldCost, field.TypeInt64, value)
+	}
+	if value, ok := puo.mutation.SellerPercent(); ok {
+		_spec.SetField(purchase.FieldSellerPercent, field.TypeInt, value)
+	}
+	if value, ok := puo.mutation.AddedSellerPercent(); ok {
+		_spec.AddField(purchase.FieldSellerPercent, field.TypeInt, value)
+	}
+	if value, ok := puo.mutation.Paid(); ok {
+		_spec.SetField(purchase.FieldPaid, field.TypeBool, value)
+	}
+	if value, ok := puo.mutation.TicketHash(); ok {
+		_spec.SetField(purchase.FieldTicketHash, field.TypeString, value)
+	}
+	if puo.mutation.TicketHashCleared() {
+		_spec.ClearField(purchase.FieldTicketHash, field.TypeString)
+	}
+	if value, ok := puo.mutation.SessionID(); ok {
+		_spec.SetField(purchase.FieldSessionID, field.TypeString, value)
+	}
+	if puo.mutation.SessionIDCleared() {
+		_spec.ClearField(purchase.FieldSessionID, field.TypeString)
+	}
+	if value, ok := puo.mutation.Seller(); ok {
+		_spec.SetField(purchase.FieldSeller, field.TypeInt, value)
+	}
+	if value, ok := puo.mutation.AddedSeller(); ok {
+		_spec.AddField(purchase.FieldSeller, field.TypeInt, value)
+	}
+	if puo.mutation.SellerCleared() {
+		_spec.ClearField(purchase.FieldSeller, field.TypeInt)
+	}
+	if value, ok := puo.mutation.Amount(); ok {
+		_spec.SetField(purchase.FieldAmount, field.TypeInt64, value)
+	}
+	if value, ok := puo.mutation.AddedAmount(); ok {
+		_spec.AddField(purchase.FieldAmount, field.TypeInt64, value)
+	}
+	if puo.mutation.AmountCleared() {
+		_spec.ClearField(purchase.FieldAmount, field.TypeInt64)
+	}
+	if value, ok := puo.mutation.Currency(); ok {
+		_spec.SetField(purchase.FieldCurrency, field.TypeString, value)
+	}
+	if puo.mutation.CurrencyCleared() {
+		_spec.ClearField(purchase.FieldCurrency, field.TypeString)
 	}
 	_node = &Purchase{config: puo.config}
 	_spec.Assign = _node.assignValues

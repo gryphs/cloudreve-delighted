@@ -184,3 +184,48 @@ func TestWalkAdvancesDirectoryCursor(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []int{1, 2, 3, 4, 5, 6}, ids)
 }
+
+func TestWalkBudgetOnPageAndDepthBoundaries(t *testing.T) {
+	for _, test := range []struct {
+		limit, depth int
+		want         []int
+		exceeded     bool
+	}{
+		{1, 0, []int{1}, false},
+		{1, 2, []int{1}, true},
+		{3, 1, []int{1}, true},
+		{4, 1, []int{1, 2, 3, 4}, false},
+		{4, 2, []int{1, 2, 3, 4}, true},
+		{5, 2, []int{1, 2, 3, 4}, true},
+		{6, 3, []int{1, 2, 3, 4, 5, 6}, false},
+	} {
+		navigator, root := newSearchPaginationFixture(t, 6)
+		var visited []int
+		err := navigator.walk(context.Background(), []*File{root}, test.limit, test.depth, func(files []*File, level int) error {
+			for _, file := range files {
+				visited = append(visited, file.ID())
+			}
+			return nil
+		})
+		if test.exceeded {
+			require.ErrorIs(t, err, ErrFileCountLimitedReached)
+		} else {
+			require.NoError(t, err)
+		}
+		require.Equal(t, test.want, visited)
+	}
+}
+
+func TestWalkPrunesHiddenBranchesBeforeListingChildren(t *testing.T) {
+	navigator, root := newSearchPaginationFixture(t, 6)
+	var visited []int
+	err := navigator.walkFiltered(context.Background(), []*File{root}, 5, 4,
+		func(files []*File, level int) error {
+			for _, file := range files {
+				visited = append(visited, file.ID())
+			}
+			return nil
+		}, func(file *File) bool { return file.ID() != 2 })
+	require.NoError(t, err)
+	require.Equal(t, []int{1, 3, 4, 6}, visited)
+}

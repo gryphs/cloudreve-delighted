@@ -310,6 +310,11 @@ func TestEmailFilter(t *testing.T) {
 	cfg["filter_mode"] = "2"
 	require.True(t, allowedEmail("b@example.com", cfg))
 	require.False(t, allowedEmail("b@example.org", cfg))
+	cfg["filter_domains"] = "xn--bcher-kva.example"
+	require.False(t, allowedEmail("a@bücher.example", cfg))
+	require.False(t, allowedEmail("a@XN--BCHER-KVA.example", cfg))
+	require.False(t, allowedEmail("a@bad..example", cfg))
+	require.True(t, allowedEmail("a@other.example", cfg))
 	cfg["filter_mode"] = "0"
 	require.False(t, allowedEmail("b+a@example.org", cfg))
 }

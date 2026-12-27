@@ -63,7 +63,10 @@ func (s *slaveDownloader) CreateTask(ctx context.Context, url string, options ma
 	}
 
 	var taskHandle *downloader.TaskHandle
-	if resp.GobDecode(&taskHandle); taskHandle != nil {
+	if err := resp.DecodeGobData(&taskHandle); err != nil {
+		return nil, err
+	}
+	if taskHandle != nil {
 		return taskHandle, nil
 	}
 
@@ -101,7 +104,10 @@ func (s *slaveDownloader) Info(ctx context.Context, handle *downloader.TaskHandl
 	}
 
 	var taskStatus *downloader.TaskStatus
-	if resp.GobDecode(&taskStatus); taskStatus != nil {
+	if err := resp.DecodeGobData(&taskStatus); err != nil {
+		return nil, err
+	}
+	if taskStatus != nil {
 		return taskStatus, nil
 	}
 

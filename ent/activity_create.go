@@ -80,6 +80,20 @@ func (ac *ActivityCreate) SetStatus(i int) *ActivityCreate {
 	return ac
 }
 
+// SetCorrelationID sets the "correlation_id" field.
+func (ac *ActivityCreate) SetCorrelationID(s string) *ActivityCreate {
+	ac.mutation.SetCorrelationID(s)
+	return ac
+}
+
+// SetNillableCorrelationID sets the "correlation_id" field if the given value is not nil.
+func (ac *ActivityCreate) SetNillableCorrelationID(s *string) *ActivityCreate {
+	if s != nil {
+		ac.SetCorrelationID(*s)
+	}
+	return ac
+}
+
 // Mutation returns the ActivityMutation object of the builder.
 func (ac *ActivityCreate) Mutation() *ActivityMutation {
 	return ac.mutation
@@ -123,6 +137,10 @@ func (ac *ActivityCreate) defaults() {
 		v := activity.DefaultTarget
 		ac.mutation.SetTarget(v)
 	}
+	if _, ok := ac.mutation.CorrelationID(); !ok {
+		v := activity.DefaultCorrelationID
+		ac.mutation.SetCorrelationID(v)
+	}
 }
 
 // check runs all checks and user-defined validators on the builder.
@@ -147,6 +165,9 @@ func (ac *ActivityCreate) check() error {
 	}
 	if _, ok := ac.mutation.Status(); !ok {
 		return &ValidationError{Name: "status", err: errors.New(`ent: missing required field "Activity.status"`)}
+	}
+	if _, ok := ac.mutation.CorrelationID(); !ok {
+		return &ValidationError{Name: "correlation_id", err: errors.New(`ent: missing required field "Activity.correlation_id"`)}
 	}
 	return nil
 }
@@ -209,6 +230,10 @@ func (ac *ActivityCreate) createSpec() (*Activity, *sqlgraph.CreateSpec) {
 	if value, ok := ac.mutation.Status(); ok {
 		_spec.SetField(activity.FieldStatus, field.TypeInt, value)
 		_node.Status = value
+	}
+	if value, ok := ac.mutation.CorrelationID(); ok {
+		_spec.SetField(activity.FieldCorrelationID, field.TypeString, value)
+		_node.CorrelationID = value
 	}
 	return _node, _spec
 }
@@ -361,6 +386,18 @@ func (u *ActivityUpsert) UpdateStatus() *ActivityUpsert {
 // AddStatus adds v to the "status" field.
 func (u *ActivityUpsert) AddStatus(v int) *ActivityUpsert {
 	u.Add(activity.FieldStatus, v)
+	return u
+}
+
+// SetCorrelationID sets the "correlation_id" field.
+func (u *ActivityUpsert) SetCorrelationID(v string) *ActivityUpsert {
+	u.Set(activity.FieldCorrelationID, v)
+	return u
+}
+
+// UpdateCorrelationID sets the "correlation_id" field to the value that was provided on create.
+func (u *ActivityUpsert) UpdateCorrelationID() *ActivityUpsert {
+	u.SetExcluded(activity.FieldCorrelationID)
 	return u
 }
 
@@ -520,6 +557,20 @@ func (u *ActivityUpsertOne) AddStatus(v int) *ActivityUpsertOne {
 func (u *ActivityUpsertOne) UpdateStatus() *ActivityUpsertOne {
 	return u.Update(func(s *ActivityUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetCorrelationID sets the "correlation_id" field.
+func (u *ActivityUpsertOne) SetCorrelationID(v string) *ActivityUpsertOne {
+	return u.Update(func(s *ActivityUpsert) {
+		s.SetCorrelationID(v)
+	})
+}
+
+// UpdateCorrelationID sets the "correlation_id" field to the value that was provided on create.
+func (u *ActivityUpsertOne) UpdateCorrelationID() *ActivityUpsertOne {
+	return u.Update(func(s *ActivityUpsert) {
+		s.UpdateCorrelationID()
 	})
 }
 
@@ -848,6 +899,20 @@ func (u *ActivityUpsertBulk) AddStatus(v int) *ActivityUpsertBulk {
 func (u *ActivityUpsertBulk) UpdateStatus() *ActivityUpsertBulk {
 	return u.Update(func(s *ActivityUpsert) {
 		s.UpdateStatus()
+	})
+}
+
+// SetCorrelationID sets the "correlation_id" field.
+func (u *ActivityUpsertBulk) SetCorrelationID(v string) *ActivityUpsertBulk {
+	return u.Update(func(s *ActivityUpsert) {
+		s.SetCorrelationID(v)
+	})
+}
+
+// UpdateCorrelationID sets the "correlation_id" field to the value that was provided on create.
+func (u *ActivityUpsertBulk) UpdateCorrelationID() *ActivityUpsertBulk {
+	return u.Update(func(s *ActivityUpsert) {
+		s.UpdateCorrelationID()
 	})
 }
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 
@@ -213,9 +214,17 @@ type (
 
 var (
 	preprocessors = map[string]SettingPreProcessor{
-		"siteURL":      siteUrlPreProcessor,
-		"mime_mapping": mimeMappingPreProcessor,
-		"secret_key":   secretKeyPreProcessor,
+		"share_seller_percent": validateShareSettings,
+		"stripe_unit":          validateShareSettings,
+		"stripe_currency":      validateShareSettings,
+		"filter_mode":          validateRegistrationSettings,
+		"filter_plus":          validateRegistrationSettings,
+		"filter_domains":       validateRegistrationSettings,
+		"oidc_discovery":       validateRegistrationSettings,
+		"oidc_issuer":          validateRegistrationSettings,
+		"siteURL":              siteUrlPreProcessor,
+		"mime_mapping":         mimeMappingPreProcessor,
+		"secret_key":           secretKeyPreProcessor,
 	}
 	postprocessors = map[string]SettingPostProcessor{
 		"mime_mapping":                               mimeMappingPostProcessor,
@@ -278,24 +287,33 @@ func (s *SetSettingService) SetSetting(c *gin.Context) (map[string]string, error
 	kv := dep.KV()
 	settingClient := dep.SettingClient()
 
-	if s.Settings["oidc_secret"] == "" {
-		delete(s.Settings, "oidc_secret")
+	for key := range s.Settings {
+		normalized := strings.ToLower(key)
+		if _, secret := inventory.RedactedSettings[normalized]; !secret {
+			continue
+		}
+		if normalized != key {
+			return nil, serializer.NewError(serializer.CodeParamErr, "Invalid setting key", nil)
+		}
+		if s.Settings[key] == "" {
+			delete(s.Settings, key)
+		}
 	}
 	// Preprocess settings
-	allPreprocessors := make(map[string]SettingPreProcessor)
-	allPostprocessors := make(map[string]SettingPostProcessor)
+	allPreprocessors := make(map[uintptr]SettingPreProcessor)
+	allPostprocessors := make(map[uintptr]SettingPostProcessor)
 	for k, _ := range s.Settings {
 		if preprocessor, ok := preprocessors[k]; ok {
-			fnName := reflect.TypeOf(preprocessor).Name()
-			if _, ok := allPreprocessors[fnName]; !ok {
-				allPreprocessors[fnName] = preprocessor
+			fnID := reflect.ValueOf(preprocessor).Pointer()
+			if _, ok := allPreprocessors[fnID]; !ok {
+				allPreprocessors[fnID] = preprocessor
 			}
 		}
 
 		if postprocessor, ok := postprocessors[k]; ok {
-			fnName := reflect.TypeOf(postprocessor).Name()
-			if _, ok := allPostprocessors[fnName]; !ok {
-				allPostprocessors[fnName] = postprocessor
+			fnID := reflect.ValueOf(postprocessor).Pointer()
+			if _, ok := allPostprocessors[fnID]; !ok {
+				allPostprocessors[fnID] = postprocessor
 			}
 		}
 	}
@@ -334,8 +352,81 @@ func (s *SetSettingService) SetSetting(c *gin.Context) (map[string]string, error
 		}
 	}
 
-	delete(s.Settings, "oidc_secret")
+	for key := range inventory.RedactedSettings {
+		if _, ok := s.Settings[key]; ok {
+			s.Settings[key] = ""
+		}
+	}
 	return s.Settings, nil
+}
+
+func validateShareSettings(_ context.Context, settings map[string]string) error {
+	if value, ok := settings["share_seller_percent"]; ok {
+		if percent, err := strconv.Atoi(value); err != nil || percent < 0 || percent > 100 {
+			return fmt.Errorf("seller percentage must be an integer from 0 to 100")
+		}
+	}
+	if value, ok := settings["stripe_unit"]; ok {
+		if unit, err := strconv.Atoi(value); err != nil || unit < 1 || unit > 99999999 {
+			return fmt.Errorf("invalid checkout unit")
+		}
+	}
+	if value, ok := settings["stripe_currency"]; ok {
+		switch strings.ToLower(value) {
+		case "cny", "usd", "eur", "gbp", "hkd":
+			settings["stripe_currency"] = strings.ToLower(value)
+		default:
+			return fmt.Errorf("invalid checkout currency")
+		}
+	}
+	return nil
+}
+
+func validateRegistrationSettings(ctx context.Context, settings map[string]string) error {
+	if value, ok := settings["filter_mode"]; ok && value != "0" && value != "1" && value != "2" {
+		return fmt.Errorf("invalid registration filter mode")
+	}
+	if value, ok := settings["filter_plus"]; ok && value != "0" && value != "1" {
+		return fmt.Errorf("invalid subaddress registration setting")
+	}
+	if value, ok := settings["filter_domains"]; ok {
+		domains := strings.FieldsFunc(value, func(r rune) bool {
+			return r == ',' || r == '，' || r == '\n' || r == '\r'
+		})
+		normalized := make([]string, 0, len(domains))
+		for _, raw := range domains {
+			if strings.TrimSpace(raw) == "" {
+				continue
+			}
+			domain, err := setting.RegistrationDomain(raw)
+			if err != nil {
+				return err
+			}
+			normalized = append(normalized, domain)
+		}
+		settings["filter_domains"] = strings.Join(lo.Uniq(normalized), ",")
+	}
+	issuer, issuerChanged := settings["oidc_issuer"]
+	if issuerChanged && issuer != "" && !setting.ValidOIDCURL(issuer, true) {
+		return fmt.Errorf("issuer must be an HTTPS URL without a query or fragment")
+	}
+	document, documentChanged := settings["oidc_discovery"]
+	if document != "" {
+		if !issuerChanged {
+			var err error
+			issuer, err = dependency.FromContext(ctx).SettingClient().Get(ctx, "oidc_issuer")
+			if err != nil {
+				return err
+			}
+		}
+		if _, err := setting.ParseOIDCDiscovery(document, issuer); err != nil {
+			return err
+		}
+	} else if issuerChanged && !documentChanged {
+		// Do not retain endpoints for a previously configured identity provider.
+		settings["oidc_discovery"] = ""
+	}
+	return nil
 }
 
 func siteUrlPreProcessor(ctx context.Context, settings map[string]string) error {

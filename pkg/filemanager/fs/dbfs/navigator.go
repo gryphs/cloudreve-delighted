@@ -3,6 +3,7 @@ package dbfs
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -205,7 +206,12 @@ func (b *baseNavigator) walkNext(ctx context.Context, root *File, next string, i
 // findRoot finds the root folder of the given child.
 func (b *baseNavigator) findRoot(ctx context.Context, child *File) (*File, error) {
 	root := child
+	seen := make(map[int]bool)
 	for {
+		if seen[root.ID()] {
+			return nil, fmt.Errorf("cycle in file hierarchy")
+		}
+		seen[root.ID()] = true
 		newRoot, err := b.walkUp(ctx, root)
 		if err != nil {
 			if !ent.IsNotFound(err) {
@@ -224,7 +230,7 @@ func (b *baseNavigator) findRoot(ctx context.Context, child *File) (*File, error
 func (b *baseNavigator) walkUp(ctx context.Context, child *File) (*File, error) {
 	parent, err := b.fileClient.GetParentFile(ctx, child.Model, false)
 	if err != nil {
-		return nil, fmt.Errorf("faield to get Parent for %q: %w", child.Name(), err)
+		return nil, fmt.Errorf("failed to get parent for %q: %w", child.Name(), err)
 	}
 
 	return newParentFile(parent, child), nil
@@ -268,87 +274,73 @@ func (b *baseNavigator) children(ctx context.Context, parent *File, args *ListAr
 }
 
 func (b *baseNavigator) walk(ctx context.Context, levelFiles []*File, limit, depth int, f WalkFunc) error {
-	walked := 0
+	return b.walkFiltered(ctx, levelFiles, limit, depth, f, nil)
+}
+
+// walkFiltered prunes hidden subtrees before visiting or listing their contents.
+// Count every row fetched, including hidden rows, against the traversal budget.
+func (b *baseNavigator) walkFiltered(ctx context.Context, levelFiles []*File, limit, depth int, f WalkFunc, visible func(*File) bool) error {
 	if len(levelFiles) == 0 {
 		return nil
 	}
 
 	owner := levelFiles[0].Owner()
-
-	level := 0
-	for walked <= limit && depth >= 0 {
-		if len(levelFiles) == 0 {
-			break
+	for level := 0; level <= depth && len(levelFiles) > 0; level++ {
+		if len(levelFiles) > limit {
+			return ErrFileCountLimitedReached
 		}
-
-		stop := false
-		depth--
-		if len(levelFiles) > limit-walked {
-			levelFiles = levelFiles[:limit-walked]
-			stop = true
+		limit -= len(levelFiles)
+		if visible != nil {
+			levelFiles = slices.DeleteFunc(levelFiles, func(file *File) bool { return !visible(file) })
+			if len(levelFiles) == 0 {
+				break
+			}
 		}
 		if err := f(levelFiles, level); err != nil {
 			return err
 		}
-
-		if stop {
-			return ErrFileCountLimitedReached
+		if level == depth {
+			break
 		}
-
-		walked += len(levelFiles)
-		folders := lo.Filter(levelFiles, func(f *File, index int) bool {
-			return f.Model.Type == int(types.FileTypeFolder) && !f.IsSymbolic()
-		})
-
-		if walked >= limit || len(folders) == 0 {
+		folders := make([]*ent.File, 0)
+		parents := make(map[int]*File)
+		for _, folder := range levelFiles {
+			if folder.Model.Type == int(types.FileTypeFolder) && !folder.IsSymbolic() {
+				folders = append(folders, folder.Model)
+				parents[folder.Model.ID] = folder
+			}
+		}
+		if len(folders) == 0 {
 			break
 		}
 
-		levelFiles = levelFiles[:0]
-		leftCredit := limit - walked
-		parents := lo.SliceToMap(folders, func(file *File) (int, *File) {
-			return file.Model.ID, file
-		})
+		levelFiles = nil
 		token := ""
-		for leftCredit > 0 {
-			res, err := b.fileClient.GetChildFiles(ctx,
-				&inventory.ListFileParameters{
-					PaginationArgs: &inventory.PaginationArgs{
-						UseCursorPagination: true,
-						PageToken:           token,
-						PageSize:            leftCredit,
-					},
-					MixedType: true,
+		for {
+			// Fetch one extra row to distinguish an exact fit from truncation.
+			res, err := b.fileClient.GetChildFiles(ctx, &inventory.ListFileParameters{
+				PaginationArgs: &inventory.PaginationArgs{
+					UseCursorPagination: true,
+					PageToken:           token,
+					PageSize:            limit - len(levelFiles) + 1,
 				},
-				owner.ID,
-				lo.Map(folders, func(item *File, index int) *ent.File {
-					return item.Model
-				})...)
+				MixedType: true,
+			}, owner.ID, folders...)
 			if err != nil {
 				return serializer.NewError(serializer.CodeDBError, "Failed to list children", err)
 			}
-
-			leftCredit -= len(res.Files)
-
-			levelFiles = append(levelFiles, lo.Map(res.Files, func(model *ent.File, index int) *File {
-				p := parents[model.FileChildren]
-				return newFile(p, model)
-			})...)
-
-			// All files listed
+			if len(res.Files) > limit-len(levelFiles) {
+				return ErrFileCountLimitedReached
+			}
+			for _, model := range res.Files {
+				levelFiles = append(levelFiles, newFile(parents[model.FileChildren], model))
+			}
 			if res.NextPageToken == "" {
 				break
 			}
-
 			token = res.NextPageToken
 		}
-		level++
 	}
-
-	if walked >= limit {
-		return ErrFileCountLimitedReached
-	}
-
 	return nil
 }
 
