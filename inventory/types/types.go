@@ -28,6 +28,10 @@ type (
 
 	// GroupSetting 用户组其他配置
 	GroupSetting struct {
+		FreeShares            bool                   `json:"free_shares,omitempty"`
+		RestrictGuests        bool                   `json:"restrict_guests,omitempty"`
+		DisableRelocation     bool                   `json:"disable_relocation,omitempty"`
+		PolicyIDs             []int                  `json:"policy_ids,omitempty"`
 		CompressSize          int64                  `json:"compress_size,omitempty"` // 可压缩大小
 		DecompressSize        int64                  `json:"decompress_size,omitempty"`
 		RemoteDownloadOptions map[string]interface{} `json:"remote_download_options,omitempty"` // 离线下载用户组配置
@@ -40,6 +44,7 @@ type (
 
 	// PolicySetting 非公有的存储策略属性
 	PolicySetting struct {
+		Children []WeightedPolicy `json:"children,omitempty"`
 		// Upyun访问Token
 		Token string `json:"token"`
 		// 允许的文件扩展名
@@ -196,7 +201,9 @@ type (
 	PolicyType string
 
 	FileProps struct {
-		View *ExplorerView `json:"view,omitempty"`
+		PreferredPolicy int           `json:"preferred_policy,omitempty"`
+		Access          AccessRules   `json:"access,omitempty"`
+		View            *ExplorerView `json:"view,omitempty"`
 	}
 
 	ExplorerView struct {
@@ -221,6 +228,8 @@ type (
 	}
 
 	ShareProps struct {
+		Access AccessRules `json:"access,omitempty"`
+		Price  int64       `json:"price,omitempty"`
 		// Whether to share view setting from owner
 		ShareView bool `json:"share_view,omitempty"`
 		// Whether to automatically show readme file in share view
@@ -416,3 +425,10 @@ const (
 	ScopeDavAccountRead        = "DavAccount.Read"
 	ScopeDavAccountWrite       = "DavAccount.Write"
 )
+
+// AccessRules keys are hashed user IDs, group:<hash>, guest and everyone.
+type AccessRules map[string]int
+type WeightedPolicy struct {
+	ID     int `json:"id"`
+	Weight int `json:"weight"`
+}

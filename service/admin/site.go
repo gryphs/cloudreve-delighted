@@ -279,6 +279,9 @@ func (s *SetSettingService) SetSetting(c *gin.Context) (map[string]string, error
 	kv := dep.KV()
 	settingClient := dep.SettingClient()
 
+	if s.Settings["oidc_secret"] == "" {
+		delete(s.Settings, "oidc_secret")
+	}
 	// Preprocess settings
 	allPreprocessors := make(map[string]SettingPreProcessor)
 	allPostprocessors := make(map[string]SettingPostProcessor)
@@ -332,6 +335,7 @@ func (s *SetSettingService) SetSetting(c *gin.Context) (map[string]string, error
 		}
 	}
 
+	delete(s.Settings, "oidc_secret")
 	return s.Settings, nil
 }
 

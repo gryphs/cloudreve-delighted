@@ -496,6 +496,18 @@ var mailTemplateContents = []MailTemplateContent{
 }
 
 var DefaultSettings = map[string]string{
+	"filter_mode":                                "0",
+	"filter_domains":                             "",
+	"filter_plus":                                "0",
+	"default_symbolics":                          "[]",
+	"oidc_enabled":                               "0",
+	"oidc_issuer":                                "",
+	"oidc_client":                                "",
+	"oidc_secret":                                "",
+	"oidc_name":                                  "SSO",
+	"oidc_scopes":                                "openid email profile",
+	"oidc_signup":                                "0",
+	"audit_enabled":                              "1",
 	"siteURL":                                    `http://localhost:5212`,
 	"siteName":                                   `Cloudreve`,
 	"siteDes":                                    "Cloudreve",
@@ -701,6 +713,7 @@ var DefaultSettings = map[string]string{
 }
 
 var RedactedSettings = map[string]struct{}{
+	"oidc_secret":        {},
 	"encrypt_master_key": {},
 	"secret_key":         {},
 }

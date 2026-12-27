@@ -150,6 +150,9 @@ type adminUserEmailValidation struct {
 }
 
 func (s *UpsertUserService) validateEmail() error {
+	if s.User != nil && (s.User.Credits < 0 || s.User.Credits > 9007199254740991) {
+		return serializer.NewError(serializer.CodeParamErr, "Invalid credits", nil)
+	}
 	if s.User == nil {
 		return serializer.NewError(serializer.CodeParamErr, "Email format error", nil)
 	}

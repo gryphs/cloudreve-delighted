@@ -3,6 +3,7 @@ package inventory
 import (
 	"context"
 	"fmt"
+	"github.com/cloudreve/Cloudreve/v4/ent/storagepolicy"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/ent/group"
@@ -77,6 +78,16 @@ func (c *groupClient) ListAll(ctx context.Context) ([]*ent.Group, error) {
 }
 
 func (c *groupClient) Upsert(ctx context.Context, group *ent.Group) (*ent.Group, error) {
+	if group.Settings != nil && len(group.Settings.PolicyIDs) > 0 {
+		ids := group.Settings.PolicyIDs
+		if len(ids) > 1000 || group.Edges.StoragePolicies == nil || ids[0] != group.Edges.StoragePolicies.ID {
+			return nil, fmt.Errorf("invalid primary policy")
+		}
+		count, err := c.client.StoragePolicy.Query().Where(storagepolicy.IDIn(ids...)).Count(ctx)
+		if err != nil || count != len(ids) {
+			return nil, fmt.Errorf("missing or duplicate storage policy")
+		}
+	}
 	if group.ID == 0 {
 		stm := c.client.Group.Create().
 			SetName(group.Name).

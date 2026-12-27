@@ -23,6 +23,7 @@ func (f *DBFS) emitFileModified(ctx context.Context, file *File) {
 }
 
 func (f *DBFS) emitFileRenamed(ctx context.Context, file *File, newName string) {
+	inventory.RecordFile(ctx, file.ID(), "rename")
 	file = snapshotEventFile(file)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		subscribers := f.getEligibleSubscriber(ctx, file, true)
@@ -46,6 +47,7 @@ func (f *DBFS) emitFileDeleted(ctx context.Context, files ...*File) {
 }
 
 func (f *DBFS) emitFileEvent(ctx context.Context, eventType eventhub.EventType, file *File) {
+	inventory.RecordFile(ctx, file.ID(), string(eventType))
 	file = snapshotEventFile(file)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		subscribers := f.getEligibleSubscriber(ctx, file, true)
@@ -60,6 +62,7 @@ func (f *DBFS) emitFileEvent(ctx context.Context, eventType eventhub.EventType, 
 }
 
 func (f *DBFS) emitFileMoved(ctx context.Context, src, dst *File) {
+	inventory.RecordFile(ctx, src.ID(), "move")
 	src, dst = snapshotEventFile(src), snapshotEventFile(dst)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		srcSubMap := lo.SliceToMap(f.getEligibleSubscriber(ctx, src, true), func(subscriber foundSubscriber) (string, *foundSubscriber) {

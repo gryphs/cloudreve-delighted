@@ -74,6 +74,34 @@ func (uc *UserCreate) SetNillableDeletedAt(t *time.Time) *UserCreate {
 	return uc
 }
 
+// SetCredits sets the "credits" field.
+func (uc *UserCreate) SetCredits(i int64) *UserCreate {
+	uc.mutation.SetCredits(i)
+	return uc
+}
+
+// SetNillableCredits sets the "credits" field if the given value is not nil.
+func (uc *UserCreate) SetNillableCredits(i *int64) *UserCreate {
+	if i != nil {
+		uc.SetCredits(*i)
+	}
+	return uc
+}
+
+// SetIdentity sets the "identity" field.
+func (uc *UserCreate) SetIdentity(s string) *UserCreate {
+	uc.mutation.SetIdentity(s)
+	return uc
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (uc *UserCreate) SetNillableIdentity(s *string) *UserCreate {
+	if s != nil {
+		uc.SetIdentity(*s)
+	}
+	return uc
+}
+
 // SetEmail sets the "email" field.
 func (uc *UserCreate) SetEmail(s string) *UserCreate {
 	uc.mutation.SetEmail(s)
@@ -350,6 +378,10 @@ func (uc *UserCreate) defaults() error {
 		v := user.DefaultUpdatedAt()
 		uc.mutation.SetUpdatedAt(v)
 	}
+	if _, ok := uc.mutation.Credits(); !ok {
+		v := user.DefaultCredits
+		uc.mutation.SetCredits(v)
+	}
 	if _, ok := uc.mutation.Status(); !ok {
 		v := user.DefaultStatus
 		uc.mutation.SetStatus(v)
@@ -372,6 +404,9 @@ func (uc *UserCreate) check() error {
 	}
 	if _, ok := uc.mutation.UpdatedAt(); !ok {
 		return &ValidationError{Name: "updated_at", err: errors.New(`ent: missing required field "User.updated_at"`)}
+	}
+	if _, ok := uc.mutation.Credits(); !ok {
+		return &ValidationError{Name: "credits", err: errors.New(`ent: missing required field "User.credits"`)}
 	}
 	if _, ok := uc.mutation.Email(); !ok {
 		return &ValidationError{Name: "email", err: errors.New(`ent: missing required field "User.email"`)}
@@ -451,6 +486,14 @@ func (uc *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 	if value, ok := uc.mutation.DeletedAt(); ok {
 		_spec.SetField(user.FieldDeletedAt, field.TypeTime, value)
 		_node.DeletedAt = &value
+	}
+	if value, ok := uc.mutation.Credits(); ok {
+		_spec.SetField(user.FieldCredits, field.TypeInt64, value)
+		_node.Credits = value
+	}
+	if value, ok := uc.mutation.Identity(); ok {
+		_spec.SetField(user.FieldIdentity, field.TypeString, value)
+		_node.Identity = &value
 	}
 	if value, ok := uc.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)
@@ -711,6 +754,42 @@ func (u *UserUpsert) ClearDeletedAt() *UserUpsert {
 	return u
 }
 
+// SetCredits sets the "credits" field.
+func (u *UserUpsert) SetCredits(v int64) *UserUpsert {
+	u.Set(user.FieldCredits, v)
+	return u
+}
+
+// UpdateCredits sets the "credits" field to the value that was provided on create.
+func (u *UserUpsert) UpdateCredits() *UserUpsert {
+	u.SetExcluded(user.FieldCredits)
+	return u
+}
+
+// AddCredits adds v to the "credits" field.
+func (u *UserUpsert) AddCredits(v int64) *UserUpsert {
+	u.Add(user.FieldCredits, v)
+	return u
+}
+
+// SetIdentity sets the "identity" field.
+func (u *UserUpsert) SetIdentity(v string) *UserUpsert {
+	u.Set(user.FieldIdentity, v)
+	return u
+}
+
+// UpdateIdentity sets the "identity" field to the value that was provided on create.
+func (u *UserUpsert) UpdateIdentity() *UserUpsert {
+	u.SetExcluded(user.FieldIdentity)
+	return u
+}
+
+// ClearIdentity clears the value of the "identity" field.
+func (u *UserUpsert) ClearIdentity() *UserUpsert {
+	u.SetNull(user.FieldIdentity)
+	return u
+}
+
 // SetEmail sets the "email" field.
 func (u *UserUpsert) SetEmail(v string) *UserUpsert {
 	u.Set(user.FieldEmail, v)
@@ -926,6 +1005,48 @@ func (u *UserUpsertOne) UpdateDeletedAt() *UserUpsertOne {
 func (u *UserUpsertOne) ClearDeletedAt() *UserUpsertOne {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetCredits sets the "credits" field.
+func (u *UserUpsertOne) SetCredits(v int64) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetCredits(v)
+	})
+}
+
+// AddCredits adds v to the "credits" field.
+func (u *UserUpsertOne) AddCredits(v int64) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.AddCredits(v)
+	})
+}
+
+// UpdateCredits sets the "credits" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateCredits() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateCredits()
+	})
+}
+
+// SetIdentity sets the "identity" field.
+func (u *UserUpsertOne) SetIdentity(v string) *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.SetIdentity(v)
+	})
+}
+
+// UpdateIdentity sets the "identity" field to the value that was provided on create.
+func (u *UserUpsertOne) UpdateIdentity() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateIdentity()
+	})
+}
+
+// ClearIdentity clears the value of the "identity" field.
+func (u *UserUpsertOne) ClearIdentity() *UserUpsertOne {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearIdentity()
 	})
 }
 
@@ -1338,6 +1459,48 @@ func (u *UserUpsertBulk) UpdateDeletedAt() *UserUpsertBulk {
 func (u *UserUpsertBulk) ClearDeletedAt() *UserUpsertBulk {
 	return u.Update(func(s *UserUpsert) {
 		s.ClearDeletedAt()
+	})
+}
+
+// SetCredits sets the "credits" field.
+func (u *UserUpsertBulk) SetCredits(v int64) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetCredits(v)
+	})
+}
+
+// AddCredits adds v to the "credits" field.
+func (u *UserUpsertBulk) AddCredits(v int64) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.AddCredits(v)
+	})
+}
+
+// UpdateCredits sets the "credits" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateCredits() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateCredits()
+	})
+}
+
+// SetIdentity sets the "identity" field.
+func (u *UserUpsertBulk) SetIdentity(v string) *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.SetIdentity(v)
+	})
+}
+
+// UpdateIdentity sets the "identity" field to the value that was provided on create.
+func (u *UserUpsertBulk) UpdateIdentity() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.UpdateIdentity()
+	})
+}
+
+// ClearIdentity clears the value of the "identity" field.
+func (u *UserUpsertBulk) ClearIdentity() *UserUpsertBulk {
+	return u.Update(func(s *UserUpsert) {
+		s.ClearIdentity()
 	})
 }
 

@@ -121,6 +121,8 @@ type User struct {
 }
 
 type Group struct {
+	RestrictGuests      bool                `json:"restrict_guests,omitempty"`
+	DisableRelocation   bool                `json:"disable_relocation,omitempty"`
 	ID                  string              `json:"id"`
 	Name                string              `json:"name"`
 	Permission          *boolset.BooleanSet `json:"permission,omitempty"`
@@ -208,6 +210,7 @@ func BuildGroup(group *ent.Group, idEncoder hashid.Encoder) *Group {
 		return nil
 	}
 	return &Group{
+		RestrictGuests: group.Settings.RestrictGuests, DisableRelocation: group.Settings.DisableRelocation,
 		ID:                  hashid.EncodeGroupID(idEncoder, group.ID),
 		Name:                group.Name,
 		Permission:          group.Permissions,

@@ -86,6 +86,31 @@ func (c *storagePolicyClient) Delete(ctx context.Context, policy *ent.StoragePol
 }
 
 func (c *storagePolicyClient) Upsert(ctx context.Context, policy *ent.StoragePolicy) (*ent.StoragePolicy, error) {
+	if policy.ID > 0 {
+		old, err := c.client.StoragePolicy.Get(ctx, policy.ID)
+		if err != nil {
+			return nil, err
+		}
+		if old.Type != policy.Type {
+			return nil, fmt.Errorf("storage provider cannot be changed")
+		}
+	}
+	if policy.Type == "load_balance" {
+		if policy.Settings == nil || len(policy.Settings.Children) == 0 || len(policy.Settings.Children) > 100 {
+			return nil, fmt.Errorf("invalid child policies")
+		}
+		seen := map[int]bool{}
+		for _, p := range policy.Settings.Children {
+			if p.ID == policy.ID || seen[p.ID] || p.Weight < 1 || p.Weight > 1000000 {
+				return nil, fmt.Errorf("invalid child weight or ID")
+			}
+			seen[p.ID] = true
+			child, err := c.client.StoragePolicy.Get(ctx, p.ID)
+			if err != nil || child.Type == "load_balance" {
+				return nil, fmt.Errorf("invalid child policy")
+			}
+		}
+	}
 	var nodeId *int
 	if policy.NodeID != 0 {
 		nodeId = &policy.NodeID

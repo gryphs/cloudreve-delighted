@@ -80,6 +80,7 @@ type (
 		// GetStorageDriver gets storage driver for given policy
 		GetStorageDriver(ctx context.Context, policy *ent.StoragePolicy) (driver.Handler, error)
 		// PatchView patches the view setting of a file
+		PatchOwnerProps(ctx context.Context, uri *fs.URI, props *types.FileProps) error
 		PatchView(ctx context.Context, uri *fs.URI, view *types.ExplorerView) error
 	}
 
@@ -116,6 +117,8 @@ type (
 
 	// CreateShareArgs args to create share link
 	CreateShareArgs struct {
+		Access          types.AccessRules
+		Price           int64
 		ExistedShareID  int
 		IsPrivate       bool
 		Password        string

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
-	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
+	"github.com/cloudreve/Cloudreve/v4/pkg/conf"
 	"github.com/stretchr/testify/assert"
 	testMock "github.com/stretchr/testify/mock"
 	"io"
@@ -54,7 +54,7 @@ func TestWithContext(t *testing.T) {
 
 func TestHTTPClient_Request(t *testing.T) {
 	asserts := assert.New(t)
-	client := NewClientDeprecated(WithSlaveMeta("test"))
+	client := NewClient(testProvider{}, WithSlaveMeta(1))
 
 	// 正常
 	{
@@ -230,7 +230,6 @@ func TestNopRSCloser_SetFirstFakeChunk(t *testing.T) {
 
 func TestBlackHole(t *testing.T) {
 	a := assert.New(t)
-	cache.Set("setting_reset_after_upload_failed", "true", 0)
 	a.NotPanics(func() {
 		BlackHole(strings.NewReader("TestBlackHole"))
 	})
@@ -238,7 +237,7 @@ func TestBlackHole(t *testing.T) {
 
 func TestHTTPClient_TPSLimit(t *testing.T) {
 	a := assert.New(t)
-	client := NewClientDeprecated()
+	client := NewClient(testProvider{})
 
 	finished := make(chan struct{})
 	go func() {
@@ -273,3 +272,7 @@ func TestHTTPClient_TPSLimit(t *testing.T) {
 	}
 
 }
+
+type testProvider struct{ conf.ConfigProvider }
+
+func (testProvider) System() *conf.System { return conf.SystemConfig }

@@ -24,6 +24,7 @@ type (
 		PWA(ctx context.Context) *PWASetting
 		// RegisterEnabled returns true if public sign-up is enabled.
 		RegisterEnabled(ctx context.Context) bool
+		AuditEnabled(ctx context.Context) bool
 		// AuthnEnabled returns true if Webauthn is enabled.
 		AuthnEnabled(ctx context.Context) bool
 		// RegCaptchaEnabled returns true if registration captcha is enabled.
@@ -979,4 +980,7 @@ func (s *settingProvider) getBoolSet(ctx context.Context, name string) *boolset.
 
 func UseFirstSiteUrl(ctx context.Context) context.Context {
 	return context.WithValue(ctx, UseFirstSiteUrlCtxKey{}, true)
+}
+func (s *settingProvider) AuditEnabled(ctx context.Context) bool {
+	return s.getBoolean(ctx, "audit_enabled", true)
 }

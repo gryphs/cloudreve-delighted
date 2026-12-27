@@ -64,6 +64,47 @@ func (uu *UserUpdate) ClearDeletedAt() *UserUpdate {
 	return uu
 }
 
+// SetCredits sets the "credits" field.
+func (uu *UserUpdate) SetCredits(i int64) *UserUpdate {
+	uu.mutation.ResetCredits()
+	uu.mutation.SetCredits(i)
+	return uu
+}
+
+// SetNillableCredits sets the "credits" field if the given value is not nil.
+func (uu *UserUpdate) SetNillableCredits(i *int64) *UserUpdate {
+	if i != nil {
+		uu.SetCredits(*i)
+	}
+	return uu
+}
+
+// AddCredits adds i to the "credits" field.
+func (uu *UserUpdate) AddCredits(i int64) *UserUpdate {
+	uu.mutation.AddCredits(i)
+	return uu
+}
+
+// SetIdentity sets the "identity" field.
+func (uu *UserUpdate) SetIdentity(s string) *UserUpdate {
+	uu.mutation.SetIdentity(s)
+	return uu
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (uu *UserUpdate) SetNillableIdentity(s *string) *UserUpdate {
+	if s != nil {
+		uu.SetIdentity(*s)
+	}
+	return uu
+}
+
+// ClearIdentity clears the value of the "identity" field.
+func (uu *UserUpdate) ClearIdentity() *UserUpdate {
+	uu.mutation.ClearIdentity()
+	return uu
+}
+
 // SetEmail sets the "email" field.
 func (uu *UserUpdate) SetEmail(s string) *UserUpdate {
 	uu.mutation.SetEmail(s)
@@ -609,6 +650,18 @@ func (uu *UserUpdate) sqlSave(ctx context.Context) (n int, err error) {
 	if uu.mutation.DeletedAtCleared() {
 		_spec.ClearField(user.FieldDeletedAt, field.TypeTime)
 	}
+	if value, ok := uu.mutation.Credits(); ok {
+		_spec.SetField(user.FieldCredits, field.TypeInt64, value)
+	}
+	if value, ok := uu.mutation.AddedCredits(); ok {
+		_spec.AddField(user.FieldCredits, field.TypeInt64, value)
+	}
+	if value, ok := uu.mutation.Identity(); ok {
+		_spec.SetField(user.FieldIdentity, field.TypeString, value)
+	}
+	if uu.mutation.IdentityCleared() {
+		_spec.ClearField(user.FieldIdentity, field.TypeString)
+	}
 	if value, ok := uu.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)
 	}
@@ -1080,6 +1133,47 @@ func (uuo *UserUpdateOne) SetNillableDeletedAt(t *time.Time) *UserUpdateOne {
 // ClearDeletedAt clears the value of the "deleted_at" field.
 func (uuo *UserUpdateOne) ClearDeletedAt() *UserUpdateOne {
 	uuo.mutation.ClearDeletedAt()
+	return uuo
+}
+
+// SetCredits sets the "credits" field.
+func (uuo *UserUpdateOne) SetCredits(i int64) *UserUpdateOne {
+	uuo.mutation.ResetCredits()
+	uuo.mutation.SetCredits(i)
+	return uuo
+}
+
+// SetNillableCredits sets the "credits" field if the given value is not nil.
+func (uuo *UserUpdateOne) SetNillableCredits(i *int64) *UserUpdateOne {
+	if i != nil {
+		uuo.SetCredits(*i)
+	}
+	return uuo
+}
+
+// AddCredits adds i to the "credits" field.
+func (uuo *UserUpdateOne) AddCredits(i int64) *UserUpdateOne {
+	uuo.mutation.AddCredits(i)
+	return uuo
+}
+
+// SetIdentity sets the "identity" field.
+func (uuo *UserUpdateOne) SetIdentity(s string) *UserUpdateOne {
+	uuo.mutation.SetIdentity(s)
+	return uuo
+}
+
+// SetNillableIdentity sets the "identity" field if the given value is not nil.
+func (uuo *UserUpdateOne) SetNillableIdentity(s *string) *UserUpdateOne {
+	if s != nil {
+		uuo.SetIdentity(*s)
+	}
+	return uuo
+}
+
+// ClearIdentity clears the value of the "identity" field.
+func (uuo *UserUpdateOne) ClearIdentity() *UserUpdateOne {
+	uuo.mutation.ClearIdentity()
 	return uuo
 }
 
@@ -1657,6 +1751,18 @@ func (uuo *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) 
 	}
 	if uuo.mutation.DeletedAtCleared() {
 		_spec.ClearField(user.FieldDeletedAt, field.TypeTime)
+	}
+	if value, ok := uuo.mutation.Credits(); ok {
+		_spec.SetField(user.FieldCredits, field.TypeInt64, value)
+	}
+	if value, ok := uuo.mutation.AddedCredits(); ok {
+		_spec.AddField(user.FieldCredits, field.TypeInt64, value)
+	}
+	if value, ok := uuo.mutation.Identity(); ok {
+		_spec.SetField(user.FieldIdentity, field.TypeString, value)
+	}
+	if uuo.mutation.IdentityCleared() {
+		_spec.ClearField(user.FieldIdentity, field.TypeString)
 	}
 	if value, ok := uuo.mutation.Email(); ok {
 		_spec.SetField(user.FieldEmail, field.TypeString, value)

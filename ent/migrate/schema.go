@@ -8,6 +8,52 @@ import (
 )
 
 var (
+	// AbuseReportsColumns holds the columns for the "abuse_reports" table.
+	AbuseReportsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "actor", Type: field.TypeInt},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "target", Type: field.TypeInt},
+		{Name: "reason", Type: field.TypeString},
+		{Name: "detail", Type: field.TypeString, Size: 2147483647},
+		{Name: "resolved", Type: field.TypeBool, Default: false},
+	}
+	// AbuseReportsTable holds the schema information for the "abuse_reports" table.
+	AbuseReportsTable = &schema.Table{
+		Name:       "abuse_reports",
+		Columns:    AbuseReportsColumns,
+		PrimaryKey: []*schema.Column{AbuseReportsColumns[0]},
+	}
+	// ActivitiesColumns holds the columns for the "activities" table.
+	ActivitiesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "actor", Type: field.TypeInt},
+		{Name: "action", Type: field.TypeString},
+		{Name: "ip", Type: field.TypeString},
+		{Name: "agent", Type: field.TypeString, Size: 2147483647},
+		{Name: "target", Type: field.TypeInt, Default: 0},
+		{Name: "status", Type: field.TypeInt},
+	}
+	// ActivitiesTable holds the schema information for the "activities" table.
+	ActivitiesTable = &schema.Table{
+		Name:       "activities",
+		Columns:    ActivitiesColumns,
+		PrimaryKey: []*schema.Column{ActivitiesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "activity_actor_id",
+				Unique:  false,
+				Columns: []*schema.Column{ActivitiesColumns[2], ActivitiesColumns[0]},
+			},
+			{
+				Name:    "activity_target_id",
+				Unique:  false,
+				Columns: []*schema.Column{ActivitiesColumns[6], ActivitiesColumns[0]},
+			},
+		},
+	}
 	// DavAccountsColumns holds the columns for the "dav_accounts" table.
 	DavAccountsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -361,6 +407,27 @@ var (
 			},
 		},
 	}
+	// PurchasesColumns holds the columns for the "purchases" table.
+	PurchasesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "buyer", Type: field.TypeInt},
+		{Name: "link", Type: field.TypeInt},
+		{Name: "cost", Type: field.TypeInt64},
+	}
+	// PurchasesTable holds the schema information for the "purchases" table.
+	PurchasesTable = &schema.Table{
+		Name:       "purchases",
+		Columns:    PurchasesColumns,
+		PrimaryKey: []*schema.Column{PurchasesColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "purchase_buyer_link",
+				Unique:  true,
+				Columns: []*schema.Column{PurchasesColumns[2], PurchasesColumns[3]},
+			},
+		},
+	}
 	// SettingsColumns holds the columns for the "settings" table.
 	SettingsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeInt, Increment: true},
@@ -477,6 +544,8 @@ var (
 		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"mysql": "datetime"}},
 		{Name: "deleted_at", Type: field.TypeTime, Nullable: true, SchemaType: map[string]string{"mysql": "datetime"}},
+		{Name: "credits", Type: field.TypeInt64, Default: 0},
+		{Name: "identity", Type: field.TypeString, Unique: true, Nullable: true},
 		{Name: "email", Type: field.TypeString, Unique: true, Size: 100},
 		{Name: "nick", Type: field.TypeString, Size: 100},
 		{Name: "password", Type: field.TypeString, Nullable: true},
@@ -495,7 +564,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "users_groups_users",
-				Columns:    []*schema.Column{UsersColumns[12]},
+				Columns:    []*schema.Column{UsersColumns[14]},
 				RefColumns: []*schema.Column{GroupsColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -528,6 +597,8 @@ var (
 	}
 	// Tables holds all the tables in the schema.
 	Tables = []*schema.Table{
+		AbuseReportsTable,
+		ActivitiesTable,
 		DavAccountsTable,
 		DirectLinksTable,
 		EntitiesTable,
@@ -539,6 +610,7 @@ var (
 		OauthClientsTable,
 		OauthGrantsTable,
 		PasskeysTable,
+		PurchasesTable,
 		SettingsTable,
 		SharesTable,
 		StoragePoliciesTable,

@@ -34,6 +34,13 @@ func (service *UserRegisterService) Register(c *gin.Context) serializer.Response
 	dep := dependency.FromContext(c)
 	settings := dep.SettingProvider()
 
+	filters, filterErr := dep.SettingClient().Gets(c, []string{"filter_mode", "filter_domains", "filter_plus"})
+	if filterErr != nil {
+		return serializer.DBErr(c, "Failed to load registration policy", filterErr)
+	}
+	if !allowedEmail(service.UserName, filters) {
+		return serializer.ErrWithDetails(c, serializer.CodeParamErr, "此 Email 服务提供商不可用，请更换其他 Email 地址", nil)
+	}
 	isEmailRequired := settings.EmailActivationEnabled(c)
 	args := &inventory.NewUserArgs{
 		Email:         strings.ToLower(service.UserName),
@@ -160,4 +167,21 @@ func ActivateUser(c *gin.Context) serializer.Response {
 
 	util.WithValue(c, inventory.UserCtx{}, activeUser)
 	return serializer.Response{Data: BuildUser(activeUser, dep.HashIDEncoder())}
+}
+
+func allowedEmail(email string, cfg map[string]string) bool {
+	local, domain, ok := strings.Cut(strings.ToLower(email), "@")
+	if !ok || domain == "" || cfg["filter_plus"] == "1" && strings.Contains(local, "+") {
+		return false
+	}
+	mode := cfg["filter_mode"]
+	if mode == "" || mode == "0" {
+		return true
+	}
+	for _, entry := range strings.Split(cfg["filter_domains"], ",") {
+		if strings.EqualFold(strings.TrimSpace(entry), domain) {
+			return mode == "1"
+		}
+	}
+	return mode == "2"
 }

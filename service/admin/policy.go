@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -83,6 +84,28 @@ func (service *SingleStoragePolicyService) Delete(c *gin.Context) error {
 		return serializer.NewError(serializer.CodePolicyUsedByGroups, strconv.Itoa(len(policy.Edges.Groups)), nil)
 	}
 
+	groups, err := dep.GroupClient().ListAll(c)
+	if err != nil {
+		return err
+	}
+	for _, g := range groups {
+		if g.Settings != nil && slices.Contains(g.Settings.PolicyIDs, service.ID) {
+			return serializer.NewError(serializer.CodePolicyUsedByGroups, g.Name, nil)
+		}
+	}
+	pools, err := storagePolicyClient.ListPolicyByType(c, "load_balance")
+	if err != nil {
+		return err
+	}
+	for _, p := range pools {
+		if p.Settings != nil {
+			for _, child := range p.Settings.Children {
+				if child.ID == service.ID {
+					return serializer.NewError(serializer.CodeConflict, "Policy is used by "+p.Name, nil)
+				}
+			}
+		}
+	}
 	used, err := dep.FileClient().IsStoragePolicyUsedByEntities(ctx, service.ID)
 	if err != nil {
 		return serializer.NewError(serializer.CodeDBError, "Failed to check if policy is used by entities", err)

@@ -14,6 +14,8 @@ type User struct {
 
 func (User) Fields() []ent.Field {
 	return []ent.Field{
+		field.Int64("credits").Default(0),
+		field.String("identity").Optional().Nillable().Unique().Sensitive(),
 		field.String("email").
 			MaxLen(100).
 			Unique(),

@@ -233,6 +233,8 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 
 	// 用户会话
 	v4.Use(middleware.CurrentUser())
+	v4.Use(middleware.Activity(dep))
+	v4.POST("abuse", middleware.CaptchaRequired(func(*gin.Context) bool { return true }), controllers.Report)
 
 	// 禁止缓存
 	v4.Use(middleware.CacheControl()) // Done
@@ -282,6 +284,14 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 
 		// User authentication
 		session := v4.Group("session")
+		session.GET("oidc/name", controllers.OIDCName)
+		binding := session.Group("oidc", middleware.LoginRequired(), middleware.FirstPartyRequired())
+		binding.GET("status", controllers.OIDCStatus)
+		binding.GET("link", controllers.OIDC)
+		binding.POST("link", controllers.OIDC)
+		binding.DELETE("link", controllers.UnlinkOIDC)
+		session.GET("oidc", controllers.OIDC)
+		session.POST("oidc", controllers.OIDC)
 		{
 			token := session.Group("token")
 			// Token based authentication
@@ -554,6 +564,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 		wf := v4.Group("workflow")
 		wf.Use(middleware.LoginRequired())
 		wf.Use(middleware.RequiredScopes(types.ScopeWorkflowRead))
+		wf.POST("relocate", middleware.RequiredScopes(types.ScopeWorkflowWrite, types.ScopeFilesWrite), controllers.Relocate)
 		{
 			// List
 			wf.GET("",
@@ -604,6 +615,10 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 		// 文件
 		file := v4.Group("file")
 		file.Use(middleware.RequiredScopes(types.ScopeFilesRead))
+		file.GET("activity/:file", middleware.LoginRequired(), controllers.Activities)
+		file.GET("groups", middleware.LoginRequired(), controllers.AccessGroups)
+		file.GET("controls", middleware.LoginRequired(), controllers.FileControls)
+		file.PATCH("controls", middleware.LoginRequired(), middleware.RequiredScopes(types.ScopeFilesWrite), controllers.FileControls)
 		{
 			// List files
 			file.GET("",
@@ -816,6 +831,7 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 		// 分享相关
 		share := v4.Group("share")
 		share.Use(middleware.RequiredScopes(types.ScopeSharesRead))
+		share.POST(":id/purchase", middleware.LoginRequired(), middleware.RequiredScopes(types.ScopeFinanceWrite), middleware.HashID(hashid.ShareID), controllers.Purchase)
 		{
 			// Create share link
 			share.PUT("",
@@ -876,6 +892,9 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			// 管理
 			admin := auth.Group("admin", middleware.IsAdmin())
 			admin.Use(middleware.RequiredScopes(types.ScopeAdminRead))
+			admin.GET("activity", controllers.Activities)
+			admin.GET("abuse", controllers.Reports)
+			admin.PATCH("abuse/:id", middleware.RequiredScopes(types.ScopeAdminWrite), controllers.Resolve)
 			{
 				admin.GET("summary",
 					controllers.FromQuery[adminsvc.SummaryService](adminsvc.SummaryParamCtx{}),

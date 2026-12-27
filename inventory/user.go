@@ -578,6 +578,7 @@ func (c *userClient) Upsert(ctx context.Context, u *ent.User, password, twoFa st
 		q := c.client.User.Create().
 			SetEmail(u.Email).
 			SetNick(u.Nick).
+			SetCredits(u.Credits).
 			SetAvatar(u.Avatar).
 			SetStatus(u.Status).
 			SetGroupID(u.GroupUsers).
@@ -598,6 +599,7 @@ func (c *userClient) Upsert(ctx context.Context, u *ent.User, password, twoFa st
 	q := c.client.User.UpdateOne(u).
 		SetEmail(u.Email).
 		SetNick(u.Nick).
+		SetCredits(u.Credits).
 		SetAvatar(u.Avatar).
 		SetStatus(u.Status).
 		SetGroupID(u.GroupUsers)

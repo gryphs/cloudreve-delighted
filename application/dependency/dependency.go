@@ -346,7 +346,7 @@ func (d *dependency) DBClient() *ent.Client {
 		proSuffix = "-pro"
 	}
 
-	client, err := inventory.InitializeDBClient(d.Logger(), d.rawEntClient, d.KV(), d.requiredDbVersion+proSuffix)
+	client, err := inventory.InitializeDBClient(d.Logger(), d.rawEntClient, d.KV(), d.requiredDbVersion+proSuffix+"-delighted.1")
 	if err != nil {
 		d.panicError(err)
 	}

@@ -353,6 +353,7 @@ func (l *manager) CreateOrUpdateShare(ctx context.Context, path *fs.URI, args *C
 	}
 
 	props := &types.ShareProps{
+		Access: args.Access, Price: args.Price,
 		ShareView:  args.ShareView,
 		ShowReadMe: args.ShowReadMe,
 		Note:       sanitizeShareNote(args.Note),
@@ -435,4 +436,7 @@ func expireTimeToTTL(expireAt *time.Time) int {
 	}
 
 	return int(time.Until(*expireAt).Seconds())
+}
+func (m *manager) PatchOwnerProps(ctx context.Context, uri *fs.URI, props *types.FileProps) error {
+	return m.fs.PatchProps(ctx, uri, props, false)
 }

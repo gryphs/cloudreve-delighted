@@ -103,6 +103,7 @@ func newRegistrationFixture(t *testing.T) *registrationFixture {
 	mailer := &registrationTestEmail{users: users, auth: signer}
 	dep := dependency.NewDependency(
 		dependency.WithUserClient(users),
+		dependency.WithSettingClient(inventory.NewSettingClient(client, nil)),
 		dependency.WithSettingProvider(settings),
 		dependency.WithEmailClient(mailer),
 		dependency.WithHashIDEncoder(encoder),
@@ -298,4 +299,17 @@ func TestRegistrationWithActivationDisabled(t *testing.T) {
 	require.Equal(t, serializer.CodeInvalidSign, f.activate(t, oldLink).Code)
 	require.Zero(t, f.activate(t, f.mail.links[1]).Code)
 	require.NoError(t, inventory.CheckPassword(f.user(t, "pending@example.com"), "OwnerPass9"))
+}
+
+func TestEmailFilter(t *testing.T) {
+	cfg := map[string]string{"filter_mode": "1", "filter_domains": " example.org,Mail.Example.net ", "filter_plus": "1"}
+	require.True(t, allowedEmail("a@EXAMPLE.ORG", cfg))
+	require.True(t, allowedEmail("a@mail.example.net", cfg))
+	require.False(t, allowedEmail("a@fakeexample.org", cfg))
+	require.False(t, allowedEmail("a+extra@example.org", cfg))
+	cfg["filter_mode"] = "2"
+	require.True(t, allowedEmail("b@example.com", cfg))
+	require.False(t, allowedEmail("b@example.org", cfg))
+	cfg["filter_mode"] = "0"
+	require.False(t, allowedEmail("b+a@example.org", cfg))
 }

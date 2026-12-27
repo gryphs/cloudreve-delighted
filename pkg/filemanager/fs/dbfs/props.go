@@ -35,11 +35,21 @@ func (f *DBFS) PatchProps(ctx context.Context, uri *fs.URI, props *types.FilePro
 		return err
 	}
 
-	currentProps := target.Model.Props
+	latest, err := f.fileClient.GetByID(ctx, target.ID())
+	if err != nil {
+		return err
+	}
+	currentProps := latest.Props
 	if currentProps == nil {
 		currentProps = &types.FileProps{}
 	}
 
+	if props.PreferredPolicy != 0 {
+		currentProps.PreferredPolicy = max(0, props.PreferredPolicy)
+	}
+	if props.Access != nil {
+		currentProps.Access = props.Access
+	}
 	if props.View != nil {
 		if delete {
 			currentProps.View = nil
@@ -72,7 +82,7 @@ func (f *DBFS) PatchMetadata(ctx context.Context, path []*fs.URI, metas ...fs.Me
 		}
 
 		// Require Update permission
-		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID {
+		if _, ok := ctx.Value(ByPassOwnerCheckCtxKey{}).(bool); !ok && target.OwnerID() != f.user.ID && !permitted(navigator, target, inventory.Modify) {
 			return fs.ErrOwnerOnly.WithError(fmt.Errorf("permission denied"))
 		}
 

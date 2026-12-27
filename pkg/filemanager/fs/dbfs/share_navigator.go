@@ -19,7 +19,7 @@ import (
 
 var (
 	ErrShareNotFound = serializer.NewError(serializer.CodeNotFound, "Shared file does not exist", nil)
-	ErrNotPurchased  = serializer.NewError(serializer.CodePurchaseRequired, "You need to purchased this share", nil)
+	ErrNotPurchased  = serializer.NewError(serializer.CodePurchaseRequired, "Purchase required to access this share", nil)
 )
 
 const (
@@ -131,6 +131,10 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 		return nil, ErrShareIncorrectPassword
 	}
 
+	n.share = share
+	if n.owner.ID != n.user.ID && share.Props != nil && share.Props.Price > 0 && !inventory.FreeShares(n.user) && !inventory.Purchased(ctx, n.shareClient, share.ID, n.user.ID) {
+		return nil, ErrNotPurchased
+	}
 	// Share permission setting should overwrite root folder's permission
 	n.shareRoot = newFile(nil, share.Edges.File)
 
@@ -149,7 +153,10 @@ func (n *shareNavigator) Root(ctx context.Context, path *fs.URI) (*File, error) 
 	n.shareRoot.OwnerModel = n.owner
 	n.shareRoot.IsUserRoot = true
 	n.shareRoot.disableView = (share.Props == nil || !share.Props.ShareView) && n.user.ID != n.owner.ID
-	n.shareRoot.CapabilitiesBs = n.Capabilities(false).Capability
+	if n.rights(n.shareRoot)&inventory.View == 0 {
+		return nil, ErrShareNotFound
+	}
+	n.shareRoot.CapabilitiesBs = n.permissions(n.shareRoot)
 
 	// Check if any ancestors is deleted
 	if ownerRoot.Name() != inventory.RootFolderName {
@@ -209,6 +216,9 @@ func (n *shareNavigator) To(ctx context.Context, path *fs.URI) (*File, error) {
 			return nil, fs.ErrPathNotExist
 		}
 
+		if n.rights(file)&inventory.View == 0 {
+			return nil, ErrShareNotFound
+		}
 		return file, nil
 	}
 
@@ -231,6 +241,10 @@ func (n *shareNavigator) walkNext(ctx context.Context, root *File, next string, 
 		return nil, err
 	}
 
+	if n.rights(nextFile)&inventory.View == 0 {
+		return nil, ErrShareNotFound
+	}
+	nextFile.CapabilitiesBs = n.permissions(nextFile)
 	return nextFile, nil
 }
 
@@ -248,7 +262,24 @@ func (n *shareNavigator) Children(ctx context.Context, parent *File, args *ListA
 		}, nil
 	}
 
-	return n.baseNavigator.children(ctx, parent, args)
+	filter := func(files []*File) []*File {
+		out := make([]*File, 0, len(files))
+		for _, child := range files {
+			if n.rights(child)&inventory.View != 0 {
+				child.CapabilitiesBs = n.permissions(child)
+				out = append(out, child)
+			}
+		}
+		return out
+	}
+	if cb := args.StreamCallback; cb != nil {
+		args.StreamCallback = func(files []*File) { cb(filter(files)) }
+	}
+	res, err := n.baseNavigator.children(ctx, parent, args)
+	if err == nil {
+		res.Files = filter(res.Files)
+	}
+	return res, err
 }
 
 func (n *shareNavigator) latestSharedSingleFile(ctx context.Context) (*File, error) {
@@ -260,6 +291,10 @@ func (n *shareNavigator) latestSharedSingleFile(ctx context.Context) (*File, err
 
 		f := newFile(n.shareRoot, file)
 		f.OwnerModel = n.shareRoot.OwnerModel
+		if n.rights(f)&inventory.View == 0 {
+			return nil, ErrShareNotFound
+		}
+		f.CapabilitiesBs = n.permissions(f)
 
 		return f, nil
 	}
@@ -269,7 +304,7 @@ func (n *shareNavigator) latestSharedSingleFile(ctx context.Context) (*File, err
 
 func (n *shareNavigator) Capabilities(isSearching bool) *fs.NavigatorProps {
 	res := &fs.NavigatorProps{
-		Capability:            shareNavigatorCapability,
+		Capability:            n.permissions(n.shareRoot),
 		OrderDirectionOptions: fullOrderDirectionOption,
 		OrderByOptions:        fullOrderByOption,
 		MaxPageSize:           n.config.MaxPageSize,
@@ -316,7 +351,14 @@ func (n *shareNavigator) ExecuteHook(ctx context.Context, hookType fs.HookType, 
 }
 
 func (n *shareNavigator) Walk(ctx context.Context, levelFiles []*File, limit, depth int, f WalkFunc) error {
-	return n.baseNavigator.walk(ctx, levelFiles, limit, depth, f)
+	return n.baseNavigator.walk(ctx, levelFiles, limit, depth, func(files []*File, level int) error {
+		for _, file := range files {
+			if n.rights(file)&inventory.View == 0 {
+				return ErrShareNotFound
+			}
+		}
+		return f(files, level)
+	})
 }
 
 func (n *shareNavigator) GetView(ctx context.Context, file *File) *types.ExplorerView {

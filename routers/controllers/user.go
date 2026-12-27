@@ -7,6 +7,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/serializer"
 	"github.com/cloudreve/Cloudreve/v4/pkg/util"
+	"github.com/cloudreve/Cloudreve/v4/service/explorer"
 	"github.com/cloudreve/Cloudreve/v4/service/share"
 	"github.com/cloudreve/Cloudreve/v4/service/user"
 	"github.com/gin-gonic/gin"
@@ -388,4 +389,54 @@ func ListPublicShare(c *gin.Context) {
 			Data: resp,
 		})
 	}
+}
+
+func OIDC(c *gin.Context) {
+	res, err := user.OIDC(c)
+	if err != nil {
+		c.JSON(200, serializer.Err(c, err))
+		return
+	}
+	c.JSON(200, serializer.Response{Data: res})
+}
+func OIDCName(c *gin.Context) { c.JSON(200, serializer.Response{Data: user.OIDCName(c)}) }
+func Purchase(c *gin.Context) {
+	if err := share.Purchase(c); err != nil {
+		c.JSON(200, serializer.Err(c, err))
+		return
+	}
+	c.JSON(200, serializer.Response{})
+}
+func FileControls(c *gin.Context) {
+	var s explorer.FileControls
+	if c.Request.Method == "GET" {
+		s.URI = c.Query("uri")
+	} else if err := c.ShouldBindJSON(&s); err != nil {
+		c.JSON(200, serializer.ParamErr(c, "Invalid parameters", err))
+		return
+	}
+	res, err := s.Apply(c)
+	if err != nil {
+		c.JSON(200, serializer.Err(c, err))
+		return
+	}
+	c.JSON(200, serializer.Response{Data: res})
+}
+func AccessGroups(c *gin.Context) {
+	groups, err := user.ListAllGroups(c)
+	res := map[string]string{}
+	for _, g := range groups {
+		res["group:"+hashid.EncodeGroupID(dependency.FromContext(c).HashIDEncoder(), g.ID)] = g.Name
+	}
+	respond(c, res, err)
+}
+func OIDCStatus(c *gin.Context) {
+	u := inventory.UserFromContext(c)
+	respond(c, gin.H{"name": user.OIDCName(c), "linked": u.Identity != nil}, nil)
+}
+func UnlinkOIDC(c *gin.Context) {
+	d := dependency.FromContext(c)
+	u := inventory.UserFromContext(c)
+	err := d.DBClient().User.UpdateOneID(u.ID).ClearIdentity().Exec(c)
+	respond(c, nil, err)
 }

@@ -151,6 +151,9 @@ func (f *DBFS) List(ctx context.Context, path *fs.URI, opts ...fs.Option) (fs.Fi
 
 	// Validate pagination args
 	props := navigator.Capabilities(isSearching)
+	if n, ok := navigator.(*shareNavigator); ok {
+		props.Capability = n.permissions(parent)
+	}
 	if pageSize > props.MaxPageSize {
 		pageSize = props.MaxPageSize
 	} else if pageSize == 0 {
@@ -673,7 +676,7 @@ func (f *DBFS) getPreferredPolicy(ctx context.Context, file *File) (*ent.Storage
 	}
 
 	sc, _ := inventory.InheritTx(ctx, f.storagePolicyClient)
-	groupPolicy, err := sc.GetByGroup(ctx, ownerGroup)
+	groupPolicy, err := f.resolvePolicy(ctx, file, sc, ownerGroup)
 	if err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to get available storage policies", err)
 	}
@@ -703,7 +706,7 @@ func (f *DBFS) getFileByPath(ctx context.Context, navigator Navigator, path *fs.
 // initFs initializes the file system for the user.
 func (f *DBFS) initFs(ctx context.Context, uid int) error {
 	f.l.Info("Initialize database file system for user %q", f.user.Email)
-	_, err := f.fileClient.CreateFolder(ctx, nil,
+	root, err := f.fileClient.CreateFolder(ctx, nil,
 		&inventory.CreateFolderParameters{
 			Owner: uid,
 			Name:  inventory.RootFolderName,
@@ -711,6 +714,7 @@ func (f *DBFS) initFs(ctx context.Context, uid int) error {
 	if err != nil {
 		return fmt.Errorf("failed to create root folder: %w", err)
 	}
+	f.seedShares(ctx, root)
 
 	return nil
 }
@@ -742,7 +746,7 @@ func (f *DBFS) getNavigator(ctx context.Context, path *fs.URI, requiredCapabilit
 		}
 
 		// retrieve state if context hint is provided
-		if stateID, ok := ctx.Value(ContextHintCtxKey{}).(uuid.UUID); ok && stateID != uuid.Nil {
+		if stateID, ok := ctx.Value(ContextHintCtxKey{}).(uuid.UUID); pathFs != constants.FileSystemShare && ok && stateID != uuid.Nil {
 			cacheKey := NavigatorStateCachePrefix + stateID.String() + "_" + navigatorId
 			if stateRaw, ok := f.stateKv.Get(cacheKey); ok {
 				if err := n.RestoreState(stateRaw.(State)); err != nil {
@@ -760,6 +764,16 @@ func (f *DBFS) getNavigator(ctx context.Context, path *fs.URI, requiredCapabilit
 		res = n
 	}
 
+	if n, ok := res.(*shareNavigator); ok {
+		if n.shareRoot == nil {
+			if _, err := n.Root(ctx, path); err != nil {
+				return nil, err
+			}
+		}
+		if n.share.Password != path.Password() {
+			return nil, ErrShareIncorrectPassword
+		}
+	}
 	// Check fs capabilities
 	capabilities := res.Capabilities(false).Capability
 	for _, capability := range requiredCapabilities {

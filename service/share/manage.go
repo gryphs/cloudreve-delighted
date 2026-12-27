@@ -3,6 +3,7 @@ package share
 import (
 	"context"
 	"fmt"
+	"github.com/cloudreve/Cloudreve/v4/ent/user"
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/application/dependency"
@@ -20,14 +21,16 @@ import (
 type (
 	// ShareCreateService 创建新分享服务
 	ShareCreateService struct {
-		Uri             string `json:"uri" binding:"required"`
-		IsPrivate       bool   `json:"is_private"`
-		Password        string `json:"password" binding:"omitempty,max=32,alphanum"`
-		RemainDownloads int    `json:"downloads"`
-		Expire          int    `json:"expire"`
-		ShareView       bool   `json:"share_view"`
-		ShowReadMe      bool   `json:"show_readme"`
-		Note            string `json:"note" binding:"omitempty,max=100"`
+		Access          types.AccessRules `json:"access" binding:"max=100"`
+		Price           int64             `json:"price" binding:"min=0,max=1000000000"`
+		Uri             string            `json:"uri" binding:"required"`
+		IsPrivate       bool              `json:"is_private"`
+		Password        string            `json:"password" binding:"omitempty,max=32,alphanum"`
+		RemainDownloads int               `json:"downloads"`
+		Expire          int               `json:"expire"`
+		ShareView       bool              `json:"share_view"`
+		ShowReadMe      bool              `json:"show_readme"`
+		Note            string            `json:"note" binding:"omitempty,max=100"`
 	}
 	ShareCreateParamCtx struct{}
 
@@ -67,6 +70,9 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 	m := manager.NewFileManager(dep, user)
 	defer m.Recycle()
 
+	if !inventory.ValidRules(user, service.Access) {
+		return "", serializer.NewError(serializer.CodeNoPermissionErr, "分享权限不符合用户组设置", nil)
+	}
 	// Check group permission for creating share link
 	if !user.Edges.Group.Permissions.Enabled(int(types.GroupPermissionShare)) {
 		return "", serializer.NewError(serializer.CodeGroupNotAllowed, "Group permission denied", nil)
@@ -90,8 +96,9 @@ func (service *ShareCreateService) Upsert(c *gin.Context, existed int) (string, 
 		Expire:          expires,
 		ExistedShareID:  existed,
 		ShareView:       service.ShareView,
-		ShowReadMe:      service.ShowReadMe,
-		Note:            service.Note,
+		Access:          service.Access, Price: service.Price,
+		ShowReadMe: service.ShowReadMe,
+		Note:       service.Note,
 	})
 	if err != nil {
 		return "", err
@@ -125,4 +132,46 @@ func DeleteShare(c *gin.Context, shareId int) error {
 	}
 
 	return nil
+}
+
+// Purchase uses a conditional debit and a unique buyer/link pair to prevent duplicate charges.
+func Purchase(c *gin.Context) error {
+	d := dependency.FromContext(c)
+	u := inventory.UserFromContext(c)
+	if inventory.FreeShares(u) {
+		return serializer.NewError(serializer.CodeParamErr, "此账号无需购买", nil)
+	}
+	var req struct {
+		Price    int64  `json:"price" binding:"required,min=1,max=1000000000"`
+		Password string `json:"password"`
+	}
+	if c.ShouldBindJSON(&req) != nil {
+		return serializer.NewError(serializer.CodeParamErr, "Invalid purchase", nil)
+	}
+	sc, tx, ctx, err := inventory.WithTx(c, d.ShareClient())
+	if err != nil {
+		return err
+	}
+	defer inventory.Rollback(tx)
+	ctx = context.WithValue(ctx, inventory.LoadShareUser{}, true)
+	ctx = context.WithValue(ctx, inventory.LoadShareFile{}, true)
+	s, err := sc.GetByID(ctx, hashid.FromContext(c))
+	if err != nil || inventory.IsValidShare(s) != nil || s.Password != req.Password || s.Props == nil || s.Props.Price != req.Price || s.Edges.User.ID == u.ID || inventory.Rights(s.Props.Access, u, d.HashIDEncoder())&inventory.View == 0 {
+		return serializer.NewError(serializer.CodeNoPermissionErr, "分享不可购买或价格已变更", nil)
+	}
+	db := sc.GetClient()
+	if inventory.Purchased(ctx, sc, s.ID, u.ID) {
+		return nil
+	}
+	if err = db.Purchase.Create().SetBuyer(u.ID).SetLink(s.ID).SetCost(req.Price).Exec(ctx); err != nil {
+		return err
+	}
+	n, err := db.User.Update().Where(user.ID(u.ID), user.CreditsGTE(req.Price)).AddCredits(-req.Price).Save(ctx)
+	if err != nil || n != 1 {
+		return serializer.NewError(serializer.CodeNoPermissionErr, "积分不足", nil)
+	}
+	if err = db.User.UpdateOneID(s.Edges.User.ID).AddCredits(req.Price).Exec(ctx); err != nil {
+		return err
+	}
+	return inventory.Commit(tx)
 }

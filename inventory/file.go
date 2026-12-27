@@ -971,6 +971,7 @@ func (f *fileClient) UpgradePlaceholder(ctx context.Context, file *ent.File, mod
 	if entityType == types.EntityTypeVersion {
 		stm := f.client.File.UpdateOne(file).
 			SetSize(placeholder.Size).
+			SetStoragePolicyFiles(placeholder.StoragePolicyEntities).
 			SetPrimaryEntity(placeholder.ID)
 
 		if modifiedAt != nil {
