@@ -1,4 +1,4 @@
-import { Box } from "@mui/material";
+import { Alert, Box } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
 import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
@@ -7,6 +7,7 @@ import Header from "./Header.tsx";
 
 export interface SidebarContentProps {
   target: FileResponse | undefined | null;
+  unavailable?: boolean;
   inPhotoViewer?: boolean;
   setTarget: (target: FileResponse | undefined | null) => void;
 }
@@ -33,12 +34,13 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
-const SidebarContent = ({ target, inPhotoViewer, setTarget }: SidebarContentProps) => {
+const SidebarContent = ({ target, inPhotoViewer, setTarget, unavailable }: SidebarContentProps) => {
   const { t } = useTranslation();
   const targetDisplayOptions = useActionDisplayOpt(target ? [target] : []);
   return (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Header target={target} />
+      {unavailable && <Alert severity="warning">{t("workspace.unavailable")}</Alert>}
       {target != null && (
         <>
           <Box
