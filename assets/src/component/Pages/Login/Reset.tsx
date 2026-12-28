@@ -2,7 +2,7 @@ import { LoadingButton } from "@mui/lab";
 import { Box, FormControl, Link, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { sendReset } from "../../../api/api.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
@@ -64,7 +64,7 @@ const Reset = () => {
       <PageTitle title={t("login.resetPassword")} />
       <Box sx={{ overflow: "hidden" }}>
         <Typography variant={"h6"}>{t("login.resetPassword")}</Typography>
-        <Box component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
+        <Box className="delighted-enter delighted-interactions" component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
           <Box>
             <FormControl variant="standard" margin="normal" required fullWidth>
               <OutlineIconTextField
@@ -99,11 +99,9 @@ const Reset = () => {
               <span>{t("login.resetPassword")}</span>
             </LoadingButton>
             <Box sx={{ mt: 2, typography: "body2", textAlign: "center" }}>
-              <Trans
-                ns={"application"}
-                i18nKey={"login.haveAccountSignInNow"}
-                components={[<Link underline="hover" component={RouterLink} to="/session" />]}
-              />
+              <Link underline="hover" component={RouterLink} to="/session">
+                {t("login.signIn")}
+              </Link>
             </Box>
           </Box>
         </Box>

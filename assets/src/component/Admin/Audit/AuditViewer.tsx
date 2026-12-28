@@ -34,13 +34,10 @@ function AuditViewer({ reports }: { reports: boolean }) {
       {t("audit.loadError")}
     </Alert>
   ) : !loading && !data?.items.length ? (
-    <Stack role="status" alignItems="center" gap={1} py={4} color="text.secondary">
+    <Stack className="delighted-enter" role="status" alignItems="center" gap={1} py={4} color="text.secondary">
       {reports && !filtered ? <TaskAltRounded sx={{ fontSize: 38 }} /> : <SearchOffRounded sx={{ fontSize: 38 }} />}
       <Typography fontWeight={500} color="text.primary">
         {t("audit.empty")}
-      </Typography>
-      <Typography variant="body2" textAlign="center">
-        {t(filtered ? "audit.noMatches" : reports ? "audit.noReports" : "audit.noEvents")}
       </Typography>
     </Stack>
   ) : undefined;
@@ -48,6 +45,7 @@ function AuditViewer({ reports }: { reports: boolean }) {
     <PageContainer>
       <PageTitle title={title} />
       <Container
+        className="delighted-interactions"
         maxWidth="xl"
         sx={{
           height: { xs: "calc(100dvh - 88px)", sm: "100%" },

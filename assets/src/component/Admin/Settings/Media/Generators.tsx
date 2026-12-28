@@ -1,6 +1,6 @@
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { LoadingButton } from "@mui/lab";
-import { AccordionDetails, Box, FormControl, FormControlLabel, InputAdornment, Typography } from "@mui/material";
+import { AccordionDetails, Box, FormControl, FormControlLabel, InputAdornment } from "@mui/material";
 import { useSnackbar } from "notistack";
 import * as React from "react";
 import { useState } from "react";
@@ -12,7 +12,7 @@ import SizeInput from "../../../Common/SizeInput.tsx";
 import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar.tsx";
 import { DenseFilledTextField, StyledCheckbox } from "../../../Common/StyledComponents.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { NoMarginHelperText, SettingSectionContent } from "../Settings.tsx";
+import { SettingSectionContent } from "../Settings.tsx";
 import { AccordionSummary, StyledAccordion } from "../UserSession/SSOSettings.tsx";
 
 export interface GeneratorsProps {
@@ -24,7 +24,6 @@ export interface GeneratorsProps {
 
 interface GeneratorRenderProps {
   name: string;
-  des: string;
   enableFlag?: string;
   executableSetting?: string;
   maxSizeSetting?: string;
@@ -32,7 +31,6 @@ interface GeneratorRenderProps {
   inputs?: {
     name: string;
     label: string;
-    des: string;
     required?: boolean;
   }[];
 }
@@ -40,25 +38,21 @@ interface GeneratorRenderProps {
 const generators: GeneratorRenderProps[] = [
   {
     name: "policyBuiltin",
-    des: "policyBuiltinDes",
     readOnly: true,
   },
   {
     name: "musicCover",
-    des: "musicCoverDes",
     enableFlag: "thumb_music_cover_enabled",
     maxSizeSetting: "thumb_music_cover_max_size",
     inputs: [
       {
         name: "thumb_music_cover_exts",
         label: "generatorExts",
-        des: "generatorExtsDes",
       },
     ],
   },
   {
     name: "libreOffice",
-    des: "libreOfficeDes",
     enableFlag: "thumb_libreoffice_enabled",
     maxSizeSetting: "thumb_libreoffice_max_size",
     executableSetting: "thumb_libreoffice_path",
@@ -66,13 +60,11 @@ const generators: GeneratorRenderProps[] = [
       {
         name: "thumb_libreoffice_exts",
         label: "generatorExts",
-        des: "generatorExtsDes",
       },
     ],
   },
   {
     name: "libraw",
-    des: "librawDes",
     enableFlag: "thumb_libraw_enabled",
     maxSizeSetting: "thumb_libraw_max_size",
     executableSetting: "thumb_libraw_path",
@@ -80,13 +72,11 @@ const generators: GeneratorRenderProps[] = [
       {
         name: "thumb_libraw_exts",
         label: "generatorExts",
-        des: "generatorExtsDes",
       },
     ],
   },
   {
     name: "vips",
-    des: "vipsDes",
     enableFlag: "thumb_vips_enabled",
     maxSizeSetting: "thumb_vips_max_size",
     executableSetting: "thumb_vips_path",
@@ -94,13 +84,11 @@ const generators: GeneratorRenderProps[] = [
       {
         name: "thumb_vips_exts",
         label: "generatorExts",
-        des: "generatorExtsDes",
       },
     ],
   },
   {
     name: "ffmpeg",
-    des: "ffmpegDes",
     enableFlag: "thumb_ffmpeg_enabled",
     maxSizeSetting: "thumb_ffmpeg_max_size",
     executableSetting: "thumb_ffmpeg_path",
@@ -108,25 +96,21 @@ const generators: GeneratorRenderProps[] = [
       {
         name: "thumb_ffmpeg_exts",
         label: "generatorExts",
-        des: "generatorExtsDes",
       },
       {
         name: "thumb_ffmpeg_seek",
         label: "ffmpegSeek",
-        des: "ffmpegSeekDes",
         required: true,
       },
       {
         name: "thumb_ffmpeg_extra_args",
         label: "ffmpegExtraArgs",
-        des: "ffmpegExtraArgsDes",
       },
     ],
   },
   {
     name: "cloudreveBuiltin",
     maxSizeSetting: "thumb_builtin_max_size",
-    des: "cloudreveBuiltinDes",
     enableFlag: "thumb_builtin_enabled",
   },
 ];
@@ -178,8 +162,8 @@ const Generators = ({ values, setSetting }: GeneratorsProps) => {
   return (
     <Box>
       {generators.map((g) => (
-        <StyledAccordion key={g.name} disableGutters>
-          <AccordionSummary expandIcon={<ExpandMoreRounded />}>
+        <StyledAccordion key={g.name} disableGutters disabled={g.readOnly}>
+          <AccordionSummary expandIcon={g.readOnly ? undefined : <ExpandMoreRounded />}>
             <FormControlLabel
               onClick={(event) => event.stopPropagation()}
               onFocus={(event) => event.stopPropagation()}
@@ -195,10 +179,7 @@ const Generators = ({ values, setSetting }: GeneratorsProps) => {
             />
           </AccordionSummary>
           <AccordionDetails sx={{ display: "block" }}>
-            <Typography color="textSecondary" variant={"body2"}>
-              {t(`settings.${g.des}`)}
-            </Typography>
-            <SettingSectionContent sx={{ mt: 2 }}>
+            <SettingSectionContent className="delighted-interactions">
               {g.executableSetting && (
                 <SettingForm lgWidth={12} title={t("settings.executable")}>
                   <FormControl fullWidth>
@@ -224,7 +205,6 @@ const Generators = ({ values, setSetting }: GeneratorsProps) => {
                         })
                       }
                     />
-                    <NoMarginHelperText>{t("settings.executableDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               )}
@@ -242,7 +222,6 @@ const Generators = ({ values, setSetting }: GeneratorsProps) => {
                         })
                       }
                     />
-                    <NoMarginHelperText>{t("settings.thumbMaxSizeDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               )}
@@ -258,7 +237,6 @@ const Generators = ({ values, setSetting }: GeneratorsProps) => {
                       }
                       required={!!input.required}
                     />
-                    <NoMarginHelperText>{t(`settings.${input.des}`)}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               ))}

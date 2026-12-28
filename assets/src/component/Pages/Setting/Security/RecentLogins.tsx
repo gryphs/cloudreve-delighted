@@ -33,22 +33,19 @@ export default function RecentLogins() {
   };
 
   return (
-    <SettingForm title={t("delighted.recentLogins")}>
-      <Typography variant="body2" color="text.secondary">
-        {t("delighted.loginDetails")}
-      </Typography>
-      <SecondaryButton
-        sx={{ mt: 1 }}
-        variant="contained"
-        startIcon={<HistoryOutlined />}
-        onClick={show}
-        disabled={busy}
-      >
+    <SettingForm>
+      <SecondaryButton variant="contained" startIcon={<HistoryOutlined />} onClick={show} loading={busy}>
         {t("delighted.recentLogins")}
       </SecondaryButton>
       <DraggableDialog
         title={t("delighted.recentLogins")}
-        dialogProps={{ open: !!rows, maxWidth: "sm", fullWidth: true, onClose: () => setRows(undefined) }}
+        dialogProps={{
+          className: "delighted-interactions",
+          open: !!rows,
+          maxWidth: "sm",
+          fullWidth: true,
+          onClose: () => setRows(undefined),
+        }}
       >
         <DialogContent dividers>
           {rows?.length === 0 && <Typography variant="body2">{t("delighted.noLogins")}</Typography>}

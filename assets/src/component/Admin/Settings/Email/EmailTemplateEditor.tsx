@@ -4,15 +4,15 @@ import {
   Button,
   DialogContent,
   FormControl,
-  Link,
   ListItemText,
+  Stack,
   Tab,
   Tabs,
   Typography,
   useTheme,
 } from "@mui/material";
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { languages } from "../../../../i18n.ts";
 import CircularProgress from "../../../Common/CircularProgress.tsx";
 import { DenseFilledTextField, DenseSelect, SecondaryButton } from "../../../Common/StyledComponents.tsx";
@@ -21,7 +21,6 @@ import DraggableDialog from "../../../Dialogs/DraggableDialog.tsx";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
 import MagicVarDialog, { type MagicVar } from "../../Common/MagicVarDialog.tsx";
-import { NoMarginHelperText } from "../Settings.tsx";
 
 const MonacoEditor = lazy(() => import("../../../Viewers/CodeViewer/MonacoEditor.tsx"));
 
@@ -134,12 +133,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
     setCurrentTab(0); // Switch to the first tab as the preferred language is now at the top
   };
 
-  const openMagicVar = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    setMagicVarOpen(true);
-    e.stopPropagation();
-    e.preventDefault();
-  }, []);
-
   return (
     <Box sx={{ width: "100%" }}>
       <Box sx={{ borderBottom: 1, borderColor: "divider", display: "flex" }}>
@@ -152,7 +145,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
         >
           {templates.map((template, index) => {
             const lang = languages.find((l) => l.code === template.language);
-            return <Tab key={index} label={lang ? lang.displayName : template.language} />;
+            return (
+              <Tab
+                key={template.language}
+                id={`template-tab-${index}`}
+                aria-controls={`template-tabpanel-${index}`}
+                label={lang ? lang.displayName : template.language}
+              />
+            );
           })}
         </Tabs>
         <Button
@@ -165,7 +165,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
       </Box>
       {templates.map((template, index) => (
         <Box
-          key={index}
+          key={template.language}
+          className="delighted-enter"
           role="tabpanel"
           hidden={currentTab !== index}
           id={`template-tabpanel-${index}`}
@@ -174,47 +175,30 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
         >
           {currentTab === index && (
             <Box>
-              <FormControl fullWidth sx={{ mb: 2 }}>
-                <Typography variant="subtitle2" sx={{ mb: index === 0 ? 0 : 1 }}>
-                  {t("settings.preferredLanguage")}
-                </Typography>
-                {index != 0 && (
-                  <Box>
-                    <SecondaryButton
-                      variant="contained"
-                      onClick={() => (setPreferredLanguage(index))}
-                    >
+              <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} mb={2}>
+                {index === 0 ? (
+                  <Typography variant="body2" role="status">
+                    {t("settings.preferredLanguage")}
+                  </Typography>
+                ) : (
+                  <>
+                    <SecondaryButton variant="contained" onClick={() => setPreferredLanguage(index)}>
                       {t("settings.setAsPreferredLanguage")}
                     </SecondaryButton>
-                  </Box>
+                    <Button startIcon={<Delete />} color="error" onClick={() => removeLanguage(index)}>
+                      {t("settings.removeLanguageBtn")}
+                    </Button>
+                  </>
                 )}
-                <NoMarginHelperText>
-                  {t(index === 0 ? "settings.alreadyAsPreferredLanguageDes" : "settings.setAsPreferredLanguageDes")}
-                </NoMarginHelperText>
-              </FormControl>
-
-              <FormControl fullWidth sx={{ mb: 2 }}>
-                <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                  {t("settings.emailSubject")}
-                </Typography>
-                <DenseFilledTextField
-                  fullWidth
-                  value={template.title}
-                  onChange={(e) => updateTemplate(index, "title", e.target.value || "")}
-                />
-                <NoMarginHelperText>
-                  <Trans
-                    i18nKey={"settings.emailSubjectDes"}
-                    ns={"dashboard"}
-                    components={[<Link onClick={openMagicVar} href={"#"} />]}
-                  />
-                </NoMarginHelperText>
-              </FormControl>
-
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>
-                {t("settings.emailBody")}
-              </Typography>
-              <Box sx={{ height: 400 }}>
+                <Button onClick={() => setMagicVarOpen(true)}>{t("policy.magicVar.variable")}</Button>
+              </Stack>
+              <DenseFilledTextField
+                fullWidth
+                label={t("settings.emailSubject")}
+                value={template.title}
+                onChange={(e) => updateTemplate(index, "title", e.target.value || "")}
+              />
+              <Box sx={{ height: 400, mt: 2 }}>
                 <Suspense fallback={<CircularProgress />}>
                   <MonacoEditor
                     theme={theme.palette.mode === "dark" ? "vs-dark" : "vs"}
@@ -224,6 +208,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
                     height="400px"
                     minHeight="400px"
                     options={{
+                      ariaLabel: t("settings.emailBody"),
                       wordWrap: "on",
                       minimap: { enabled: false },
                       scrollBeyondLastLine: false,
@@ -231,36 +216,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
                   />
                 </Suspense>
               </Box>
-              <NoMarginHelperText sx={{ mb: 2 }}>
-                <Trans
-                  i18nKey={"settings.emailBodyDes"}
-                  ns={"dashboard"}
-                  components={[<Link onClick={openMagicVar} href={"#"} />]}
-                />
-              </NoMarginHelperText>
-
-              <FormControl fullWidth>
-                <Typography variant="subtitle2" sx={{ mb: index === 0 ? 0 : 1 }}>
-                  {t("settings.removeLanguage")}
-                </Typography>
-                {index != 0 && (
-                  <Box>
-                    <Button
-                      startIcon={<Delete />}
-                      variant="contained"
-                      color="error"
-                      onClick={() => removeLanguage(index)}
-                    >
-                      {t("settings.removeLanguageBtn")}
-                    </Button>
-                  </Box>
-                )}
-                {index === 0 && (
-                  <NoMarginHelperText>
-                    {t("settings.cannotRemovePreferredLanguageDes")}
-                  </NoMarginHelperText>
-                )}
-              </FormControl>
             </Box>
           )}
         </Box>
@@ -272,6 +227,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
         showCancel
         onAccept={addNewLanguage}
         dialogProps={{
+          className: "delighted-interactions",
           maxWidth: "xs",
           fullWidth: true,
           open: addLanguageOpen,
@@ -281,7 +237,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
         <DialogContent>
           <SettingForm title={t("application:setting.language")} lgWidth={12}>
             <FormControl fullWidth>
-              <DenseSelect value={newLanguageCode} onChange={(e) => setNewLanguageCode(e.target.value as string)}>
+              <DenseSelect
+                inputProps={{ "aria-label": t("application:setting.language") }}
+                value={newLanguageCode}
+                onChange={(e) => setNewLanguageCode(e.target.value as string)}
+              >
                 {languages.map((l) => (
                   <SquareMenuItem value={l.code}>
                     <ListItemText
@@ -294,7 +254,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({ value, onChan
                   </SquareMenuItem>
                 ))}
               </DenseSelect>
-              <NoMarginHelperText>{t("settings.languageCodeDes")}</NoMarginHelperText>
             </FormControl>
           </SettingForm>
         </DialogContent>

@@ -1,5 +1,5 @@
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
-import { Box, LinearProgress, linearProgressClasses, Skeleton, styled, Typography } from "@mui/material";
+import { Box, LinearProgress, linearProgressClasses, styled, Typography } from "@mui/material";
 import { memo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -7,11 +7,11 @@ import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
 import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
+import LoadingCircle from "../../Common/LoadingCircle";
 import { RadiusFrame } from "../RadiusFrame.tsx";
 
 const StyledBox = styled(RadiusFrame)(({ theme }) => ({
   padding: theme.spacing(1, 2, 1, 2),
-  "&:hover": { borderColor: theme.palette.primary.main },
 }));
 
 const StorageHeaderContainer = styled("div")(() => ({
@@ -31,6 +31,7 @@ const BorderLinearProgress = styled(LinearProgress, { shouldForwardProp: (key) =
   [`& .${linearProgressClasses.bar}`]: {
     borderRadius: 5,
     backgroundColor: warning ? theme.palette.warning.main : theme.palette.primary.main,
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
   },
   marginTop: theme.spacing(1),
 }));
@@ -48,6 +49,7 @@ const StorageSummary = memo(() => {
   return (
     <Box
       component={Link}
+      className="delighted-interactions"
       to="/settings?tab=storage"
       aria-label={t("navbar.storage")}
       sx={{
@@ -57,9 +59,10 @@ const StorageSummary = memo(() => {
         textDecoration: "none",
         borderRadius: 1,
         "&:focus-visible": { outline: "2px solid", outlineColor: "primary.main", outlineOffset: 2 },
+        "&:is(:hover, :focus-visible) .delighted-surface": { borderColor: "primary.main" },
       }}
     >
-      <StyledBox withBorder>
+      <StyledBox className="delighted-surface" withBorder>
         <StorageHeaderContainer>
           <Typography variant={"subtitle2"}>{t("application:navbar.storage")}</Typography>
           <ChevronRightRounded
@@ -80,16 +83,15 @@ const StorageSummary = memo(() => {
             value={capacity.total > 0 ? Math.max(0, Math.min(100, (capacity.used / capacity.total) * 100)) : 0}
           />
         )}
-        {!capacity && !failed && <Skeleton sx={{ mt: 1, height: 8 }} variant="rounded" />}
-        <Typography variant={"caption"} color={"text.secondary"}>
-          {capacity ? (
-            `${sizeToString(capacity.used)} / ${sizeToString(capacity.total)}`
-          ) : failed ? (
-            t("storageUsage.quotaError")
-          ) : (
-            <Skeleton sx={{ width: "50%" }} variant="text" />
-          )}
-        </Typography>
+        {!capacity && !failed ? (
+          <LoadingCircle aria-label={t("navbar.storage")} size={20} sx={{ my: 1 }} />
+        ) : (
+          <Typography variant="caption" color="text.secondary">
+            {capacity
+              ? `${sizeToString(capacity.used)} / ${sizeToString(capacity.total)}`
+              : t("storageUsage.quotaError")}
+          </Typography>
+        )}
       </StyledBox>
     </Box>
   );

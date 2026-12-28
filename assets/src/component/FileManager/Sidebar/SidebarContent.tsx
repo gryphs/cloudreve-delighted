@@ -1,9 +1,10 @@
-import { Alert, Box, LinearProgress, Tab, Tabs } from "@mui/material";
+import { Alert, Box, Tab, Tabs } from "@mui/material";
 import { lazy, Suspense, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
 import type { SidebarTab } from "../../../redux/globalStateSlice";
 import SessionManager from "../../../session";
+import LoadingCircle from "../../Common/LoadingCircle";
 import useActionDisplayOpt from "../ContextMenu/useActionDisplayOpt.ts";
 import Details from "./Details.tsx";
 import { discussionTarget } from "./Discussion/model.ts";
@@ -53,6 +54,7 @@ function Panels({
       )}
       <Box sx={{ borderBottom: 1, borderColor: "divider" }} />
       <Box
+        className="delighted-enter"
         role={discussion ? "tabpanel" : undefined}
         id={`${id}-file`}
         aria-labelledby={discussion ? `${id}-info` : undefined}
@@ -63,6 +65,7 @@ function Panels({
       </Box>
       {discussion && (
         <Box
+          className="delighted-enter"
           role="tabpanel"
           id={`${id}-threads`}
           aria-labelledby={`${id}-comments`}
@@ -70,7 +73,7 @@ function Panels({
           sx={{ px: 1.5, py: 1.5, overflow: "auto" }}
         >
           {visited && (
-            <Suspense fallback={<LinearProgress />}>
+            <Suspense fallback={<LoadingCircle aria-label={t("discussion.title")} sx={{ my: 2 }} />}>
               <Discussion target={discussion} />
             </Suspense>
           )}
@@ -84,7 +87,7 @@ const SidebarContent = ({ target, initialTab, inPhotoViewer, setTarget, unavaila
   const { t } = useTranslation();
   const accountId = SessionManager.currentLoginOrNull()?.user.id;
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
+    <Box className="delighted-interactions" sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Header target={target} />
       {unavailable && <Alert severity="warning">{t("workspace.unavailable")}</Alert>}
       {target != null && (

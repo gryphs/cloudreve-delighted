@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Outlet } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import "./component/Common/delighted-motion.css";
 import FileIconSnackbar from "./component/Common/Snackbar/FileIconSnackbar.tsx";
 import LoadingSnackbar from "./component/Common/Snackbar/LoadingSnackbar.tsx";
 import { ServiceWorkerUpdateAction } from "./component/Common/Snackbar/snackbar.tsx";

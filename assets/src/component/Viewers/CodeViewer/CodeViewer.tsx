@@ -259,6 +259,7 @@ const CodeViewer = () => {
       }
       fullScreenToggle
       dialogProps={{
+        className: "delighted-interactions",
         open: !!(viewerState && viewerState.open),
         onClose: handleDialogClose,
         fullWidth: true,
@@ -266,6 +267,7 @@ const CodeViewer = () => {
       }}
     >
       <Menu
+        className="delighted-interactions"
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}
@@ -282,6 +284,7 @@ const CodeViewer = () => {
         </SquareMenuItem>
       </Menu>
       <Menu
+        className="delighted-interactions"
         anchorEl={optionAnchorEl}
         open={Boolean(optionAnchorEl)}
         onClose={() => setOptionAnchorEl(null)}

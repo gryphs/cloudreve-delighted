@@ -1,11 +1,11 @@
-import { Box, FormControl, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
+import { Box, FormControl, FormControlLabel, Stack, Switch } from "@mui/material";
 import Grid from "@mui/material/Grid";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { isTrueVal } from "../../../../session/utils.ts";
 import { DenseFilledTextField } from "../../../Common/StyledComponents.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { NoMarginHelperText, SettingSection, SettingSectionContent, StyledInputAdornment } from "../Settings.tsx";
+import { SettingSection, SettingSectionContent, StyledInputAdornment } from "../Settings.tsx";
 import { SettingContext } from "../SettingWrapper.tsx";
 import GeneralImagePreview from "./GeneralImagePreview.tsx";
 import LogoPreview from "./LogoPreview.tsx";
@@ -18,10 +18,7 @@ const SiteInformation = () => {
   return (
     <Box component={"form"} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       <Stack spacing={5}>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.basicInformation")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.basicInformation")}>
           <SettingSectionContent>
             <SettingForm title={t("settings.mainTitle")} lgWidth={5}>
               <FormControl fullWidth>
@@ -32,7 +29,6 @@ const SiteInformation = () => {
                   required
                   inputProps={{ maxLength: 255 }}
                 />
-                <NoMarginHelperText>{t("settings.mainTitleDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.siteDescription")} lgWidth={5}>
@@ -44,7 +40,6 @@ const SiteInformation = () => {
                   multiline
                   rows={4}
                 />
-                <NoMarginHelperText>{t("settings.siteDescriptionDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.siteURL")} lgWidth={5}>
@@ -61,7 +56,6 @@ const SiteInformation = () => {
                   multiline
                   rows={4}
                 />
-                <NoMarginHelperText>{t("settings.customFooterHTMLDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
 
@@ -72,7 +66,6 @@ const SiteInformation = () => {
                   onChange={(e) => setSettings({ tos_url: e.target.value })}
                   value={values.tos_url}
                 />
-                <NoMarginHelperText>{t("settings.tosUrlDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.privacyUrl")} lgWidth={5}>
@@ -82,15 +75,11 @@ const SiteInformation = () => {
                   onChange={(e) => setSettings({ privacy_policy_url: e.target.value })}
                   value={values.privacy_policy_url}
                 />
-                <NoMarginHelperText>{t("settings.privacyUrlDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.branding")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.branding")}>
           <SettingSectionContent>
             <SettingForm
               title={t("settings.logo")}
@@ -130,7 +119,6 @@ const SiteInformation = () => {
                     ),
                   }}
                 />
-                <NoMarginHelperText>{t("settings.logoDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm
@@ -152,7 +140,6 @@ const SiteInformation = () => {
                   value={values.pwa_small_icon}
                   required
                 />
-                <NoMarginHelperText>{t("settings.smallIconDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm
@@ -174,7 +161,6 @@ const SiteInformation = () => {
                   value={values.pwa_medium_icon}
                   required
                 />
-                <NoMarginHelperText>{t("settings.mediumIconDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm
@@ -196,15 +182,11 @@ const SiteInformation = () => {
                   value={values.pwa_large_icon}
                   required
                 />
-                <NoMarginHelperText>{t("settings.largeIconDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("vas.mobileApp")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("vas.mobileApp")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <FormControl fullWidth>
@@ -221,15 +203,11 @@ const SiteInformation = () => {
                   }
                   label={t("vas.showAppPromotion")}
                 />
-                <NoMarginHelperText>{t("vas.showAppPromotionDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("vas.desktopApp")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("vas.desktopApp")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <FormControl fullWidth>
@@ -246,7 +224,6 @@ const SiteInformation = () => {
                   }
                   label={t("vas.showDesktopAppPromotion")}
                 />
-                <NoMarginHelperText>{t("vas.showDesktopAppPromotionDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>

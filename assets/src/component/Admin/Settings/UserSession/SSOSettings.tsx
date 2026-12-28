@@ -76,34 +76,30 @@ const SSOSettings = () => {
         />
       </AccordionSummary>
       <AccordionDetails>
-        <Stack spacing={2} onInvalid={() => setExpanded(true)}>
+        <Stack className={expanded ? "delighted-enter" : undefined} spacing={2} onInvalid={() => setExpanded(true)}>
           <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
             {t("settings.oidcCallback", { url: callbackAddress(values.siteURL) })}
           </Typography>
           {[
-            ["oidc_client", "clientID", "clientIDDes"],
-            ["oidc_secret", "clientSecret", "clientSecretDes"],
-            ["oidc_scopes", "scope", "oidcScopesHelp"],
-            ["oidc_issuer", "oidcIssuer", "oidcIssuerHelp"],
-            ["oidc_name", "logtoName", "logtoNameDes"],
-          ].map(([key, label, help]) => (
-            <Stack key={key} spacing={0.5} sx={{ minWidth: 0 }}>
-              <Typography component="label" htmlFor={key} fontWeight={600} variant="body2">
-                {t("settings." + label)}
-              </Typography>
+            ["oidc_client", "clientID"],
+            ["oidc_secret", "clientSecret"],
+            ["oidc_scopes", "scope"],
+            ["oidc_issuer", "oidcIssuer"],
+            ["oidc_name", "logtoName"],
+          ].map(([key, label]) => (
+            <Stack key={key} spacing={1} sx={{ minWidth: 0 }}>
               <TextField
                 size="small"
                 fullWidth
                 id={key}
                 name={key}
+                label={t("settings." + label)}
                 autoComplete={key === "oidc_secret" ? "new-password" : "off"}
                 type={key === "oidc_secret" ? "password" : key === "oidc_issuer" && enabled ? "url" : "text"}
                 required={enabled && (key === "oidc_client" || key === "oidc_issuer")}
                 slotProps={{
                   htmlInput: { pattern: key === "oidc_issuer" && enabled ? "https://.+" : undefined },
-                  formHelperText: { sx: { mx: 0 } },
                 }}
-                helperText={key === "oidc_secret" ? t("application:delighted.blankSecret") : t("settings." + help)}
                 value={values[key] ?? ""}
                 onChange={(e) =>
                   setSettings({ [key]: e.target.value, ...(key === "oidc_issuer" ? { oidc_discovery: "" } : {}) })

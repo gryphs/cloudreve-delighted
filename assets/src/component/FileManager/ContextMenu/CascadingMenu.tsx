@@ -72,7 +72,11 @@ export function CascadingMenu({ popupState, isMobile, ...props }: CascadingMenuP
 
   return (
     <CascadingContext.Provider value={context}>
-      <MenuComponent {...props} {...bindMenu(popupState)} />
+      <MenuComponent
+        {...props}
+        {...bindMenu(popupState)}
+        className={["delighted-interactions", props.className].filter(Boolean).join(" ")}
+      />
     </CascadingContext.Provider>
   );
 }

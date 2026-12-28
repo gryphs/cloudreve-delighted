@@ -1,15 +1,7 @@
-import {
-  Box,
-  DialogContent,
-  LinearProgress,
-  Stack,
-  TextField,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
+import { Box, DialogContent, Stack, TextField, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { lazy, Suspense, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
+import LoadingCircle from "../../../Common/LoadingCircle";
 import { SecondaryButton } from "../../../Common/StyledComponents";
 import DraggableDialog from "../../../Dialogs/DraggableDialog";
 import { SettingContext } from "../SettingWrapper";
@@ -105,7 +97,7 @@ export default function DiscoveryDocument() {
         />
       ) : (
         <Box sx={{ minWidth: 0, overflow: "hidden" }}>
-          <Suspense fallback={<LinearProgress />}>
+          <Suspense fallback={<LoadingCircle aria-label={t("settings.oidcWellknown")} sx={{ my: 2 }} />}>
             <MonacoEditor
               value={document}
               onChange={updateDocument}
@@ -124,9 +116,11 @@ export default function DiscoveryDocument() {
           </Suspense>
         </Box>
       )}
-      <Typography variant="caption" color={invalid ? "error" : "text.secondary"}>
-        {t(invalid ? "settings.oidcDiscoveryInvalid" : "settings.oidcDiscoveryHelp")}
-      </Typography>
+      {invalid && (
+        <Typography variant="caption" color="error" role="alert">
+          {t("settings.oidcDiscoveryInvalid")}
+        </Typography>
+      )}
       <DraggableDialog
         title={t("settings.importOidc")}
         dialogProps={{ open: url !== undefined, maxWidth: "sm", fullWidth: true, onClose: () => setURL(undefined) }}
@@ -151,7 +145,7 @@ export default function DiscoveryDocument() {
               setFailed(false);
               setURL(event.target.value);
             }}
-            helperText={t(failed ? "settings.oidcDiscoveryFailed" : "settings.oidcWellknownDes")}
+            helperText={failed && t("settings.oidcDiscoveryFailed")}
           />
         </DialogContent>
       </DraggableDialog>

@@ -53,9 +53,6 @@ export default function ReceivedShares({ accountId }: { accountId: string }) {
         </Button>
       }
     >
-      <Typography variant="body2" color="text.secondary" sx={{ pb: 1.5 }}>
-        {t("workspace.sharedHint")}
-      </Typography>
       {rows.length > 0 && (
         <Box component="ul" sx={{ p: 0, m: 0 }}>
           {rows.map((share) => (

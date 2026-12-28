@@ -1,6 +1,6 @@
 import DeleteOutlineRounded from "@mui/icons-material/DeleteOutlineRounded";
 import DonutLargeRounded from "@mui/icons-material/DonutLargeRounded";
-import { Alert, Box, Button, LinearProgress, Stack, Typography } from "@mui/material";
+import { Alert, Box, Button, Stack, Typography } from "@mui/material";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -10,6 +10,7 @@ import { useAppDispatch } from "../../../redux/hooks";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager";
 import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
+import LoadingCircle from "../../Common/LoadingCircle";
 
 export default function StorageAnalysis({ accountId }: { accountId: string }) {
   const { t } = useTranslation();
@@ -65,7 +66,7 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
           {t("navbar.trash")}
         </Button>
       </Stack>
-      {status === "loading" && <LinearProgress sx={{ mt: 2 }} aria-label={t("storageUsage.analyze")} />}
+      {status === "loading" && <LoadingCircle sx={{ mt: 2 }} aria-label={t("storageUsage.analyze")} />}
       {status === "failed" && (
         <Alert sx={{ mt: 2 }} severity="error" action={<Button onClick={analyze}>{t("uploader.retry")}</Button>}>
           {t("storageUsage.analysisError")}
@@ -73,45 +74,41 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
       )}
       <Box aria-live="polite">
         {usage && (
-          <>
-            <Box
-              component="dl"
-              sx={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(min(120px, 100%), 1fr))",
-                gap: 1.5,
-                my: 1.5,
-                p: 2,
-                borderRadius: 2,
-                bgcolor: "action.hover",
-              }}
-            >
-              {(
-                [
-                  ["current", usage.current_bytes],
-                  ["versions", usage.history_bytes],
-                  ["auxiliary", usage.auxiliary_bytes],
-                  ["versionCount", usage.history_count],
-                ] as const
-              ).map(([label, amount]) => (
-                <Box key={label} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-                  <Typography component="dt" variant="caption" color="text.secondary">
-                    {t(`storageUsage.${label}`)}
-                  </Typography>
-                  <Typography
-                    component="dd"
-                    title={label === "versionCount" ? undefined : `${amount.toLocaleString()} B`}
-                    sx={{ m: 0, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
-                  >
-                    {label === "versionCount" ? amount.toLocaleString() : sizeToString(amount)}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-            <Typography variant="body2" color="text.secondary">
-              {t("storageUsage.analysisHint")}
-            </Typography>
-          </>
+          <Box
+            className="delighted-enter"
+            component="dl"
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(120px, 100%), 1fr))",
+              gap: 1.5,
+              my: 1.5,
+              p: 2,
+              borderRadius: 2,
+              bgcolor: "action.hover",
+            }}
+          >
+            {(
+              [
+                ["current", usage.current_bytes],
+                ["versions", usage.history_bytes],
+                ["auxiliary", usage.auxiliary_bytes],
+                ["versionCount", usage.history_count],
+              ] as const
+            ).map(([label, amount]) => (
+              <Box key={label} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+                <Typography component="dt" variant="caption" color="text.secondary">
+                  {t(`storageUsage.${label}`)}
+                </Typography>
+                <Typography
+                  component="dd"
+                  title={label === "versionCount" ? undefined : `${amount.toLocaleString()} B`}
+                  sx={{ m: 0, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}
+                >
+                  {label === "versionCount" ? amount.toLocaleString() : sizeToString(amount)}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
         )}
       </Box>
     </Box>

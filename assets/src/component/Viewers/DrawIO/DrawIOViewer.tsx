@@ -154,6 +154,7 @@ const DrawIOViewer = () => {
       readOnly={!supportUpdate.current}
       fullScreenToggle
       dialogProps={{
+        className: "delighted-interactions",
         open: !!(viewerState && viewerState.open),
         onClose: onClose,
         fullWidth: true,
@@ -161,6 +162,7 @@ const DrawIOViewer = () => {
       }}
     >
       <Menu
+        className="delighted-interactions"
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}

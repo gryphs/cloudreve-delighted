@@ -1,4 +1,4 @@
-import { Box, Collapse, FormControl, FormControlLabel, ListItemText, Stack, Switch, Typography } from "@mui/material";
+import { Box, Collapse, FormControl, FormControlLabel, ListItemText, Stack, Switch } from "@mui/material";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { CaptchaType } from "../../../../api/site.ts";
@@ -6,7 +6,7 @@ import { isTrueVal } from "../../../../session/utils.ts";
 import { DenseSelect } from "../../../Common/StyledComponents.tsx";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../Settings.tsx";
+import { SettingSection, SettingSectionContent } from "../Settings.tsx";
 import { SettingContext } from "../SettingWrapper.tsx";
 import CapCaptcha from "./CapCaptcha.tsx";
 import GraphicCaptcha from "./GraphicCaptcha.tsx";
@@ -20,10 +20,7 @@ const Captcha = () => {
   return (
     <Box component={"form"} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       <Stack spacing={5}>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("nav.captcha")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("nav.captcha")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <FormControl fullWidth>
@@ -40,7 +37,6 @@ const Captcha = () => {
                   }
                   label={t("settings.captchaForLogin")}
                 />
-                <NoMarginHelperText>{t("settings.captchaForLoginDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -58,7 +54,6 @@ const Captcha = () => {
                   }
                   label={t("settings.captchaForSignup")}
                 />
-                <NoMarginHelperText>{t("settings.captchaForSignupDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -76,7 +71,6 @@ const Captcha = () => {
                   }
                   label={t("settings.captchaForReset")}
                 />
-                <NoMarginHelperText>{t("settings.captchaForResetDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -94,15 +88,11 @@ const Captcha = () => {
                   }
                   label={t("settings.captchaForAbuseReport")}
                 />
-                <NoMarginHelperText>{t("settings.captchaForAbuseReportDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.captchaType")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.captchaType")}>
           <SettingSectionContent>
             <SettingForm title={t("settings.captchaType")} lgWidth={5}>
               <FormControl>
@@ -151,7 +141,6 @@ const Captcha = () => {
                     </ListItemText>
                   </SquareMenuItem>
                 </DenseSelect>
-                <NoMarginHelperText>{t("settings.captchaTypeDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <Collapse in={values.captcha_type === CaptchaType.NORMAL} unmountOnExit>

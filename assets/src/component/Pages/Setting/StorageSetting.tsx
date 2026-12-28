@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Skeleton, Stack, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Alert, Box, Button, Stack, styled, Typography, useMediaQuery, useTheme } from "@mui/material";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Capacity } from "../../../api/user.ts";
@@ -7,6 +7,7 @@ import { updateUserCapacity } from "../../../redux/thunks/filemanager.ts";
 import { loadSiteConfig } from "../../../redux/thunks/site.ts";
 import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
+import LoadingCircle from "../../Common/LoadingCircle";
 import SettingForm from "./SettingForm.tsx";
 import StorageAnalysis from "./StorageAnalysis";
 import StorageFiles from "./StorageFiles";
@@ -25,6 +26,7 @@ export const StoragePart = styled(Box)(() => ({
   fontSize: "12px",
   lineHeight: "20px",
   float: "left",
+  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
 }));
 
 export const StorageBlock = styled(Box)(() => ({
@@ -102,10 +104,14 @@ export default function StorageSetting() {
 
   if (!accountId) return null;
   return (
-    <Stack key={accountId} spacing={2}>
+    <Stack key={accountId} className="delighted-enter delighted-interactions" spacing={2}>
       <SettingForm lgWidth={12} title={t("vas.quota")}>
         <Stack spacing={1.5} mt={1}>
-          {capacity ? <CapacityBar capacity={capacity} /> : own?.status !== "failed" && <Skeleton height={36} />}
+          {capacity ? (
+            <CapacityBar capacity={capacity} />
+          ) : (
+            own?.status !== "failed" && <LoadingCircle aria-label={t("vas.quota")} sx={{ my: 1 }} />
+          )}
           {own?.status === "failed" && (
             <Alert
               severity="warning"

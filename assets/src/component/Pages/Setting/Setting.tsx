@@ -87,7 +87,7 @@ const Setting = () => {
 
   return (
     <PageContainer>
-      <Container maxWidth="lg">
+      <Container className="delighted-interactions" maxWidth="lg">
         <PageHeader title={t("application:navbar.setting")} />
         <ResponsiveTabs value={tab} onChange={(_e, newValue) => setTab(newValue)} tabs={tabs} />
         <SwitchTransition>

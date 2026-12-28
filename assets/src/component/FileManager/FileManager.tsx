@@ -1,5 +1,5 @@
 import PeopleOutlineRounded from "@mui/icons-material/PeopleOutlineRounded";
-import { Box, Button, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
+import { Box, Button, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { useEffect } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 import { useTranslation } from "react-i18next";
@@ -39,9 +39,6 @@ function SharedShortcutsHeader() {
 
   return (
     <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1} px={1.5}>
-      <Typography variant="body2" color="text.secondary">
-        {t("workspace.savedShortcuts")}
-      </Typography>
       <Button
         component={Link}
         to="/workspace?view=shared"
@@ -102,6 +99,7 @@ export const FileManager = ({ index = 0, initialPath, skipRender }: FileManagerP
   return (
     <FmIndexContext.Provider value={index}>
       <Stack
+        className="delighted-interactions"
         onClick={(e) => {
           e.currentTarget.focus();
         }}

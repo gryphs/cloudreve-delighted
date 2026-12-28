@@ -6,7 +6,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  LinearProgress,
   Stack,
   TextField,
   Typography,
@@ -14,6 +13,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileComment } from "../../../../api/comments";
+import LoadingCircle from "../../../Common/LoadingCircle";
 import { DiscussionTarget, maxCommentLength } from "./model";
 import type { CommentAction, useDiscussion } from "./useDiscussion";
 
@@ -54,6 +54,7 @@ export default function CommentEditor({ target, action, state }: EditorProps) {
 
   return (
     <Dialog
+      className="delighted-interactions"
       open
       maxWidth="xs"
       fullWidth
@@ -67,7 +68,6 @@ export default function CommentEditor({ target, action, state }: EditorProps) {
       <DialogContent>
         <Stack gap={1.5}>
           <ScopeLabel target={target} source={action.source} />
-          {deleting && <Typography variant="body2">{t("discussion.confirmDelete")}</Typography>}
           {error && (
             <Alert
               severity={error === "conflict" ? "warning" : "error"}
@@ -83,12 +83,13 @@ export default function CommentEditor({ target, action, state }: EditorProps) {
           {reviewed && !error && !loading && !validAction && (
             <Alert severity="warning">{t("discussion.noLongerAvailable")}</Alert>
           )}
-          {(busy || loading) && <LinearProgress />}
+          {(busy || loading) && <LoadingCircle aria-label={t("discussion.title")} size={20} />}
           {!denied && latest?.source && (!editing || reviewed) && (
-            <Box sx={{ bgcolor: "action.hover", p: 1, borderRadius: 1, maxHeight: 140, overflow: "auto" }}>
-              <Typography variant="caption" color="text.secondary">
-                {t("discussion.currentText")}
-              </Typography>
+            <Box
+              role="group"
+              aria-label={t("discussion.currentText")}
+              sx={{ bgcolor: "action.hover", p: 1, borderRadius: 1, maxHeight: 140, overflow: "auto" }}
+            >
               <Typography variant="body2" sx={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
                 {latest.source.deleted ? t("discussion.deleted") : latest.source.body}
               </Typography>

@@ -37,9 +37,11 @@ const PhaseCollectPassword = ({
   const moreOptions = loginOptions?.webauthn_enabled && authn;
   return (
     <>
+      <Typography variant="body2" sx={{ overflowWrap: "anywhere", my: 1.5 }}>
+        {email}
+      </Typography>
       {loginOptions?.password_enabled && (
         <>
-          <Typography color={"text.secondary"}>{t("login.enterPasswordHint", { email: email })}</Typography>
           <FormControl variant="standard" margin="normal" required fullWidth>
             <OutlineIconTextField
               autoFocus={true}
@@ -72,11 +74,6 @@ const PhaseCollectPassword = ({
             </Divider>
           )}
         </>
-      )}
-      {!loginOptions?.password_enabled && (
-        <Typography color={"text.secondary"} sx={{ mb: 2 }}>
-          {t("login.paswordlessHint", { email: email })}
-        </Typography>
       )}
       <Stack spacing={1}>
         {loginOptions?.webauthn_enabled && authn && <PasskeyLoginButton onLoginSuccess={onOAuthPasskeyLogin} />}

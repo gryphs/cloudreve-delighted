@@ -144,6 +144,7 @@ export default function RecordDetails({ items, index, select, labels, change, re
   );
   return (
     <Dialog
+      className="delighted-interactions"
       open
       onClose={saving ? undefined : close}
       aria-labelledby="audit-details-title"
@@ -164,8 +165,14 @@ export default function RecordDetails({ items, index, select, labels, change, re
         id="audit-details-title"
         sx={{ display: "flex", alignItems: "center", gap: 0.5, pl: 2.5, pr: 1.5, py: 1.5 }}
       >
-        <Typography component="span" variant="subtitle1" fontWeight={600} flex={1}>
-          {t(report ? "audit.reportDetails" : "event.eventDialogTitle")} #{r.id}
+        <Typography
+          component="span"
+          variant="body1"
+          fontWeight={600}
+          flex={1}
+          sx={{ overflowWrap: "anywhere", minWidth: 0 }}
+        >
+          {t(report ? "audit.reportDetails" : "event.eventDialogTitle")} #{r.id} · {title}
         </Typography>
         <IconButton
           size="small"
@@ -187,18 +194,13 @@ export default function RecordDetails({ items, index, select, labels, change, re
           <Close />
         </IconButton>
       </DialogTitle>
-      <DialogContent key={r.id} dividers sx={{ px: { xs: 2.5, sm: 3 }, py: 3 }}>
+      <DialogContent className="delighted-enter" key={r.id} dividers sx={{ px: { xs: 2.5, sm: 3 }, py: 3 }}>
         <Stack gap={2.5}>
           <Box>
             <Stack direction="row" alignItems="center" flexWrap="wrap" useFlexGap gap={1.5}>
               <Status record={r} />
               <Typography variant="caption" color="text.secondary">
                 {displayTime(r.created_at)}
-              </Typography>
-            </Stack>
-            <Stack direction="row" alignItems="center" gap={1} mt={1.5}>
-              <Typography variant="h6" component="h3" sx={{ fontWeight: 600, flex: 1, overflowWrap: "anywhere" }}>
-                {title}
               </Typography>
               {report && filterButton(t("abuseReport.reason"), { reason: r.reason })}
             </Stack>

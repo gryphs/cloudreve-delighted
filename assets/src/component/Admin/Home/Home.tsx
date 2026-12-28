@@ -93,32 +93,20 @@ const Home = () => {
         onClose={() => setSiteUrlWarning(false)}
         existingUrls={summary?.site_urls ?? []}
       />
-      <Container maxWidth="xl">
+      <Container className="delighted-enter delighted-interactions" maxWidth="xl">
         <PageHeader title={t("nav.summary")} />
         <Grid container spacing={3}>
           <Grid alignContent={"stretch"} item xs={12} md={8} lg={9}>
-            <StyledPaper>
-              <Typography
-                variant={"subtitle1"}
-                fontWeight={500}
-                sx={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                }}
-              >
-                {t("summary.trend")}
-                <Typography variant={"body2"} color={"text.secondary"}>
-                  {summary?.metrics_summary?.generated_at && (
-                    <Trans
-                      i18nKey={"summary.generatedAt"}
-                      ns={"dashboard"}
-                      components={[<TimeBadge datetime={summary?.metrics_summary?.generated_at} variant={"inherit"} />]}
-                    />
-                  )}
+            <StyledPaper role="group" aria-label={t("summary.trend")}>
+              {summary?.metrics_summary?.generated_at && (
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                  <Trans
+                    i18nKey="summary.generatedAt"
+                    ns="dashboard"
+                    components={[<TimeBadge datetime={summary.metrics_summary.generated_at} variant="inherit" />]}
+                  />
                 </Typography>
-              </Typography>
-              <Divider sx={{ mb: 2, mt: 1 }} />
+              )}
               <SwitchTransition>
                 <CSSTransition
                   addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
@@ -192,11 +180,7 @@ const Home = () => {
             </StyledPaper>
           </Grid>
           <Grid item xs={12} md={4} lg={3}>
-            <StyledPaper>
-              <Typography variant={"subtitle1"} fontWeight={500}>
-                {t("summary.summary")}
-              </Typography>
-              <Divider sx={{ mb: 2, mt: 1 }} />
+            <StyledPaper role="group" aria-label={t("summary.summary")}>
               <SwitchTransition>
                 <CSSTransition
                   addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
@@ -382,11 +366,7 @@ const Home = () => {
             </StyledPaper>
           </Grid>
           <Grid item xs={12} md={7} lg={8}>
-            <StyledPaper>
-              <Typography variant={"subtitle1"} fontWeight={500}>
-                公告
-              </Typography>
-              <Divider sx={{ mb: 2, mt: 1 }} />
+            <StyledPaper role="group" aria-label="公告">
               <Giscus
                 id="comments"
                 repo="cloudreve/cloudreve"

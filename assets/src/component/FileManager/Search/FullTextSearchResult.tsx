@@ -1,7 +1,8 @@
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import { Box, List, ListItem, ListItemText, Skeleton, styled } from "@mui/material";
+import { List, ListItem, ListItemText, styled } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { FullTextSearchResult as FullTextSearchResultType } from "../../../api/explorer.ts";
+import LoadingCircle from "../../Common/LoadingCircle";
 import { SecondaryButton } from "../../Common/StyledComponents.tsx";
 import SearchResultItem from "./SearchResultItem.tsx";
 
@@ -89,18 +90,11 @@ const FullTextSearchResult = ({ results, loading, hasMore, onLoadMore }: FullTex
           }
         />
       ))}
-      {loading &&
-        [0].map((i) => (
-          <ListItem key={i} dense sx={{ px: 1 }}>
-            <Box sx={{ display: "flex", alignItems: "center", width: "100%", gap: 1, py: 0.5 }}>
-              <Skeleton variant="rounded" width={32} height={32} sx={{ flexShrink: 0 }} />
-              <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                <Skeleton variant="text" width="40%" />
-                <Skeleton variant="text" width="70%" />
-              </Box>
-            </Box>
-          </ListItem>
-        ))}
+      {loading && (
+        <ListItem dense>
+          <LoadingCircle aria-label={t("navbar.fullTextSearch")} sx={{ my: 1 }} />
+        </ListItem>
+      )}
       {hasMore && !loading && (
         <ListItem disablePadding dense>
           <SecondaryButton fullWidth sx={{ py: 0.5, mt: 1, justifyContent: "center" }} onClick={onLoadMore}>

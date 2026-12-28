@@ -54,6 +54,7 @@ export default function AdvanceSearch({ initial, onBack, onSearch, allowedBase }
       onAccept={() => onSearch(draft)}
       secondaryAction={<AddCondition onConditionAdd={add} />}
       dialogProps={{
+        className: "delighted-interactions",
         open: true,
         onClose: () => onBack(draft),
         fullWidth: true,
@@ -70,7 +71,7 @@ export default function AdvanceSearch({ initial, onBack, onSearch, allowedBase }
         {!valid && <Alert severity="warning">{t("searchFilters.invalidRange")}</Alert>}
         {!allowed && <Alert severity="warning">{t("searchFilters.invalidScope")}</Alert>}
         {conditions.map((condition, index) => (
-          <Box key={`${condition.type} ${condition.id}`}>
+          <Box className="delighted-enter" key={`${condition.type} ${condition.id}`}>
             <ConditionBox
               index={index}
               condition={condition}

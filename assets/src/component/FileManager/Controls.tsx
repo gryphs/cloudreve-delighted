@@ -123,6 +123,7 @@ export default function Controls() {
         <DraggableDialog
           title={t(action.type === "transfer" ? "delighted.transfer" : "fileManager." + action.type)}
           dialogProps={{
+            className: "delighted-interactions",
             open: true,
             fullWidth: true,
             maxWidth: action.type === "activity" ? "sm" : "xs",
@@ -158,7 +159,6 @@ export default function Controls() {
                 fullWidth
                 select
                 label={t("delighted.policy")}
-                helperText={t("delighted.transferInfo")}
                 value={info!.policy ?? ""}
                 onChange={(e) => update({ ...info!, policy: e.target.value })}
               >

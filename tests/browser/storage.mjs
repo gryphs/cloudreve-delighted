@@ -43,7 +43,7 @@ export async function inspectStorage(ctx, page) {
   await ctx.asAdmin("/file/rename", { uri, new_name: renamed });
   await ctx.asAdmin("/file/create", { uri, type: "file" });
   await Promise.all([ok(page, workspace + "/" + source.id, "GET"), versions.click()]);
-  await exact(dialog(page), "管理版本").waitFor();
+  await dialog(page).getByRole("heading", { name: `管理版本 · ${renamed}` }).waitFor();
   await dialog(page).locator("tbody tr").nth(1).waitFor();
   await fileEntry(page, renamed).waitFor();
   await capture(page, "storage-manage");

@@ -1,15 +1,16 @@
-import { alpha, Box, Divider, Grow, IconButton, ListItemButton, ListItemText, styled, Tooltip } from "@mui/material";
+import { Box, Divider, Grow, IconButton, ListItemButton, ListItemText, styled, Tooltip } from "@mui/material";
 import MuiAccordion from "@mui/material/Accordion";
 import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import MuiAccordionSummary from "@mui/material/AccordionSummary";
 import Chip from "@mui/material/Chip";
-import { lighten, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileType } from "../../../api/explorer.ts";
 import { navigateToPath } from "../../../redux/thunks/filemanager.ts";
 import { sizeToString } from "../../../util";
+import LoadingCircle from "../../Common/LoadingCircle.tsx";
 import { NoWrapBox } from "../../Common/StyledComponents.tsx";
 import FileTypeIcon from "../../FileManager/Explorer/FileTypeIcon.tsx";
 import ArrowClockwiseFilled from "../../Icons/ArrowClockwiseFilled.tsx";
@@ -225,27 +226,7 @@ export default function UploadTask({
     [status, fullScreen],
   );
 
-  const progressBar = useMemo(
-    () =>
-      (status === Status.processing || status === Status.finishing || status === Status.resumable) && progress ? (
-        <Box
-          sx={{
-            backgroundColor:
-              theme.palette.mode === "light"
-                ? lighten(theme.palette.primary.main, 0.8)
-                : alpha(theme.palette.primary.main, 0.18),
-            width: progress.total.percent + "%",
-            transition: "width .4s linear",
-            zIndex: 1,
-            height: "100%",
-            position: "absolute",
-            left: 0,
-            top: 0,
-          }}
-        />
-      ) : null,
-    [status, progress, theme],
-  );
+  const showProgress = status === Status.processing || status === Status.finishing || status === Status.resumable;
 
   const taskDetail = useMemo(() => {
     return <TaskDetail error={(error && getErrMsg(error)) ?? ""} uploader={uploader} />;
@@ -359,7 +340,6 @@ export default function UploadTask({
             onMouseLeave={() => setTaskHover(false)}
             onMouseOver={() => setTaskHover(true)}
           >
-            {progressBar}
             <ListItemButton
               sx={{
                 borderRadius: 0,
@@ -411,6 +391,15 @@ export default function UploadTask({
                   },
                 }}
               />
+              {showProgress && (
+                <LoadingCircle
+                  aria-label={uploader.task.name}
+                  variant={progress ? "determinate" : "indeterminate"}
+                  value={progress ? Math.max(0, Math.min(100, progress.total.percent)) : undefined}
+                  size={20}
+                  sx={{ m: 0, mr: 1, flexShrink: 0 }}
+                />
+              )}
               <Box sx={{ display: "flex", gap: 1 }}>{secondaryAction}</Box>
             </ListItemButton>
           </Box>

@@ -5,6 +5,7 @@ import {
   Collapse,
   createFilterOptions,
   FormControl,
+  FormControlLabel,
   InputAdornment,
   List,
   ListItemButton,
@@ -20,10 +21,9 @@ import MuiAccordion from "@mui/material/Accordion";
 import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import MuiAccordionSummary from "@mui/material/AccordionSummary";
 import { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { FileResponse, FileType } from "../../../../api/explorer.ts";
 import { useAppSelector } from "../../../../redux/hooks";
-import { Code } from "../../../Common/Code.tsx";
 import { FilledTextField, SmallFormControlLabel } from "../../../Common/StyledComponents.tsx";
 import BookInformation from "../../../Icons/BookInformation.tsx";
 import ClockArrowDownload from "../../../Icons/ClockArrowDownload.tsx";
@@ -86,6 +86,20 @@ const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
   [theme.breakpoints.down("sm")]: {
     padding: theme.spacing(0.5, 0),
     "& .MuiListItemIcon-root": { minWidth: 36 },
+  },
+}));
+
+const ShareToggle = styled(FormControlLabel)(({ theme }) => ({
+  display: "flex",
+  justifyContent: "space-between",
+  margin: 0,
+  padding: theme.spacing(0.5, 2),
+  borderRadius: theme.shape.borderRadius,
+  "&:is(:hover, :focus-within)": { backgroundColor: theme.palette.action.hover },
+  transition: theme.transitions.create("background-color"),
+  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  [theme.breakpoints.down("sm")]: {
+    paddingInline: 0,
   },
 }));
 
@@ -169,17 +183,16 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
     setExpanded(isExpanded ? panel : undefined);
   };
 
-  const handleCheck =
-    (prop: "is_private" | "share_view" | "show_readme" | "expires" | "downloads" | "note_enabled") => () => {
-      if (!setting[prop]) {
-        handleExpand(prop === "note_enabled" ? "note" : prop)(null, true);
-      }
+  const handleCheck = (prop: "is_private" | "expires" | "downloads" | "note_enabled") => () => {
+    if (!setting[prop]) {
+      handleExpand(prop === "note_enabled" ? "note" : prop)(null, true);
+    }
 
-      const next = { ...setting, [prop]: !setting[prop] };
-      if (prop === "downloads") next.keep_downloads = false;
-      if (prop === "expires") next.keep_expire = false;
-      onSettingChange(next);
-    };
+    const next = { ...setting, [prop]: !setting[prop] };
+    if (prop === "downloads") next.keep_downloads = false;
+    if (prop === "expires") next.keep_expire = false;
+    onSettingChange(next);
+  };
 
   return (
     <List
@@ -187,7 +200,14 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
         padding: 0,
       }}
     >
-      <Accordion expanded={expanded === "is_private"} onChange={handleExpand("is_private")}>
+      <Accordion
+        disabled={editing}
+        expanded={expanded === "is_private" && !!setting.is_private && !editing}
+        onChange={(_, open) => {
+          if (!setting.is_private) handleCheck("is_private")();
+          else setExpanded(open ? "is_private" : undefined);
+        }}
+      >
         <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
           <StyledListItemButton>
             <ListItemIcon>
@@ -199,38 +219,35 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
                 slotProps={{ input: { "aria-label": t("application:modals.privateShare") } }}
                 disabled={editing}
                 checked={!!setting.is_private}
+                onClick={(event) => event.stopPropagation()}
                 onChange={handleCheck("is_private")}
               />
             </ListItemSecondaryAction>
           </StyledListItemButton>
         </AccordionSummary>
         <AccordionDetails sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <Typography variant="body2">{t("application:modals.privateShareDes")}</Typography>
-          {setting.is_private && (
-            <Stack sx={{ mt: 1, width: "100%" }}>
-              {!editing && (
-                <SmallFormControlLabel
-                  control={
-                    <Checkbox
-                      size="small"
-                      checked={!!setting.use_custom_password}
-                      onChange={() => {
-                        onSettingChange({ ...setting, use_custom_password: !setting.use_custom_password });
-                      }}
-                    />
-                  }
-                  label={t("application:modals.useCustomPassword")}
-                />
-              )}
+          {setting.is_private && !editing && (
+            <Stack sx={{ width: "100%" }}>
+              <SmallFormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={!!setting.use_custom_password}
+                    onChange={() => {
+                      onSettingChange({ ...setting, use_custom_password: !setting.use_custom_password });
+                    }}
+                  />
+                }
+                label={t("application:modals.useCustomPassword")}
+              />
               <Collapse in={setting.use_custom_password}>
                 <FormControl variant="standard" fullWidth sx={{ mt: 1 }}>
                   <FilledTextField
                     label={t("application:modals.sharePassword")}
-                    disabled={editing}
-                    helperText={!editing && t("delighted.sharePasswordHint")}
                     slotProps={{
                       htmlInput: {
                         maxLength: 32,
+                        pattern: "[A-Za-z0-9]{1,32}",
                       },
                     }}
                     value={setting.password ?? ""}
@@ -249,36 +266,30 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
       </Accordion>
       {file?.type == FileType.folder && (
         <>
-          <Accordion expanded={expanded === "share_view"} onChange={handleExpand("share_view")}>
-            <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
-              <StyledListItemButton>
-                <ListItemIcon>
-                  <TableSettingsOutlined />
-                </ListItemIcon>
-                <ListItemText primary={t("application:modals.shareView")} />
-                <ListItemSecondaryAction>
-                  <Checkbox checked={setting.share_view} onChange={handleCheck("share_view")} />
-                </ListItemSecondaryAction>
-              </StyledListItemButton>
-            </AccordionSummary>
-            <AccordionDetails>{t("application:modals.shareViewDes")}</AccordionDetails>
-          </Accordion>
-          <Accordion expanded={expanded === "show_readme"} onChange={handleExpand("show_readme")}>
-            <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
-              <StyledListItemButton>
-                <ListItemIcon>
-                  <BookInformation />
-                </ListItemIcon>
-                <ListItemText primary={t("application:modals.showReadme")} />
-                <ListItemSecondaryAction>
-                  <Checkbox checked={setting.show_readme} onChange={handleCheck("show_readme")} />
-                </ListItemSecondaryAction>
-              </StyledListItemButton>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Trans i18nKey="application:modals.showReadmeDes" components={[<Code />]} />
-            </AccordionDetails>
-          </Accordion>
+          {(
+            [
+              ["share_view", "modals.shareView", TableSettingsOutlined],
+              ["show_readme", "modals.showReadme", BookInformation],
+            ] as const
+          ).map(([field, label, Icon]) => (
+            <ShareToggle
+              key={field}
+              labelPlacement="start"
+              disableTypography
+              label={
+                <Stack component="span" direction="row" alignItems="center" gap={{ xs: 1.5, sm: 4 }}>
+                  <Icon color="action" />
+                  {t(label)}
+                </Stack>
+              }
+              control={
+                <Checkbox
+                  checked={!!setting[field]}
+                  onChange={(_, checked) => onSettingChange({ ...setting, [field]: checked })}
+                />
+              }
+            />
+          ))}
         </>
       )}
       <Accordion expanded={expanded === "expires"} onChange={handleExpand("expires")}>

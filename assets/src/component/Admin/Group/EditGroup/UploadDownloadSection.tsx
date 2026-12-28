@@ -1,4 +1,4 @@
-import { Box, Collapse, FormControl, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
+import { Box, Collapse, FormControl, FormControlLabel, Stack, Switch } from "@mui/material";
 import { useCallback, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { GroupEnt } from "../../../../api/dashboard";
@@ -7,7 +7,7 @@ import Boolset from "../../../../util/boolset";
 import SizeInput from "../../../Common/SizeInput";
 import { DenseFilledTextField } from "../../../Common/StyledComponents";
 import SettingForm from "../../../Pages/Setting/SettingForm";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { AnonymousGroupID } from "../GroupRow";
 import { GroupSettingContext } from "./GroupSettingWrapper";
 
@@ -80,10 +80,7 @@ const UploadDownloadSection = () => {
   );
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("group.uploadDownload")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("group.uploadDownload")}>
       <SettingSectionContent>
         <SettingForm lgWidth={5}>
           <FormControl fullWidth>
@@ -96,7 +93,6 @@ const UploadDownloadSection = () => {
               }
               label={t("group.serverSideBatchDownload")}
             />
-            <NoMarginHelperText>{t("group.serverSideBatchDownloadDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         {values?.id != AnonymousGroupID && (
@@ -109,7 +105,6 @@ const UploadDownloadSection = () => {
                   }
                   label={t("group.getDirectLink")}
                 />
-                <NoMarginHelperText>{t("group.getDirectLinkDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <Collapse in={(values?.settings?.source_batch ?? 0) > 0} unmountOnExit>
@@ -126,7 +121,6 @@ const UploadDownloadSection = () => {
                       value={values?.settings?.source_batch ?? 0}
                       onChange={onSourceBatchChange}
                     />
-                    <NoMarginHelperText>{t("group.bathSourceLinkLimitDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
                 <SettingForm lgWidth={5}>
@@ -140,7 +134,6 @@ const UploadDownloadSection = () => {
                       }
                       label={t("group.redirectedSource")}
                     />
-                    <NoMarginHelperText>{t("group.redirectedSourceDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               </Stack>
@@ -157,7 +150,6 @@ const UploadDownloadSection = () => {
                         }
                         label={t("group.reuseDirectLink")}
                       />
-                      <NoMarginHelperText>{t("group.reuseDirectLinkDes")}</NoMarginHelperText>
                     </FormControl>
                   </SettingForm>
                 </Stack>
@@ -173,7 +165,6 @@ const UploadDownloadSection = () => {
               value={values?.speed_limit ?? 0}
               onChange={onDownloadSpeedLimitChange}
             />
-            <NoMarginHelperText>{t("group.downloadSpeedLimitDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
       </SettingSectionContent>

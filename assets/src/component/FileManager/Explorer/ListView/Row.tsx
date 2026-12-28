@@ -32,8 +32,8 @@ const RowContainer = styled(Box)<{
     },
     pointerEvents: disabled ? "none" : "auto",
     opacity: transparent || disabled ? 0.5 : 1,
-    transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms",
-    transitionProperty: "background-color,opacity,box-shadow",
+    transition: theme.transitions.create(["background-color", "opacity", "box-shadow"], { duration: 180 }),
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
     boxShadow: isDropOver ? `inset 0 0 0 2px ${theme.palette.primary.light}` : "none",
   };
 });

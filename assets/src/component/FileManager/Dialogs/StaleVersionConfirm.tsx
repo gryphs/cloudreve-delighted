@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Button, DialogContent } from "@mui/material";
+import { Button } from "@mui/material";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { useCallback } from "react";
-import DraggableDialog, { StyledDialogContentText } from "../../Dialogs/DraggableDialog.tsx";
+import DraggableDialog from "../../Dialogs/DraggableDialog.tsx";
 import { askSaveAs, staleVersionDialogPromisePool } from "../../../redux/thunks/dialog.ts";
 import { closeStaleVersionDialog } from "../../../redux/globalStateSlice.ts";
 import CrUri from "../../../util/uri.ts";
@@ -70,6 +70,7 @@ const StaleVersionConfirm = () => {
         </Button>
       }
       dialogProps={{
+        className: "delighted-interactions",
         open: open ?? false,
         onClose: onClose,
         fullWidth: true,
@@ -80,13 +81,7 @@ const StaleVersionConfirm = () => {
           "& .MuiDialogTitle-root": { overflowWrap: "anywhere" },
         },
       }}
-    >
-      <DialogContent sx={{ pb: 0 }}>
-        <StyledDialogContentText sx={{ wordBreak: "normal", overflowWrap: "anywhere" }}>
-          {t(identityConflict ? "fileIdentity.explanation" : "fileIdentity.versionChanged")}
-        </StyledDialogContentText>
-      </DialogContent>
-    </DraggableDialog>
+    />
   );
 };
 export default StaleVersionConfirm;

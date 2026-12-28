@@ -11,7 +11,6 @@ import { DenseFilledTextField } from "../../Common/StyledComponents";
 import DraggableDialog from "../../Dialogs/DraggableDialog";
 import SettingForm from "../../Pages/Setting/SettingForm";
 import GroupSelectionInput from "../Common/GroupSelectionInput";
-import { NoMarginHelperText } from "../Settings/Settings";
 
 export interface NewGroupDialogProps {
   open: boolean;
@@ -106,7 +105,6 @@ const NewGroupDialog = ({ open, onClose }: NewGroupDialogProps) => {
                 value={group.name}
                 onChange={(e) => setGroup({ ...group, name: e.target.value })}
               />
-              <NoMarginHelperText>{t("group.nameOfGroupDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm title={t("group.copyFromExisting")} lgWidth={12}>
               <FormControl fullWidth>

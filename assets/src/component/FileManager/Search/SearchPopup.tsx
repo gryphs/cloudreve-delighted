@@ -12,11 +12,9 @@ import {
   Grow,
   IconButton,
   InputAdornment,
-  LinearProgress,
   Stack,
   TextField,
   Tooltip,
-  Typography,
 } from "@mui/material";
 import { TransitionProps } from "@mui/material/transitions";
 import { forwardRef, lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -36,6 +34,7 @@ import {
   searchScopes,
   validRanges,
 } from "../../../util/search";
+import LoadingCircle from "../../Common/LoadingCircle";
 import { FileManagerIndex } from "../FileManager";
 import SearchFilters from "./SearchFilters";
 import { AppliedFilters } from "./SearchIndicator";
@@ -101,7 +100,13 @@ function SearchForm({ path, accountId, singleFile }: SearchContext) {
 
   if (advanced) {
     return (
-      <Suspense fallback={<LinearProgress />}>
+      <Suspense
+        fallback={
+          <Dialog open aria-label={t("navbar.advancedSearch")} onClose={close}>
+            <LoadingCircle aria-label={t("navbar.advancedSearch")} sx={{ m: 4 }} />
+          </Dialog>
+        }
+      >
         <AdvanceSearch
           initial={draft}
           allowedBase={(base) => allowedSearchBase(path, base, accountId)}
@@ -118,6 +123,7 @@ function SearchForm({ path, accountId, singleFile }: SearchContext) {
 
   return (
     <Dialog
+      className="delighted-interactions"
       open
       fullWidth
       maxWidth="md"
@@ -184,16 +190,6 @@ function SearchForm({ path, accountId, singleFile }: SearchContext) {
           </Stack>
           {scopes.length > 0 && <SearchFilters scopes={scopes} draft={draft} onChange={setDraft} />}
           <AppliedFilters advancedOnly params={draft.params} onChange={(params) => setDraft({ ...draft, params })} />
-          {draft.params.name?.length && (draft.params.name_op_or || !draft.params.case_folding) ? (
-            <Typography variant="caption" color="text.secondary">
-              {[
-                draft.params.name_op_or && t("searchFilters.matchAny"),
-                !draft.params.case_folding && t("searchFilters.matchCase"),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Typography>
-          ) : null}
           {!valid && <Alert severity="warning">{t("searchFilters.invalidRange")}</Alert>}
           {!allowed && <Alert severity="warning">{t("searchFilters.invalidScope")}</Alert>}
           <Stack

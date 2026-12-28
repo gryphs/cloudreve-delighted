@@ -9,7 +9,6 @@ import {
   Stack,
   Switch,
   Tooltip,
-  Typography,
   useTheme,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
@@ -24,7 +23,7 @@ import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar.tsx";
 import { DenseFilledTextField, SecondaryButton } from "../../../Common/StyledComponents.tsx";
 import QuestionCircle from "../../../Icons/QuestionCircle.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings.tsx";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings.tsx";
 import { SettingContext } from "../../Settings/SettingWrapper.tsx";
 
 const MonacoEditor = lazy(() => import("../../../Viewers/CodeViewer/MonacoEditor"));
@@ -42,17 +41,7 @@ const FullTextSearchSetting = () => {
     <Box component={"form"} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       <Stack spacing={5}>
         {/* Master Switch */}
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.ftsTitle")}
-            <IconButton
-              onClick={() => {
-                window.open("https://docs.cloudreve.org/usage/search/fts", "_blank");
-              }}
-            >
-              <QuestionCircle />
-            </IconButton>
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.ftsTitle")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <FormControl fullWidth>
@@ -69,7 +58,6 @@ const FullTextSearchSetting = () => {
                   }
                   label={t("settings.ftsEnable")}
                 />
-                <NoMarginHelperText>{t("settings.ftsEnableDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
@@ -78,10 +66,7 @@ const FullTextSearchSetting = () => {
         <Collapse in={ftsEnabled} unmountOnExit>
           <Stack spacing={5}>
             {/* Indexer (Meilisearch) Section */}
-            <SettingSection>
-              <Typography variant="h6" gutterBottom>
-                {t("settings.ftsIndexer")}
-              </Typography>
+            <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.ftsIndexer")}>
               <SettingSectionContent>
                 <SettingForm title={t("settings.ftsMeilisearchEndpoint")} lgWidth={5}>
                   <DenseFilledTextField
@@ -95,7 +80,6 @@ const FullTextSearchSetting = () => {
                       })
                     }
                   />
-                  <NoMarginHelperText>{t("settings.ftsMeilisearchEndpointDes")}</NoMarginHelperText>
                 </SettingForm>
                 <SettingForm title={t("settings.ftsMeilisearchApiKey")} lgWidth={5}>
                   <DenseFilledTextField
@@ -109,7 +93,6 @@ const FullTextSearchSetting = () => {
                       })
                     }
                   />
-                  <NoMarginHelperText>{t("settings.ftsMeilisearchApiKeyDes")}</NoMarginHelperText>
                 </SettingForm>
                 <SettingForm title={t("settings.ftsMeilisearchPageSize")} lgWidth={5}>
                   <DenseFilledTextField
@@ -123,7 +106,6 @@ const FullTextSearchSetting = () => {
                     }
                     required
                   />
-                  <NoMarginHelperText>{t("settings.ftsMeilisearchPageSizeDes")}</NoMarginHelperText>
                 </SettingForm>
                 <SettingForm lgWidth={5}>
                   <FormControl fullWidth>
@@ -140,7 +122,6 @@ const FullTextSearchSetting = () => {
                       }
                       label={t("settings.ftsMeilisearchAISearch")}
                     />
-                    <NoMarginHelperText>{t("settings.ftsMeilisearchAISearchDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
                 <Collapse in={isTrueVal(values.fts_meilisearch_embed_enabled)} unmountOnExit>
@@ -164,7 +145,6 @@ const FullTextSearchSetting = () => {
                         }}
                       />
                     </Suspense>
-                    <NoMarginHelperText>{t("settings.ftsMeilisearchEmbedConfigDes")}</NoMarginHelperText>
                   </SettingForm>
                 </Collapse>
 
@@ -198,17 +178,13 @@ const FullTextSearchSetting = () => {
                         </SecondaryButton>
                       </Tooltip>
                     </Box>
-                    <NoMarginHelperText>{t("settings.ftsMeilisearchActionsDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               </SettingSectionContent>
             </SettingSection>
 
             {/* Extractor (Tika) Section */}
-            <SettingSection>
-              <Typography variant="h6" gutterBottom>
-                {t("settings.ftsExtractor")}
-              </Typography>
+            <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.ftsExtractor")}>
               <SettingSectionContent>
                 <SettingForm title={t("settings.ftsTikaEndpoint")} lgWidth={5}>
                   <DenseFilledTextField
@@ -221,7 +197,6 @@ const FullTextSearchSetting = () => {
                       })
                     }
                   />
-                  <NoMarginHelperText>{t("settings.ftsTikaEndpointDes")}</NoMarginHelperText>
                 </SettingForm>
                 <SettingForm title={t("settings.ftsTikaExts")} lgWidth={5}>
                   <DenseFilledTextField
@@ -233,7 +208,6 @@ const FullTextSearchSetting = () => {
                       })
                     }
                   />
-                  <NoMarginHelperText>{t("settings.ftsTikaExtsDes")}</NoMarginHelperText>
                 </SettingForm>
                 <SettingForm title={t("settings.ftsTikaMaxFileSize")} lgWidth={5}>
                   <FormControl>
@@ -249,16 +223,12 @@ const FullTextSearchSetting = () => {
                       }
                     />
                   </FormControl>
-                  <NoMarginHelperText>{t("settings.ftsTikaMaxFileSizeDes")}</NoMarginHelperText>
                 </SettingForm>
               </SettingSectionContent>
             </SettingSection>
 
             {/* Chunker Section */}
-            <SettingSection>
-              <Typography variant="h6" gutterBottom>
-                {t("settings.ftsChunker")}
-              </Typography>
+            <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.ftsChunker")}>
               <SettingSectionContent>
                 <SettingForm title={t("settings.ftsChunkSize")} lgWidth={5}>
                   <FormControl>
@@ -274,7 +244,6 @@ const FullTextSearchSetting = () => {
                       }
                     />
                   </FormControl>
-                  <NoMarginHelperText>{t("settings.ftsChunkSizeDes")}</NoMarginHelperText>
                 </SettingForm>
               </SettingSectionContent>
             </SettingSection>

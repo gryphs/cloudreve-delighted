@@ -50,10 +50,11 @@ const TopAppBar = () => {
   // @ts-ignore
   return (
     <AppBar
+      className="delighted-interactions"
       elevation={0}
       enableColorOnDark
       sx={(theme) => ({
-        transition: theme.transitions.create(["margin", "width"], {
+        transition: theme.transitions.create(["margin", "width", "background-color", "color"], {
           easing: theme.transitions.easing.sharp,
           duration: theme.transitions.duration.leavingScreen,
         }),
@@ -63,11 +64,12 @@ const TopAppBar = () => {
           !isMobile && {
             width: `calc(100% - ${drawerWidth}px)`,
             marginLeft: `${drawerWidth}px`,
-            transition: theme.transitions.create(["margin", "width"], {
+            transition: theme.transitions.create(["margin", "width", "background-color", "color"], {
               easing: theme.transitions.easing.easeOut,
               duration: theme.transitions.duration.enteringScreen,
             }),
           }),
+        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
       })}
       position="fixed"
     >
@@ -79,6 +81,7 @@ const TopAppBar = () => {
               easing: theme.transitions.easing.easeInOut,
               duration: theme.transitions.duration.standard,
             }),
+            "@media (prefers-reduced-motion: reduce)": { transition: "none" },
           },
         }}
       >

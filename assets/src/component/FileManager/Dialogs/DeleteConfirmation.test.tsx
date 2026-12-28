@@ -47,12 +47,14 @@ vi.mock("../../Dialogs/DraggableDialog", () => ({
   StyledDialogContentText: "div",
   default: ({
     children,
+    title,
     onAccept,
     dialogProps,
-  }: PropsWithChildren<{ onAccept: () => void; dialogProps: { onClose: () => void } }>) => (
+  }: PropsWithChildren<{ title: ReactNode; onAccept: () => void; dialogProps: { onClose: () => void } }>) => (
     <>
       <button onClick={onAccept} id="accept" />
       <button onClick={dialogProps.onClose} id="cancel" />
+      {title}
       {children}
     </>
   ),

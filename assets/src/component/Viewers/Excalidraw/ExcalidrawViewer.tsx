@@ -156,6 +156,7 @@ const ExcalidrawViewer = () => {
       }
       fullScreenToggle
       dialogProps={{
+        className: "delighted-interactions",
         open: !!(viewerState && viewerState.open),
         onClose: handleDialogClose,
         fullWidth: true,
@@ -164,6 +165,7 @@ const ExcalidrawViewer = () => {
       }}
     >
       <Menu
+        className="delighted-interactions"
         anchorEl={anchorEl}
         open={Boolean(anchorEl)}
         onClose={() => setAnchorEl(null)}

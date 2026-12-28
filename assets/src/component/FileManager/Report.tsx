@@ -61,27 +61,29 @@ export function Report({ name, id, kind }: { name: string; id: string; kind: "us
         showCancel
         loading={busy}
         onAccept={submit}
-        dialogProps={{ open, fullWidth: true, maxWidth: "xs", onClose: () => set(false) }}
+        dialogProps={{
+          className: "delighted-interactions",
+          open,
+          fullWidth: true,
+          maxWidth: "xs",
+          onClose: () => set(false),
+        }}
       >
         <DialogContent>
           <Stack spacing={1.5} alignItems="start">
-            <Typography fontWeight={600} variant="body2">
-              {t("delighted.subject")}
-            </Typography>
             <Chip
               variant="outlined"
               sx={{ maxWidth: "100%" }}
               icon={kind === "share" ? <LinkOutlined /> : undefined}
               avatar={kind === "user" ? <UserAvatar uid={id} /> : undefined}
               label={name}
+              aria-label={`${t("delighted.subject")} · ${name}`}
             />
-            <Typography fontWeight={600} variant="body2">
-              {t("delighted.reason")}
-            </Typography>
             <TextField
               fullWidth
               select
               size="small"
+              label={t("delighted.reason")}
               value={reason}
               onChange={(e) => choose(Number(e.target.value))}
               slotProps={{ select: { inputProps: { "aria-label": t("delighted.reason") } } }}
@@ -92,12 +94,10 @@ export function Report({ name, id, kind }: { name: string; id: string; kind: "us
                 </MenuItem>
               ))}
             </TextField>
-            <Typography fontWeight={600} variant="body2">
-              {t("delighted.detail")}
-            </Typography>
             <TextField
               fullWidth
               multiline
+              label={t("delighted.detail")}
               rows={4}
               value={detail}
               onChange={(e) => edit(e.target.value)}
@@ -221,17 +221,9 @@ export function Purchase() {
     />
   );
   return (
-    <Box sx={{ textAlign: "center" }}>
+    <Box className="delighted-enter delighted-interactions" sx={{ textAlign: "center" }}>
       <ShoppingCartOutlined color="action" sx={{ fontSize: 72 }} />
-      <Typography color="text.secondary">
-        {price ? (
-          <>
-            {t("delighted.buyIntro")} {amount} {t("delighted.buySuffix")}
-          </>
-        ) : (
-          t("delighted.needPayment")
-        )}
-      </Typography>
+      <Box>{price ? amount : <Typography role="status">{t("delighted.needPayment")}</Typography>}</Box>
       <Button variant="contained" sx={{ mt: 3 }} disabled={!price} onClick={() => set(true)}>
         {t("delighted.buy")}
       </Button>
@@ -239,7 +231,13 @@ export function Purchase() {
         title={t("delighted.buyTitle")}
         showActions
         showCancel
-        dialogProps={{ open: open && !!price, fullWidth: true, maxWidth: "xs", onClose: () => set(false) }}
+        dialogProps={{
+          className: "delighted-interactions",
+          open: open && !!price,
+          fullWidth: true,
+          maxWidth: "xs",
+          onClose: () => set(false),
+        }}
         loading={busy}
         disabled={insufficient && !share?.checkout?.pending}
         onAccept={share?.checkout?.pending ? () => gateway(true) : pay}
@@ -252,9 +250,7 @@ export function Purchase() {
         )}
       >
         <DialogContent>
-          <Typography variant="body2">
-            {t("delighted.buyIntro")} {amount} {t("delighted.buySuffix")}
-          </Typography>
+          {amount}
           {share?.checkout && (
             <Stack spacing={1} sx={{ mt: 2 }}>
               <Button
@@ -269,11 +265,6 @@ export function Purchase() {
                   share.checkout.amount / 100,
                 )}
               </Button>
-              {!loggedIn && (
-                <Typography variant="caption" color="text.secondary">
-                  {t("delighted.guestReceipt")}
-                </Typography>
-              )}
             </Stack>
           )}
           {loggedIn && share?.balance !== undefined && (

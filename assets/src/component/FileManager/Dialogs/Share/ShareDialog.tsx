@@ -196,6 +196,7 @@ const ShareDialog = () => {
         hideOk={!!shareLink}
         onAccept={onAccept}
         dialogProps={{
+          className: "delighted-interactions",
           open: open ?? false,
           onClose: onClose,
           fullWidth: true,
@@ -317,27 +318,25 @@ const ShareDialog = () => {
                               }}
                             />
                           </Collapse>
-                          <Tooltip enterDelay={100} title={t("application:modals.includePasswordInShareLinkDes")}>
-                            <SmallFormControlLabel
-                              sx={{
-                                mt: "0!important",
-                              }}
-                              control={
-                                <Checkbox
-                                  disableRipple
-                                  sx={{
-                                    pl: 0,
-                                  }}
-                                  size="small"
-                                  checked={includePassword}
-                                  onChange={() => {
-                                    setIncludePassword(!includePassword);
-                                  }}
-                                />
-                              }
-                              label={t("application:modals.includePasswordInShareLink")}
-                            />
-                          </Tooltip>
+                          <SmallFormControlLabel
+                            sx={{
+                              mt: "0!important",
+                            }}
+                            control={
+                              <Checkbox
+                                disableRipple
+                                sx={{
+                                  pl: 0,
+                                }}
+                                size="small"
+                                checked={includePassword}
+                                onChange={() => {
+                                  setIncludePassword(!includePassword);
+                                }}
+                              />
+                            }
+                            label={t("application:modals.includePasswordInShareLink")}
+                          />
                         </>
                       )}
                     </Stack>

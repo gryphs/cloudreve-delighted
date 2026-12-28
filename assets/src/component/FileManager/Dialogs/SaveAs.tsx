@@ -98,6 +98,7 @@ const SaveAs = () => {
       }
       denseAction
       dialogProps={{
+        className: "delighted-interactions",
         open: open ?? false,
         onClose: onClose,
         fullWidth: true,

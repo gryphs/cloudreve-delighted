@@ -12,6 +12,7 @@ import {
   saveMarkdown,
   uploadMarkdownImage,
 } from "../../../redux/thunks/viewer.ts";
+import LoadingCircle from "../../Common/LoadingCircle.tsx";
 import { SquareMenuItem } from "../../FileManager/ContextMenu/ContextMenu.tsx";
 import useActionDisplayOpt, { canUpdate } from "../../FileManager/ContextMenu/useActionDisplayOpt.ts";
 import CaretDown from "../../Icons/CaretDown.tsx";
@@ -176,6 +177,7 @@ const MarkdownViewer = () => {
       }
       fullScreenToggle
       dialogProps={{
+        className: "delighted-interactions",
         open: !!(viewerState && viewerState.open),
         onClose: handleDialogClose,
         fullWidth: true,
@@ -206,6 +208,7 @@ const MarkdownViewer = () => {
             key={viewerState?.editSession?.id}
             ref={editor}
             value={changedValue}
+            loadingIndicator={<LoadingCircle aria-label={viewerState?.file.name ?? "Markdown"} sx={{ my: 2 }} />}
             readOnly={!supportUpdate}
             darkMode={theme.palette.mode === "dark"}
             onChange={onChange}

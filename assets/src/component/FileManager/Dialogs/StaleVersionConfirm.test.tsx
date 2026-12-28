@@ -67,11 +67,10 @@ afterEach(async () => {
 });
 
 describe("editor conflict choices", () => {
-  it("explains a replacement without exposing an overwrite action or the source URI", async () => {
+  it("shows a replacement title without exposing an overwrite action or the source URI", async () => {
     mocks.ask.mockResolvedValueOnce({ uri: "cloudreve://my", name: "新的 #.txt" });
     await mount();
     expect(document.body.textContent).toContain("文件已移动或被替换");
-    expect(document.body.textContent).toContain("保留在编辑器中");
     expect(document.body.textContent).not.toContain("cloudreve://");
     expect(button(application.modals.overwrite)).toBeUndefined();
     await act(async () => button(application.modals.saveAs)!.click());

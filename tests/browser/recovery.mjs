@@ -5,7 +5,7 @@ import { screenshot } from "./fixture.mjs";
 async function askDelete(page, name) {
   await fileEntry(page, name).click({ button: "right" });
   await exact(page, "删除").click();
-  await exact(dialog(page), "删除对象").waitFor();
+  await dialog(page).getByRole("heading").filter({ hasText: name }).waitFor();
 }
 
 export async function recoverDeleted(ctx, page) {

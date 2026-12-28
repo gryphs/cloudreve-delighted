@@ -328,7 +328,7 @@ export function Filters({ reports, query, change, labels }: FilterProps & { labe
             if (e.key === "Escape") change({ q: "" });
           }}
           slotProps={{
-            htmlInput: { maxLength: 180, "aria-label": searchLabel, title: t("audit.searchHint") },
+            htmlInput: { maxLength: 180, "aria-label": searchLabel },
             input: {
               startAdornment: (
                 <InputAdornment position="start">
@@ -445,7 +445,6 @@ export function Filters({ reports, query, change, labels }: FilterProps & { labe
                   size="small"
                   value={draft?.[key] ?? ""}
                   onChange={(e) => draft && setDraft({ ...draft, [key]: e.target.value })}
-                  helperText={key === "actor" ? t("audit.guestHint") : undefined}
                   slotProps={{
                     htmlInput: numeric
                       ? {

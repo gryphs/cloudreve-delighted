@@ -8,8 +8,8 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   IconButton,
-  LinearProgress,
   Stack,
   ToggleButton,
   ToggleButtonGroup,
@@ -19,6 +19,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileComment } from "../../../../api/comments";
+import LoadingCircle from "../../../Common/LoadingCircle";
 import TimeBadge from "../../../Common/TimeBadge";
 import CommentEditor, { ScopeLabel } from "./CommentEditor";
 import type { DiscussionTarget } from "./model";
@@ -163,7 +164,7 @@ function Comments({ target, state, page }: ConversationProps & { page: Discussio
   };
   return (
     <>
-      {loading && <LinearProgress aria-label={t("discussion.title")} />}
+      {loading && <LoadingCircle aria-label={t("discussion.title")} sx={{ my: 1 }} />}
       {failure && (
         <Alert severity="error" action={<Button onClick={state.refresh}>{t("uploader.retry")}</Button>}>
           {t("discussion.loadError")}
@@ -205,9 +206,14 @@ export default function Discussion({ target }: { target: DiscussionTarget }) {
   const error = denied ? "denied" : failure;
   return (
     <Stack gap={1.25} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-      <Typography variant="caption" color="text.secondary">
-        {target.shareId ? t("discussion.sharedScope", { id: target.shareId }) : t("discussion.ownerHint")}
-      </Typography>
+      {target.shareId && (
+        <Chip
+          size="small"
+          variant="outlined"
+          sx={{ alignSelf: "flex-start", maxWidth: "100%" }}
+          label={t("discussion.sharedScope", { id: target.shareId })}
+        />
+      )}
       <Stack direction="row" alignItems="center" gap={1}>
         <Button
           variant="outlined"
@@ -238,7 +244,7 @@ export default function Discussion({ target }: { target: DiscussionTarget }) {
         <ToggleButton value="open">{t("discussion.open")}</ToggleButton>
         <ToggleButton value="resolved">{t("discussion.resolved")}</ToggleButton>
       </ToggleButtonGroup>
-      {busy && !editor && <LinearProgress />}
+      {busy && !editor && <LoadingCircle aria-label={t("discussion.title")} size={20} />}
       {error && !editor && (
         <Alert severity="warning" action={<Button onClick={refresh}>{t("fileManager.refresh")}</Button>}>
           {t(`discussion.${error}`)}

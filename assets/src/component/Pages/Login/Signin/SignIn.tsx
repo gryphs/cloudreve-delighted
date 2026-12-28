@@ -2,7 +2,7 @@ import Accounts from "../Accounts";
 import SSO from "../SSO";
 import ArrowBackIos from "@mui/icons-material/ArrowBackIos";
 import { LoadingButton } from "@mui/lab";
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, Typography, useMediaQuery } from "@mui/material";
 import { enqueueSnackbar } from "notistack";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -76,6 +76,7 @@ export interface SignInProps {
 
 const EmailLogin = ({ oauthConsent }: SignInProps) => {
   const { t } = useTranslation();
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const query = useQuery();
@@ -434,7 +435,7 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
   );
   if (choose)
     return (
-      <>
+      <Box className="delighted-enter delighted-interactions">
         <Typography variant="h6" sx={{ mb: 2 }}>
           {t("login.selectAccountToUse")}
         </Typography>
@@ -444,7 +445,7 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
             setChoose(false);
           }}
         />
-      </>
+      </Box>
     );
 
   // Render OAuth error state
@@ -474,15 +475,11 @@ const EmailLogin = ({ oauthConsent }: SignInProps) => {
   }
 
   return (
-    <Box sx={{ overflow: "hidden" }}>
+    <Box className="delighted-interactions" sx={{ overflow: "hidden" }}>
       <Typography variant={"h6"}>{phaseConfig.title}</Typography>
       <Box component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
         <SwitchTransition>
-          <CSSTransition
-            addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
-            classNames="side"
-            key={phase}
-          >
+          <CSSTransition timeout={reduceMotion ? 0 : 180} classNames="side" key={phase}>
             <Box>
               {phase === EmailLoginPhase.CollectPassword && (
                 <PhaseCollectPassword

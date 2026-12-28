@@ -22,6 +22,7 @@ const DrawerContent = () => {
     <>
       <DrawerHeader />
       <Stack
+        className="delighted-interactions"
         direction={"column"}
         spacing={2}
         ref={scrollRef}

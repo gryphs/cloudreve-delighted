@@ -1,25 +1,13 @@
-import {
-  Box,
-  CircularProgress,
-  Collapse,
-  FormControl,
-  FormControlLabel,
-  Link,
-  Stack,
-  Switch,
-  Typography,
-  useTheme,
-} from "@mui/material";
+import { Box, CircularProgress, Collapse, FormControl, FormControlLabel, Stack, Switch, useTheme } from "@mui/material";
 import { lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { GroupEnt } from "../../../../api/dashboard";
 import { GroupPermission } from "../../../../api/user";
 import Boolset from "../../../../util/boolset";
 import SizeInput from "../../../Common/SizeInput";
 import { DenseFilledTextField } from "../../../Common/StyledComponents";
 import SettingForm from "../../../Pages/Setting/SettingForm";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { AnonymousGroupID } from "../GroupRow";
 import { GroupSettingContext } from "./GroupSettingWrapper";
 import MultipleNodeSelectionInput from "./MultipleNodeSelectionInput";
@@ -153,10 +141,7 @@ const FileManagementSection = () => {
   );
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("group.fileManagement")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("group.fileManagement")}>
       <SettingSectionContent>
         {values?.id != AnonymousGroupID && (
           <>
@@ -168,7 +153,6 @@ const FileManagementSection = () => {
                   }
                   label={t("group.allowWabDAV")}
                 />
-                <NoMarginHelperText>{t("group.allowWabDAVDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <Collapse in={permission.enabled(GroupPermission.webdav)} unmountOnExit>
@@ -183,7 +167,6 @@ const FileManagementSection = () => {
                     }
                     label={t("group.allowWabDAVProxy")}
                   />
-                  <NoMarginHelperText>{t("group.allowWabDAVProxyDes")}</NoMarginHelperText>
                 </FormControl>
               </SettingForm>
             </Collapse>
@@ -212,7 +195,6 @@ const FileManagementSection = () => {
                   }
                   label={t("group.compressTask")}
                 />
-                <NoMarginHelperText>{t("group.compressTaskDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <Collapse in={permission.enabled(GroupPermission.archive_task)} unmountOnExit>
@@ -225,7 +207,6 @@ const FileManagementSection = () => {
                       value={values.settings?.compress_size ?? 0}
                       onChange={onCompressSizeChange}
                     />
-                    <NoMarginHelperText>{t("group.compressSizeDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
                 <SettingForm title={t("group.decompressSize")} lgWidth={5}>
@@ -236,7 +217,6 @@ const FileManagementSection = () => {
                       value={values.settings?.decompress_size ?? 0}
                       onChange={onDecompressSizeChange}
                     />
-                    <NoMarginHelperText>{t("group.decompressSizeDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               </Stack>
@@ -252,13 +232,6 @@ const FileManagementSection = () => {
                   }
                   label={t("group.allowRemoteDownload")}
                 />
-                <NoMarginHelperText>
-                  <Trans
-                    ns="dashboard"
-                    i18nKey="group.allowRemoteDownloadDes"
-                    components={[<Link component={RouterLink} to="/admin/node" />]}
-                  />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <Collapse in={permission.enabled(GroupPermission.remote_download)} unmountOnExit>
@@ -281,7 +254,6 @@ const FileManagementSection = () => {
                         }}
                       />
                     </Suspense>
-                    <NoMarginHelperText>{t("group.aria2OptionsDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
                 <SettingForm title={t("group.aria2BatchSize")} lgWidth={5}>
@@ -296,7 +268,6 @@ const FileManagementSection = () => {
                       value={values.settings?.aria2_batch ?? 0}
                       onChange={onAria2BatchSizeChange}
                     />
-                    <NoMarginHelperText>{t("group.aria2BatchSizeDes")}</NoMarginHelperText>
                   </FormControl>
                 </SettingForm>
               </Stack>
@@ -312,7 +283,6 @@ const FileManagementSection = () => {
                   }
                   label={t("group.advanceDelete")}
                 />
-                <NoMarginHelperText>{t("group.advanceDeleteDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </>
@@ -331,7 +301,6 @@ const FileManagementSection = () => {
               value={values.settings?.max_walked_files ?? 0}
               onChange={onMaxWalkedFilesChange}
             />
-            <NoMarginHelperText>{t("group.maxWalkedFilesDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         {values?.id != AnonymousGroupID && (
@@ -348,7 +317,6 @@ const FileManagementSection = () => {
                 value={values.settings?.trash_retention ?? 0}
                 onChange={onTrashBinDurationChange}
               />
-              <NoMarginHelperText>{t("group.trashBinDurationDes")}</NoMarginHelperText>
             </FormControl>
           </SettingForm>
         )}

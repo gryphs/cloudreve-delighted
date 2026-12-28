@@ -424,6 +424,7 @@ const ContextMenu = ({ fmIndex = 0 }: ContextMenuProps) => {
 
   return (
     <SquareMenu
+      className="delighted-interactions"
       keepMounted
       onClose={onClose}
       disableAutoFocusItem

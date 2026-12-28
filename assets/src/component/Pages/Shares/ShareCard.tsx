@@ -88,6 +88,7 @@ const ActionMenu = ({ share, onShareDeleted, onClose, ...rest }: ActionMenuProps
 
   return (
     <Menu
+      className="delighted-interactions"
       onClose={onClose}
       slotProps={{
         paper: {
@@ -160,7 +161,7 @@ const ShareCard = ({ share, onShareDeleted, onLoad, loading }: ShareCardProps) =
   return (
     <>
       {share && <ActionMenu onShareDeleted={onShareDeleted} share={share} {...bindMenu(popupState)} />}
-      <Grid item xs={12} sm={6} md={4} ref={ref}>
+      <Grid className="delighted-interactions" item xs={12} sm={6} md={4} ref={ref}>
         <SummaryButton
           disabled={loading}
           expanded={false}

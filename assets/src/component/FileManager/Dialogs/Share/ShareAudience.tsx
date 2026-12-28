@@ -22,9 +22,6 @@ export default function ShareAudience({ value, onChange, disabled }: ShareAudien
         <Typography role="status" variant="body2" fontWeight={500}>
           {t(`workspace.${audience}`)}
         </Typography>
-        <Typography component="p" variant="caption" color="text.secondary">
-          {t("workspace.accessHint")}
-        </Typography>
         {onChange && !restricted && (
           <Button
             variant="outlined"

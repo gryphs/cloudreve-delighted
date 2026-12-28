@@ -1,13 +1,14 @@
 import { Box, Divider, Typography } from "@mui/material";
 import HoverPopover from "material-ui-popup-state/HoverPopover";
 import type { ComponentProps } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getTasksPhaseProgress } from "../../../api/api.ts";
 import { TaskProgress, TaskProgresses } from "../../../api/workflow.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { sizeToString } from "../../../util";
-import StepProgressBar from "./StepProgressBar.tsx";
+import LoadingCircle from "../../Common/LoadingCircle.tsx";
+import StepProgress from "./StepProgress.tsx";
 
 export interface StepProgressPopoverProps extends ComponentProps<typeof HoverPopover> {
   taskId: string;
@@ -28,11 +29,11 @@ export const ProgressKeys = {
   rebuild_index: "rebuild_index",
 };
 
-const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
+const Progress = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
   const { t } = useTranslation();
   if (pkey == ProgressKeys.relocate) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.relocatedEntities")}
         secondary={`${p.current} / ${p.total}`}
         progress={(100 * p.current) / Math.max(p.total, 1)}
@@ -42,7 +43,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey == ProgressKeys.imported) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.importedFiles")}
         secondary={`${p.current} / ${p.total}`}
         progress={(100 * p.current) / Math.max(p.total, 1)}
@@ -52,7 +53,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey == ProgressKeys.indexed) {
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.indexedFiles")}
         secondary={`${p.current}`}
@@ -63,7 +64,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey.startsWith(ProgressKeys.upload_single_)) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.uploadWorker", {
           num: pkey.replace(ProgressKeys.upload_single_, ""),
         })}
@@ -79,7 +80,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
       secondary += ` / ${p.total}`;
     }
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.archivedFiles")}
         secondary={secondary}
@@ -94,7 +95,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
       secondary += ` / ${sizeToString(p.total)}`;
     }
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.archivedFilesSize")}
         secondary={secondary}
@@ -105,7 +106,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey == ProgressKeys.upload) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.uploadedSize")}
         secondary={`${sizeToString(p.current)} / ${sizeToString(p.total)}`}
         progress={(100 * p.current) / Math.max(p.total, 1)}
@@ -119,7 +120,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
       secondary += ` / ${sizeToString(p.total)}`;
     }
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.extractedFilesSize")}
         secondary={secondary}
@@ -134,7 +135,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
       secondary += ` / ${p.total}`;
     }
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.extractedFiles")}
         secondary={secondary}
@@ -149,7 +150,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
       secondary += ` / ${p.total}`;
     }
     return (
-      <StepProgressBar
+      <StepProgress
         indeterminate={p.total == 0}
         title={t("setting.transferredFiles")}
         secondary={secondary}
@@ -160,7 +161,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey == ProgressKeys.rebuild_index) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.ftsIndexedFiles")}
         secondary={`${p.current} / ${p.total}`}
         progress={(100 * p.current) / Math.max(p.total, 1)}
@@ -170,7 +171,7 @@ const ProgressBar = ({ pkey, p }: { pkey: string; p: TaskProgress }) => {
 
   if (pkey == ProgressKeys.download) {
     return (
-      <StepProgressBar
+      <StepProgress
         title={t("setting.downloaded")}
         secondary={`${sizeToString(p.current)} / ${sizeToString(p.total)}`}
         progress={(100 * p.current) / Math.max(p.total, 1)}
@@ -183,13 +184,24 @@ const StepProgressPopover = ({ taskId, open, ...rest }: StepProgressPopoverProps
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
   const stopPropagation = useCallback((e: any) => e.stopPropagation(), []);
-  const [progress, setProgress] = useState<TaskProgresses | undefined>(undefined);
+  const [result, setResult] = useState<{ taskId: string; progress: TaskProgresses }>();
+  const progress = result?.taskId === taskId ? result.progress : undefined;
 
   useEffect(() => {
-    if (open) {
-      dispatch(getTasksPhaseProgress(taskId)).then((res) => setProgress(res));
-    }
-  }, [open, taskId]);
+    if (!open) return;
+    let active = true;
+    setResult(undefined);
+    dispatch(getTasksPhaseProgress(taskId))
+      .then((progress) => {
+        if (active) setResult({ taskId, progress });
+      })
+      .catch(() => {
+        if (active) setResult({ taskId, progress: {} });
+      });
+    return () => {
+      active = false;
+    };
+  }, [dispatch, open, taskId]);
 
   return (
     <HoverPopover
@@ -207,14 +219,14 @@ const StepProgressPopover = ({ taskId, open, ...rest }: StepProgressPopoverProps
         horizontal: "center",
       }}
     >
-      <Box sx={{ p: 1, minWidth: 200 }}>
-        {!progress && <StepProgressBar loading />}
+      <Box className="delighted-enter" sx={{ p: 1, minWidth: 200 }}>
+        {!progress && <LoadingCircle aria-label={t("setting.taskProgress")} sx={{ my: 1 }} />}
         {progress &&
           Object.keys(progress).map((key, index) => (
-            <>
-              <ProgressBar pkey={key} p={progress[key]} />
+            <Fragment key={key}>
+              <Progress pkey={key} p={progress[key]} />
               {index < Object.keys(progress).length - 1 && <Divider sx={{ pt: 1, mb: 0.5 }} />}
-            </>
+            </Fragment>
           ))}
         {progress && Object.keys(progress).length == 0 && (
           <Typography variant={"caption"} color={"text.secondary"}>

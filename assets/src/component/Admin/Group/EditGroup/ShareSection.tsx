@@ -1,11 +1,11 @@
-import { Box, FormControl, FormControlLabel, Switch, Typography } from "@mui/material";
+import { Box, FormControl, FormControlLabel, Switch } from "@mui/material";
 import { useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GroupEnt } from "../../../../api/dashboard";
 import { GroupPermission } from "../../../../api/user";
 import Boolset from "../../../../util/boolset";
 import SettingForm from "../../../Pages/Setting/SettingForm";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { AnonymousGroupID } from "../GroupRow";
 import { GroupSettingContext } from "./GroupSettingWrapper";
 
@@ -38,10 +38,7 @@ const ShareSection = () => {
   );
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("group.share")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("group.share")}>
       <SettingSectionContent>
         {values?.id != AnonymousGroupID && (
           <SettingForm lgWidth={5}>
@@ -52,7 +49,6 @@ const ShareSection = () => {
                 }
                 label={t("group.allowCreateShareLink")}
               />
-              <NoMarginHelperText>{t("group.allowCreateShareLinkDes")}</NoMarginHelperText>
             </FormControl>
           </SettingForm>
         )}
@@ -65,7 +61,6 @@ const ShareSection = () => {
               }
               label={t("group.allowDownloadShare")}
             />
-            <NoMarginHelperText>{t("group.allowDownloadShareDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
 
@@ -81,7 +76,6 @@ const ShareSection = () => {
             }
             label={t("group.shareFree")}
           />
-          <NoMarginHelperText>{t("group.shareFreeDes")}</NoMarginHelperText>
         </SettingForm>
         {values.id !== AnonymousGroupID && (
           <SettingForm lgWidth={5}>
@@ -96,7 +90,6 @@ const ShareSection = () => {
               }
               label={t("group.esclateAnonymity")}
             />
-            <NoMarginHelperText>{t("group.esclateAnonymityDes")}</NoMarginHelperText>
           </SettingForm>
         )}
       </SettingSectionContent>

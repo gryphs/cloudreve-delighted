@@ -57,12 +57,13 @@ const StyledButtonBase = styled(ButtonBase)<{
     width: "100%",
     display: "flex",
     alignItems: "stretch",
-    transition: "all 250ms cubic-bezier(0.4, 0, 0.2, 1) 0ms",
-    transitionProperty: "background-color,opacity,box-shadow",
+    transition: theme.transitions.create(["background-color", "opacity", "box-shadow", "scale"], { duration: 180 }),
     boxShadow: isDropOver ? `0 0 0 2px ${theme.palette.primary.light}` : "none",
     "&:hover": {
       backgroundColor: bgColorHover,
     },
+    "&:active": { scale: 0.985 },
+    "@media (prefers-reduced-motion: reduce)": { transition: "none", "&:active": { scale: "none" } },
     "&::before": square && {
       content: "''",
       display: "inline-block",

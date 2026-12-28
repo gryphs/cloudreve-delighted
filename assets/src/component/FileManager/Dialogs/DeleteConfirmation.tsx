@@ -1,6 +1,4 @@
-import { Alert, Checkbox, Collapse, DialogContent, FormGroup, Stack, Tooltip } from "@mui/material";
-import dayjs from "dayjs";
-import duration from "dayjs/plugin/duration";
+import { Checkbox, Collapse, DialogContent, FormGroup } from "@mui/material";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { FileResponse, Metadata } from "../../../api/explorer.ts";
@@ -9,12 +7,9 @@ import { setFileDeleteModal } from "../../../redux/fileManagerSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { deleteDialogPromisePool } from "../../../redux/thunks/dialog.ts";
 import SessionManager from "../../../session";
-import { formatDuration } from "../../../util/datetime.ts";
 import { SmallFormControlLabel } from "../../Common/StyledComponents.tsx";
 import DialogAccordion from "../../Dialogs/DialogAccordion.tsx";
-import DraggableDialog, { StyledDialogContentText } from "../../Dialogs/DraggableDialog.tsx";
-
-dayjs.extend(duration);
+import DraggableDialog from "../../Dialogs/DraggableDialog.tsx";
 
 export interface DeleteOption {
   unlink?: boolean;
@@ -63,96 +58,74 @@ function DeletePrompt({ targets, promiseId }: { targets: FileResponse[]; promise
   const showUnlinkOption = permanent && permission.enabled(GroupPermission.advance_delete);
   const showAdvanceOptions = showUnlinkOption || showSkipSoftDeleteOption;
 
-  const group = SessionManager.currentUserGroup();
+  const title =
+    targets.length === 1 ? (
+      <Trans
+        ns="application"
+        i18nKey={permanent ? "modals.deleteOneDescriptionHard" : "modals.deleteOneDescription"}
+        values={{ name: targets[0].name }}
+        components={[<bdi key={0} />]}
+      />
+    ) : (
+      t(permanent ? "modals.deleteMultipleDescriptionHard" : "modals.deleteMultipleDescription", {
+        num: targets.length,
+      })
+    );
 
   return (
     <DraggableDialog
-      title={t("application:modals.deleteTitle")}
+      title={title}
       showActions
       loading={loading}
       showCancel
       onAccept={onAccept}
       dialogProps={{
+        className: "delighted-interactions",
         open: true,
         onClose: onClose,
         fullWidth: true,
         maxWidth: "xs",
+        "aria-labelledby": "draggable-dialog-title",
+        sx: { "& .MuiDialogTitle-root": { overflowWrap: "anywhere" } },
       }}
     >
-      <DialogContent>
-        <Stack spacing={2}>
-          <StyledDialogContentText>
-            {targets.length === 1 && (
-              <Trans
-                i18nKey={permanent ? "modals.deleteOneDescriptionHard" : "modals.deleteOneDescription"}
-                ns={"application"}
-                values={{
-                  name: targets[0].name,
-                }}
-                components={[<strong key={0} />]}
-              />
-            )}
-            {targets.length > 1 &&
-              t(
-                permanent
-                  ? "application:modals.deleteMultipleDescriptionHard"
-                  : "application:modals.deleteMultipleDescription",
-                {
-                  num: targets.length,
-                },
-              )}
-            <Collapse in={!permanent}>
-              <Alert sx={{ mt: 1 }} severity="info">
-                <Trans
-                  i18nKey="application:modals.trashRetention"
-                  ns={"application"}
-                  values={{ num: formatDuration(dayjs.duration((group?.trash_retention ?? 0) * 1000)) }}
-                  components={[<strong key={0} />]}
+      {showAdvanceOptions && (
+        <DialogContent>
+          <DialogAccordion title={t("application:modals.advanceOptions")}>
+            <FormGroup>
+              <Collapse in={showSkipSoftDeleteOption} unmountOnExit>
+                <SmallFormControlLabel
+                  control={
+                    <Checkbox
+                      size="small"
+                      disabled={loading || !showSkipSoftDeleteOption}
+                      onChange={(e) => {
+                        setSkipSoftDelete(e.target.checked);
+                        if (!e.target.checked) setUnlink(false);
+                      }}
+                      checked={skipSoftDelete}
+                    />
+                  }
+                  label={t("application:modals.skipSoftDelete")}
                 />
-              </Alert>
-            </Collapse>
-          </StyledDialogContentText>
-          {showAdvanceOptions && (
-            <DialogAccordion title={t("application:modals.advanceOptions")}>
-              <FormGroup>
-                <Collapse in={showSkipSoftDeleteOption} unmountOnExit>
-                  <Tooltip title={t("application:modals.skipSoftDeleteDes")}>
-                    <SmallFormControlLabel
-                      control={
-                        <Checkbox
-                          size="small"
-                          disabled={loading || !showSkipSoftDeleteOption}
-                          onChange={(e) => {
-                            setSkipSoftDelete(e.target.checked);
-                            if (!e.target.checked) setUnlink(false);
-                          }}
-                          checked={skipSoftDelete}
-                        />
-                      }
-                      label={t("application:modals.skipSoftDelete")}
+              </Collapse>
+              <Collapse in={showUnlinkOption} unmountOnExit>
+                <SmallFormControlLabel
+                  control={
+                    <Checkbox
+                      size="small"
+                      disabled={loading || !showUnlinkOption}
+                      onChange={(e) => setUnlink(e.target.checked)}
+                      checked={showUnlinkOption && unlink}
                     />
-                  </Tooltip>
-                </Collapse>
-                <Collapse in={showUnlinkOption} unmountOnExit>
-                  <Tooltip title={t("application:modals.unlinkOnlyDes")}>
-                    <SmallFormControlLabel
-                      control={
-                        <Checkbox
-                          size="small"
-                          disabled={loading || !showUnlinkOption}
-                          onChange={(e) => setUnlink(e.target.checked)}
-                          checked={showUnlinkOption && unlink}
-                        />
-                      }
-                      label={t("application:modals.unlinkOnly")}
-                    />
-                  </Tooltip>
-                </Collapse>
-              </FormGroup>
-            </DialogAccordion>
-          )}
-        </Stack>
-      </DialogContent>
+                  }
+                  label={t("application:modals.unlinkOnly")}
+                />
+              </Collapse>
+            </FormGroup>
+          </DialogAccordion>
+        </DialogContent>
+      )}
     </DraggableDialog>
   );
 }

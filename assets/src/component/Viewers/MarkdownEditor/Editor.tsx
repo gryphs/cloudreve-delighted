@@ -24,6 +24,7 @@ export interface MarkdownEditorProps {
   onDirty?: () => void;
   readOnly?: boolean;
   displayOnly?: boolean;
+  loadingIndicator?: React.ReactNode;
   onSaveShortcut?: () => void;
   imageAutocompleteSuggestions?: string[] | null;
   imagePreviewHandler?: (imageSource: string) => Promise<string>;
@@ -53,6 +54,7 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>((pr
   const pending = useRef<ReturnType<typeof setTimeout>>();
   const showRich = mode !== "source" || !!props.displayOnly;
   const showSource = mode !== "rich" && !props.displayOnly;
+  const loadingIndicator = props.loadingIndicator ?? <LinearProgress />;
 
   const cancelPending = () => {
     clearTimeout(pending.current);
@@ -250,11 +252,11 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>((pr
           {t("editor.error", { defaultValue: "The editor could not complete this operation." })} {error}
         </Alert>
       )}
-      {showRich && (!translationsReady || !ready) && !error && <LinearProgress />}
+      {showRich && (!translationsReady || !ready) && !error && loadingIndicator}
       <Box className="markdown-panes">
         {showRich && <Box ref={host} className="markdown-rich" onFocusCapture={flushSource} />}
         {showSource && (
-          <Suspense fallback={<LinearProgress />}>
+          <Suspense fallback={loadingIndicator}>
             <SourceEditor
               value={sourceValue}
               readOnly={!!props.readOnly}

@@ -446,7 +446,7 @@ async function ownerShare(ctx, page) {
   await exact(page, ctx.directory).first().click({ button: "right" });
   await exact(page, "分享").click();
   const modal = dialog(page);
-  await exact(modal, "常规访问权限").waitFor();
+  await modal.getByRole("group", { name: "常规访问权限" }).waitFor();
   await capture(page, "share-new");
   await exact(modal, "匿名访客").click();
   const create = page.getByRole("checkbox", { name: "创建" });
@@ -479,7 +479,7 @@ async function ownerShare(ctx, page) {
   await exact(modal, "预计每笔购买可获得 9 积分").waitFor();
   await capture(page, "share-price");
   await button(modal, "返回权限设置").click();
-  await exact(modal, "常规访问权限").waitFor();
+  await modal.getByRole("group", { name: "常规访问权限" }).waitFor();
   const [url] = await Promise.all([ok(page, "/share", "PUT"), button(modal, "确定").click()]);
   assert.match(new URL(url).pathname, /^\/s\//);
   await modal.locator("input").first().waitFor();
@@ -497,7 +497,7 @@ async function ownerAccess(ctx, page) {
       exact: true,
     })
     .click();
-  await exact(modal, "精确访问权限").waitFor();
+  await modal.getByRole("group", { name: "精确访问权限" }).waitFor();
   await exact(modal, ctx.member.session.user.nickname).click();
   const modify = page.getByRole("checkbox", { name: "修改" });
   await modify.check();
@@ -1086,7 +1086,7 @@ async function smallShare(ctx, page) {
   await exact(page, ctx.directory).last().click({ button: "right" });
   await exact(page, "分享").click();
   const modal = dialog(page);
-  await exact(modal, "常规访问权限").waitFor();
+  await modal.getByRole("group", { name: "常规访问权限" }).waitFor();
   await exact(modal, "匿名访客").tap();
   await page.getByRole("checkbox", { name: "创建" }).check();
   await capture(page, "mobile-permissions");
@@ -1105,7 +1105,7 @@ async function darkMode(ctx, page) {
   await capture(page, "dark-home");
   await exact(page, ctx.directory).last().click({ button: "right" });
   await exact(page, "分享").click();
-  await exact(dialog(page), "常规访问权限").waitFor();
+  await dialog(page).getByRole("group", { name: "常规访问权限" }).waitFor();
   await capture(page, "dark-share");
   await button(dialog(page), "取消").click();
   await navigate(ctx, page, "/admin/event");
@@ -1307,7 +1307,7 @@ async function englishCompact(ctx, page) {
   await exact(page, ctx.directory).last().click({ button: "right" });
   await exact(page, "Share").click();
   const modal = dialog(page);
-  await exact(modal, "General access").waitFor();
+  await modal.getByRole("group", { name: "General access" }).waitFor();
   await capture(page, "en-access");
   await exact(modal, "Anonymous visitors").tap();
   await page.getByRole("checkbox", { name: "Create", exact: true }).check();

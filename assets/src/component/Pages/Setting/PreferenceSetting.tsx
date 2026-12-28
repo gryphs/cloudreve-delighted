@@ -5,14 +5,11 @@ import {
   Chip,
   Collapse,
   FormControl,
-  FormHelperText,
   ListItemText,
   Stack,
   styled,
   ToggleButton,
   ToggleButtonGroup,
-  Typography,
-  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import i18next from "i18next";
@@ -67,7 +64,6 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const dispatch = useAppDispatch();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { themes } = useAppSelector((s) => s.siteConfig.basic.config);
 
   const [timeZoneValue, setTimeZoneValue] = useState(timeZone);
@@ -191,10 +187,14 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
   };
 
   return (
-    <Stack spacing={3}>
+    <Stack className="delighted-enter delighted-interactions" spacing={3}>
       <SettingForm title={t("setting.language")} lgWidth={3}>
         <FormControl fullWidth>
-          <DenseSelect value={i18next.language} onChange={(e) => dispatch(selectLanguage(e.target.value as string))}>
+          <DenseSelect
+            inputProps={{ "aria-label": t("setting.language") }}
+            value={i18next.language}
+            onChange={(e) => dispatch(selectLanguage(e.target.value as string))}
+          >
             {languages.map((l) => (
               <SquareMenuItem value={l.code}>
                 <ListItemText
@@ -207,12 +207,15 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
               </SquareMenuItem>
             ))}
           </DenseSelect>
-          <FormHelperText>{t("setting.languageDes")}</FormHelperText>
         </FormControl>
       </SettingForm>
       <SettingForm title={t("setting.timeZone")} lgWidth={4}>
         <FormControl fullWidth>
-          <DenseSelect value={timeZoneValue} onChange={(e) => selectTimeZone(e.target.value as string)}>
+          <DenseSelect
+            inputProps={{ "aria-label": t("setting.timeZone") }}
+            value={timeZoneValue}
+            onChange={(e) => selectTimeZone(e.target.value as string)}
+          >
             {Intl.supportedValuesOf("timeZone").map((v) => (
               <SquareMenuItem value={v}>
                 <ListItemText
@@ -225,7 +228,6 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
               </SquareMenuItem>
             ))}
           </DenseSelect>
-          <FormHelperText>{t("setting.timezoneDes")}</FormHelperText>
         </FormControl>
       </SettingForm>
       <SettingForm title={t("setting.darkMode")} lgWidth={12}>
@@ -245,21 +247,11 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
       </SettingForm>
       <SettingForm title={t("setting.versionRetention")}>
         <OutlinedSettingBox sx={{ py: 0.5 }}>
-          <Box
-            sx={{
-              pl: 1,
-              display: "flex",
-              flexDirection: isMobile ? "column" : "row",
-              alignItems: isMobile ? "flex-start" : "center",
-            }}
-          >
+          <Box sx={{ pl: 1 }}>
             <SmallFormControlLabel
               control={<Checkbox size="small" checked={versionRetentionEnabled} onChange={onRetentionCheckChange} />}
               label={t("application:setting.enableVersionRetention")}
             />
-            <Typography variant={"caption"} color={"text.secondary"}>
-              {t("application:setting.enableVersionRetentionDes")}
-            </Typography>
           </Box>
           <Stack spacing={1} sx={{ mb: versionRetentionEnabled || showSaveButton ? 0.5 : 0 }}>
             <Collapse in={versionRetentionEnabled} unmountOnExit>
@@ -294,7 +286,6 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
                         },
                         mt: 0,
                       }}
-                      helperText={t("application:setting.versionRetentionEnabledExtDes")}
                       margin="dense"
                       type="text"
                       fullWidth
@@ -310,8 +301,9 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
                       type: "number",
                       step: 1,
                       min: 0,
+                      "aria-label": t("setting.versionRetentionMax"),
                     }}
-                    helperText={t("setting.versionRetentionMax")}
+                    label={t("navbar.maximum")}
                     inputRef={versionMaxRef}
                   />
                 </Box>
@@ -333,7 +325,7 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
           disabled={loading}
           onChange={onDisableViewSyncChange}
           size={"small"}
-          aria-label="Platform"
+          aria-label={t("setting.syncView")}
         >
           <ToggleButton value={true}>
             <RectangleLandscapeSync fontSize="small" sx={{ mr: 1 }} />
@@ -344,14 +336,12 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
             {t("setting.syncViewOff")}
           </ToggleButton>
         </ToggleButtonGroup>
-        <FormHelperText>{t("setting.syncViewDes")}</FormHelperText>
       </SettingForm>
-      <SettingForm title={t("setting.treeView")} lgWidth={12}>
+      <SettingForm lgWidth={12}>
         <SmallFormControlLabel
           control={<Checkbox size="small" checked={autoExpandTreeView} onChange={onAutoExpandTreeViewChange} />}
           label={t("application:setting.autoExpandTreeView")}
         />
-        <FormHelperText>{t("setting.autoExpandTreeViewDes")}</FormHelperText>
       </SettingForm>
       <SettingForm title={t("setting.folderClickAction")} lgWidth={12}>
         <ToggleButtonGroup
@@ -360,7 +350,7 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
           exclusive
           onChange={onFolderClickActionChange}
           size={"small"}
-          aria-label="Folder click action"
+          aria-label={t("setting.folderClickAction")}
         >
           <ToggleButton value={"open"}>
             <FolderArrowRightOutlined fontSize="small" sx={{ mr: 1 }} />
@@ -371,7 +361,6 @@ const PreferenceSetting = ({ setting, setSetting }: PreferenceSettingProps) => {
             {t("setting.folderClickSelect")}
           </ToggleButton>
         </ToggleButtonGroup>
-        <FormHelperText>{t("setting.folderClickActionDes")}</FormHelperText>
       </SettingForm>
     </Stack>
   );

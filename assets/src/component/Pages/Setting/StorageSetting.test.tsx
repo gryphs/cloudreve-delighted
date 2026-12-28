@@ -155,6 +155,8 @@ describe("storage settings", () => {
   });
 
   it("shows size, count, decoded parent and empty files, then analyzes only on demand", async () => {
+    let finish!: (value: typeof usage) => void;
+    mocks.analysis.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
     await mount();
     expect(mocks.list).toHaveBeenCalledExactlyOnceWith("largest", "", undefined, expect.any(AbortSignal));
     expect(mocks.analysis).not.toHaveBeenCalled();
@@ -165,8 +167,12 @@ describe("storage settings", () => {
     expect(host.querySelector("dl")).toBeNull();
     await click("Analyze usage");
     expect(mocks.analysis).toHaveBeenCalledOnce();
+    const loading = host.querySelector('[role="progressbar"][aria-label="Analyze usage"]');
+    expect(loading?.querySelector("circle")).toBeTruthy();
+    expect(loading?.hasAttribute("aria-valuenow")).toBe(false);
+    await act(async () => finish(usage));
+    expect(host.contains(loading)).toBe(false);
     expect([...host.querySelectorAll("dd")].map((e) => e.textContent)).toEqual(["20 B", "456 B", "22 B", "3"]);
-    expect(host.textContent).toContain("does not free up space");
     expect(mocks.list).toHaveBeenCalledOnce();
     await click("Refresh analysis");
     expect(mocks.analysis).toHaveBeenCalledTimes(2);

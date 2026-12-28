@@ -1,17 +1,15 @@
 import PaidShares from "./PaidShares";
-import { Box, FormControl, FormControlLabel, Link, ListItemText, Stack, Switch, Typography } from "@mui/material";
+import { Box, FormControl, FormControlLabel, ListItemText, Stack, Switch } from "@mui/material";
 import { useContext, useMemo } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { Link as RouterLink } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { isTrueVal } from "../../../../session/utils.ts";
 import SizeInput from "../../../Common/SizeInput.tsx";
 import { DenseFilledTextField, DenseSelect } from "../../../Common/StyledComponents.tsx";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { Code } from "../../../Common/Code.tsx";
 import GroupSelectionInput from "../../Common/GroupSelectionInput.tsx";
 import SharesInput from "../../Common/SharesInput.tsx";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../Settings.tsx";
+import { SettingSection, SettingSectionContent } from "../Settings.tsx";
 import { SettingContext } from "../SettingWrapper.tsx";
 import SSOSettings from "./SSOSettings.tsx";
 
@@ -32,10 +30,7 @@ const UserSession = () => {
   return (
     <Box component={"form"} ref={formRef} onSubmit={(e) => e.preventDefault()}>
       <Stack spacing={5}>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.accountManagement")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.accountManagement")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <FormControl fullWidth>
@@ -52,7 +47,6 @@ const UserSession = () => {
                   }
                   label={t("settings.allowNewRegistrations")}
                 />
-                <NoMarginHelperText>{t("settings.allowNewRegistrationsDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -70,13 +64,6 @@ const UserSession = () => {
                   }
                   label={t("settings.emailActivation")}
                 />
-                <NoMarginHelperText>
-                  <Trans
-                    i18nKey="settings.emailActivationDes"
-                    ns={"dashboard"}
-                    components={[<Link href={"/admin/settings?tab=email"} />]}
-                  />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -94,7 +81,6 @@ const UserSession = () => {
                   }
                   label={t("settings.webauthn")}
                 />
-                <NoMarginHelperText>{t("settings.webauthnDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm lgWidth={5}>
@@ -112,7 +98,6 @@ const UserSession = () => {
                   }
                   label={t("settings.exposeUserEmail")}
                 />
-                <NoMarginHelperText>{t("settings.exposeUserEmailDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.defaultGroup")} lgWidth={5}>
@@ -125,7 +110,6 @@ const UserSession = () => {
                     })
                   }
                 />
-                <NoMarginHelperText>{t("settings.defaultGroupDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.defaultSymbolics")} lgWidth={5}>
@@ -134,13 +118,6 @@ const UserSession = () => {
                   ids={defaultSymbolics}
                   change={(ids) => setSettings({ default_symbolics: JSON.stringify(ids) })}
                 />
-                <NoMarginHelperText>
-                  <Trans
-                    i18nKey="settings.defaultSymbolicsDes"
-                    ns={"dashboard"}
-                    components={[<Link component={RouterLink} to={"/admin/share"} />]}
-                  />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <PaidShares />
@@ -165,14 +142,12 @@ const UserSession = () => {
                     ),
                   )}
                 </DenseSelect>
-                <NoMarginHelperText>{t("vas.filterEmailProviderDes")}</NoMarginHelperText>
                 {(values.filter_mode ?? "0") !== "0" && (
                   <DenseFilledTextField
                     multiline
                     minRows={3}
                     sx={{ mt: 2 }}
                     label={t("vas.filterEmailProviderRule")}
-                    helperText={t("vas.filterEmailProviderRuleDes")}
                     value={values.filter_domains ?? ""}
                     onChange={(e) => setSettings({ filter_domains: e.target.value })}
                   />
@@ -190,27 +165,18 @@ const UserSession = () => {
                   }
                   label={<>{t("vas.disableSubAddressEmail")}</>}
                 />
-                <NoMarginHelperText>
-                  <Trans i18nKey="vas.disableSubAddressEmailDes" ns={"dashboard"} components={[<Code />]} />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom sx={{ display: "flex", alignItems: "center" }}>
-            {t("settings.thirdPartySignIn")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.thirdPartySignIn")}>
           <SettingSectionContent>
             <SettingForm lgWidth={5}>
               <SSOSettings />
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("settings.avatar")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.avatar")}>
           <SettingSectionContent>
             <SettingForm title={t("settings.avatarFilePath")} lgWidth={5}>
               <FormControl fullWidth>
@@ -223,7 +189,6 @@ const UserSession = () => {
                   }
                   required
                 />
-                <NoMarginHelperText>{t("settings.avatarFilePathDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.avatarSize")} lgWidth={5}>
@@ -239,7 +204,6 @@ const UserSession = () => {
                     })
                   }
                 />
-                <NoMarginHelperText>{t("settings.avatarSizeDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.avatarImageSize")} lgWidth={5}>
@@ -255,7 +219,6 @@ const UserSession = () => {
                   inputProps={{ step: 1, min: 1 }}
                   required
                 />
-                <NoMarginHelperText>{t("settings.avatarImageSizeDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("settings.gravatarServer")} lgWidth={5}>
@@ -269,7 +232,6 @@ const UserSession = () => {
                   }
                   required
                 />
-                <NoMarginHelperText>{t("settings.gravatarServerDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>

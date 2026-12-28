@@ -7,22 +7,12 @@ import SearchOffRounded from "@mui/icons-material/SearchOffRounded";
 import SearchRounded from "@mui/icons-material/SearchRounded";
 import StarOutlineRounded from "@mui/icons-material/StarOutlineRounded";
 import StorageOutlined from "@mui/icons-material/StorageOutlined";
-import {
-  Alert,
-  Box,
-  Button,
-  IconButton,
-  InputAdornment,
-  LinearProgress,
-  Stack,
-  TextField,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import { Alert, Box, Button, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { StorageView, WorkspaceView } from "../../../api/workspace";
+import LoadingCircle from "../../Common/LoadingCircle";
 import type { WorkspacePaging } from "./useWorkspacePage";
 
 export type WorkspaceTab = WorkspaceView | "shared";
@@ -37,12 +27,12 @@ interface WorkspacePanelProps {
 }
 
 const emptyViews = {
-  recent: { icon: HistoryRounded, title: "emptyRecent", hint: "emptyRecentHint" },
-  starred: { icon: StarOutlineRounded, title: "emptyStarred", hint: "emptyStarredHint" },
-  shared: { icon: PeopleOutlineRounded, title: "emptyShared", hint: "emptySharedHint" },
-  reviews: { icon: ForumOutlined, title: "emptyReviews", hint: "emptyReviewsHint" },
-  largest: { icon: StorageOutlined, title: "emptyLargest", hint: "emptyLargestHint" },
-  versions: { icon: HistoryRounded, title: "emptyVersions", hint: "emptyVersionsHint" },
+  recent: { icon: HistoryRounded, title: "emptyRecent" },
+  starred: { icon: StarOutlineRounded, title: "emptyStarred" },
+  shared: { icon: PeopleOutlineRounded, title: "emptyShared" },
+  reviews: { icon: ForumOutlined, title: "emptyReviews" },
+  largest: { icon: StorageOutlined, title: "emptyLargest" },
+  versions: { icon: HistoryRounded, title: "emptyVersions" },
 };
 
 export default function WorkspacePanel({
@@ -61,7 +51,7 @@ export default function WorkspacePanel({
   const section = storage ? "storageUsage" : "workspace";
   const EmptyIcon = query.trim() ? SearchOffRounded : empty.icon;
   return (
-    <Box id="workspace-panel" role="tabpanel" aria-labelledby={`workspace-${view}`} aria-busy={disabled}>
+    <Box id="workspace-panel" className="delighted-enter" role="tabpanel" aria-labelledby={`workspace-${view}`}>
       <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" my={2}>
         <TextField
           type="text"
@@ -106,10 +96,8 @@ export default function WorkspacePanel({
         </Tooltip>
         {actions}
       </Stack>
-      <Box height={4}>
-        {disabled && <LinearProgress aria-label={t(storage ? "navbar.storage" : "workspace.title")} />}
-      </Box>
-      {children}
+      {disabled && <LoadingCircle aria-label={t(storage ? "navbar.storage" : "workspace.title")} sx={{ my: 2 }} />}
+      <Box aria-busy={disabled}>{children}</Box>
       {status === "failed" && (
         <Alert severity="error" action={<Button onClick={retry}>{t("uploader.retry")}</Button>}>
           {t(`${section}.loadError`)}
@@ -123,24 +111,26 @@ export default function WorkspacePanel({
         </Box>
       )}
       {status === "ready" && !hasRows && !next && (
-        <Stack role="status" alignItems="center" py={6} gap={1.5} color="text.secondary" textAlign="center">
+        <Stack
+          className="delighted-enter"
+          alignItems="center"
+          py={6}
+          gap={1.5}
+          color="text.secondary"
+          textAlign="center"
+        >
           <EmptyIcon fontSize="large" />
-          <Typography variant="h6" color="text.primary">
+          <Typography role="status" variant="body1" color="text.primary">
             {t(query.trim() ? "workspace.noMatches" : `${section}.${empty.title}`)}
           </Typography>
           {query.trim() ? (
             <Button onClick={() => search("")}>{t("workspace.clearFilter")}</Button>
           ) : (
-            <>
-              <Typography variant="body2" maxWidth={420}>
-                {t(`${section}.${empty.hint}`)}
-              </Typography>
-              {view !== "shared" && (
-                <Button component={Link} to="/home" variant="outlined">
-                  {t("navbar.myFiles")}
-                </Button>
-              )}
-            </>
+            view !== "shared" && (
+              <Button component={Link} to="/home" variant="outlined">
+                {t("navbar.myFiles")}
+              </Button>
+            )
           )}
         </Stack>
       )}

@@ -22,14 +22,12 @@ import {
   Switch,
   ToggleButton,
   ToggleButtonGroup,
-  Typography,
   useTheme,
 } from "@mui/material";
 import { useCallback, useContext, useMemo, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { GetOAuthClientResponse } from "../../../../api/dashboard";
 import { copyToClipboard } from "../../../../util";
-import { Code } from "../../../Common/Code";
 import { DenseFilledTextField, SecondaryButton } from "../../../Common/StyledComponents";
 import ArrowSync from "../../../Icons/ArrowSync";
 import CloudOff from "../../../Icons/CloudOff";
@@ -45,13 +43,12 @@ import ShareOutlined from "../../../Icons/ShareOutlined";
 import WrenchSettings from "../../../Icons/WrenchSettings";
 import SettingForm from "../../../Pages/Setting/SettingForm";
 import { BorderedCard } from "../../Common/AdminCard";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { OAuthClientSettingContext } from "./OAuthClientSettingWrapper";
 
 // Scope definitions matching the consent page
 interface ScopeInfo {
   name: string;
-  description: string;
   icon: React.ElementType;
   category: "profile" | "files" | "security" | "admin" | "other";
   readScope?: string;
@@ -61,19 +58,16 @@ interface ScopeInfo {
 const scopeDefinitions: Record<string, ScopeInfo> = {
   offline_access: {
     name: "oauth.scope.offlineAccess",
-    description: "oauth.scope.offlineAccessDesc",
     icon: CloudOff,
     category: "other",
   },
   "UserSecurityInfo.Read": {
     name: "oauth.scope.userSecurityInfo",
-    description: "oauth.scope.userSecurityInfoDesc",
     icon: LockClosedOutlined,
     category: "security",
   },
   "Workflow.Read": {
     name: "navbar.taskQueue",
-    description: "oauth.scope.workflowDesc",
     icon: CubeSync,
     category: "other",
     readScope: "Workflow.Read",
@@ -81,7 +75,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "Admin.Read": {
     name: "oauth.scope.admin",
-    description: "oauth.scope.adminDesc",
     icon: WrenchSettings,
     category: "admin",
     readScope: "Admin.Read",
@@ -89,7 +82,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "Files.Read": {
     name: "oauth.scope.files",
-    description: "oauth.scope.filesDesc",
     icon: FolderOutlined,
     category: "files",
     readScope: "Files.Read",
@@ -97,7 +89,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "Shares.Read": {
     name: "oauth.scope.shares",
-    description: "oauth.scope.sharesDesc",
     icon: ShareOutlined,
     category: "files",
     readScope: "Shares.Read",
@@ -105,7 +96,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "Finance.Read": {
     name: "setting.finance",
-    description: "oauth.scope.financeDesc",
     icon: Currency,
     category: "other",
     readScope: "Finance.Read",
@@ -113,7 +103,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "DavAccount.Read": {
     name: "oauth.scope.davAccount",
-    description: "oauth.scope.davAccountDesc",
     icon: PhoneLaptopOutlined,
     category: "security",
     readScope: "DavAccount.Read",
@@ -121,7 +110,6 @@ const scopeDefinitions: Record<string, ScopeInfo> = {
   },
   "UserInfo.Read": {
     name: "oauth.scope.profile",
-    description: "oauth.scope.profileDesc",
     icon: PersonOutlined,
     category: "profile",
     readScope: "UserInfo.Read",
@@ -354,11 +342,7 @@ const OAuthClientForm = () => {
   return (
     <Box component="form" ref={formRef} noValidate>
       <Stack spacing={5}>
-        {/* Basic Information Section */}
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("policy.basicInfo")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("policy.basicInfo")}>
           <SettingSectionContent>
             {values.is_system && (
               <SettingForm lgWidth={5}>
@@ -372,16 +356,12 @@ const OAuthClientForm = () => {
                   control={<Switch checked={values.is_enabled ?? true} onChange={onEnabledChange} />}
                   label={t("oauth.enableClient")}
                 />
-                <NoMarginHelperText>{t("oauth.enableClientDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
 
             <SettingForm title={t("oauth.clientName")} lgWidth={5}>
               <FormControl fullWidth>
                 <DenseFilledTextField required value={values.name || ""} onChange={onNameChange} />
-                <NoMarginHelperText>
-                  <Trans i18nKey="oauth.clientNameDes" ns="dashboard" components={[<Code />]} />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
 
@@ -397,7 +377,6 @@ const OAuthClientForm = () => {
                       placeholder="mdi:application"
                       fullWidth
                     />
-                    <NoMarginHelperText>{t("oauth.clientIconDes")}</NoMarginHelperText>
                   </Box>
                 </Box>
               </FormControl>
@@ -421,7 +400,6 @@ const OAuthClientForm = () => {
                       },
                     }}
                   />
-                  <NoMarginHelperText>{t("oauth.clientIdDes")}</NoMarginHelperText>
                 </FormControl>
               </SettingForm>
             )}
@@ -449,9 +427,6 @@ const OAuthClientForm = () => {
                     },
                   }}
                 />
-                <NoMarginHelperText>
-                  {!isNew && !values.is_system ? t("oauth.clientSecretDesExisting") : t("oauth.clientSecretDes")}
-                </NoMarginHelperText>
               </FormControl>
               {!values.is_system && (
                 <Box sx={{ mt: 1 }}>
@@ -469,11 +444,7 @@ const OAuthClientForm = () => {
           </SettingSectionContent>
         </SettingSection>
 
-        {/* OAuth Configuration Section */}
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("oauth.oauthConfiguration")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("oauth.oauthConfiguration")}>
           <SettingSectionContent>
             <SettingForm title={t("oauth.redirectUris")} lgWidth={5}>
               <FormControl fullWidth>
@@ -486,7 +457,6 @@ const OAuthClientForm = () => {
                   placeholder="https://example.com/callback&#10;https://localhost:8080/callback"
                   disabled={values.is_system}
                 />
-                <NoMarginHelperText>{t("oauth.redirectUrisDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
 
@@ -505,20 +475,12 @@ const OAuthClientForm = () => {
                     },
                   }}
                 />
-                <NoMarginHelperText>{t("oauth.refreshTokenTTLDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </SettingSectionContent>
         </SettingSection>
 
-        {/* Scopes Section */}
-        <SettingSection>
-          <Typography variant="h6" gutterBottom>
-            {t("oauth.permissions")}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {t("oauth.permissionsDes")}
-          </Typography>
+        <SettingSection className="delighted-interactions" role="group" aria-label={t("oauth.permissions")}>
           <SettingSectionContent>
             <BorderedCard sx={{ p: 0, overflow: "hidden" }}>
               <List dense sx={{ py: 0 }}>
@@ -586,10 +548,8 @@ const OAuthClientForm = () => {
                                   )}
                                 </Box>
                               }
-                              secondary={scopeInfo?.description ? t("application:" + scopeInfo.description) : undefined}
                               slotProps={{
                                 primary: { variant: "body2" },
-                                secondary: { variant: "caption" },
                               }}
                             />
                           </Box>
@@ -663,15 +623,8 @@ const OAuthClientForm = () => {
           </SettingSectionContent>
         </SettingSection>
 
-        {/* Client Credentials Summary (for existing clients) */}
         {!isNew && values.guid && (
-          <SettingSection>
-            <Typography variant="h6" gutterBottom>
-              {t("oauth.credentials")}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              {t("oauth.credentialsDes")}
-            </Typography>
+          <SettingSection className="delighted-interactions" role="group" aria-label={t("oauth.credentials")}>
             <SettingSectionContent>
               <SettingForm lgWidth={5}>
                 <Stack spacing={2}>

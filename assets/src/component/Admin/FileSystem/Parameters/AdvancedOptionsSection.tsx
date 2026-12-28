@@ -1,15 +1,15 @@
 import DeleteOutline from "@mui/icons-material/DeleteOutline";
-import { Box, FormControl, FormControlLabel, Link, Switch, Typography } from "@mui/material";
+import { Box, FormControl, FormControlLabel, Switch } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useContext, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { sendClearBlobUrlCache } from "../../../../api/api.ts";
 import { useAppDispatch } from "../../../../redux/hooks.ts";
 import { isTrueVal } from "../../../../session/utils.ts";
 import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar.tsx";
 import { DenseFilledTextField, SecondaryButton } from "../../../Common/StyledComponents.tsx";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings.tsx";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings.tsx";
 import { SettingContext } from "../../Settings/SettingWrapper.tsx";
 
 const AdvancedOptionsSection = () => {
@@ -32,10 +32,7 @@ const AdvancedOptionsSection = () => {
   };
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("settings.advanceOptions")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.advanceOptions")}>
       <SettingSectionContent>
         <SettingForm title={t("settings.archiveTimeout")} lgWidth={5}>
           <DenseFilledTextField
@@ -62,7 +59,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.uploadSessionDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.slaveAPIExpiration")} lgWidth={5}>
           <DenseFilledTextField
@@ -76,7 +72,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.slaveAPIExpirationDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.folderPropsTimeout")} lgWidth={5}>
           <DenseFilledTextField
@@ -90,7 +85,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.folderPropsTimeoutDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.failedChunkRetry")} lgWidth={5}>
           <DenseFilledTextField
@@ -104,7 +98,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.failedChunkRetryDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm lgWidth={5}>
           <FormControl fullWidth>
@@ -121,7 +114,6 @@ const AdvancedOptionsSection = () => {
               }
               label={t("settings.cacheChunks")}
             />
-            <NoMarginHelperText>{t("settings.cacheChunksDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         <SettingForm title={t("settings.transitParallelNum")} lgWidth={5}>
@@ -136,7 +128,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.transitParallelNumDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.oauthRefresh")} lgWidth={5}>
           <DenseFilledTextField
@@ -149,16 +140,6 @@ const AdvancedOptionsSection = () => {
               })
             }
           />
-          <NoMarginHelperText>
-            <Trans
-              i18nKey="settings.cronDes"
-              values={{
-                des: t("settings.oauthRefreshDes"),
-              }}
-              ns={"dashboard"}
-              components={[<Link href="https://crontab.guru/" target="_blank" rel="noopener noreferrer" />]}
-            />
-          </NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.wopiSessionTimeout")} lgWidth={5}>
           <DenseFilledTextField
@@ -172,7 +153,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.wopiSessionTimeoutDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.fileBlobTimeout")} lgWidth={5}>
           <DenseFilledTextField
@@ -186,7 +166,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.fileBlobTimeoutDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.fileBlobMargin")} lgWidth={5}>
           <DenseFilledTextField
@@ -200,7 +179,6 @@ const AdvancedOptionsSection = () => {
             }
             required
           />
-          <NoMarginHelperText>{t("settings.fileBlobMarginDes")}</NoMarginHelperText>
         </SettingForm>
         <SettingForm title={t("settings.blobUrlCache")} lgWidth={5} anchorId="clearBlobUrlCache">
           <FormControl fullWidth>
@@ -215,7 +193,6 @@ const AdvancedOptionsSection = () => {
                 {t("settings.clearBlobUrlCache")}
               </SecondaryButton>
             </Box>
-            <NoMarginHelperText>{t("settings.clearBlobUrlCacheDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
       </SettingSectionContent>

@@ -27,7 +27,6 @@ import Delete from "../../../Icons/Delete";
 import SettingForm from "../../../Pages/Setting/SettingForm";
 import { CapacityBar } from "../../../Pages/Setting/StorageSetting";
 import GroupSelectionInput from "../../Common/GroupSelectionInput";
-import { NoMarginHelperText } from "../../Settings/Settings";
 import { UserDialogContext } from "./UserDialog";
 
 const UserForm = ({ reload, setLoading }: { reload: () => void; setLoading: (loading: boolean) => void }) => {
@@ -181,12 +180,12 @@ const UserForm = ({ reload, setLoading }: { reload: () => void; setLoading: (loa
             </SettingForm>
             <SettingForm title={t("user.password")} noContainer lgWidth={6}>
               <DenseFilledTextField
-                placeholder={t("user.passwordDes")}
                 fullWidth
                 value={values.password ?? ""}
                 slotProps={{
                   htmlInput: {
                     minLength: 6,
+                    "aria-label": t("user.password"),
                   },
                 }}
                 onChange={onPasswordChange}

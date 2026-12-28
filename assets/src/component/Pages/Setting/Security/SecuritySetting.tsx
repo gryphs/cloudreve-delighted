@@ -253,7 +253,7 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
   };
 
   return (
-    <Stack spacing={3}>
+    <Stack className="delighted-enter delighted-interactions" spacing={3}>
       <Identity />
       <SettingForm title={t("login.password")} lgWidth={5}>
         <Collapse in={!showResetPassword}>

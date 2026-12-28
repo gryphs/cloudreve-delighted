@@ -1,16 +1,15 @@
-import { Alert, FormControl, FormControlLabel, Switch, Typography } from "@mui/material";
+import { FormControl, FormControlLabel, Switch } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useCallback, useContext, useMemo, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { testNode } from "../../../../api/api";
 import { Node, NodeStatus, NodeType } from "../../../../api/dashboard";
 import { useAppDispatch } from "../../../../redux/hooks";
 import { DefaultCloseAction } from "../../../Common/Snackbar/snackbar";
 import { DenseFilledTextField, SecondaryButton } from "../../../Common/StyledComponents";
 import SettingForm from "../../../Pages/Setting/SettingForm";
-import { Code } from "../../../Common/Code.tsx";
 import { EndpointInput } from "../../Common/EndpointInput";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../../Settings/Settings";
 import { NodeSettingContext } from "./NodeSettingWrapper";
 const BasicInfoSection = () => {
   const { t } = useTranslation("dashboard");
@@ -78,16 +77,8 @@ const BasicInfoSection = () => {
   }, [dispatch, values]);
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("policy.basicInfo")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("policy.basicInfo")}>
       <SettingSectionContent>
-        {values.type === NodeType.master && (
-          <SettingForm lgWidth={5}>
-            <Alert severity="info">{t("node.thisIsMasterNodes")}</Alert>
-          </SettingForm>
-        )}
         <SettingForm lgWidth={5}>
           <FormControl fullWidth>
             <FormControlLabel
@@ -95,13 +86,11 @@ const BasicInfoSection = () => {
               control={<Switch checked={isActive} onChange={onStatusChange} />}
               label={t("node.enableNode")}
             />
-            <NoMarginHelperText>{t("node.enableNodeDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         <SettingForm title={t("node.name")} lgWidth={5}>
           <FormControl fullWidth>
             <DenseFilledTextField required value={values.name} onChange={onNameChange} />
-            <NoMarginHelperText>{t("node.nameNode")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         <SettingForm title={t("node.type")} lgWidth={5}>
@@ -121,15 +110,11 @@ const BasicInfoSection = () => {
                   onChange={onServerChange}
                   variant={"outlined"}
                 />
-                <NoMarginHelperText>{t("node.serverDes")}</NoMarginHelperText>
               </FormControl>
             </SettingForm>
             <SettingForm title={t("node.slaveSecret")} lgWidth={5}>
               <FormControl fullWidth>
                 <DenseFilledTextField required value={values.slave_key} onChange={onSlaveKeyChange} />
-                <NoMarginHelperText>
-                  <Trans i18nKey="node.slaveSecretDes" ns="dashboard" components={[<Code />, <Code />]} />
-                </NoMarginHelperText>
               </FormControl>
             </SettingForm>
           </>
@@ -149,7 +134,6 @@ const BasicInfoSection = () => {
               value={values.weight}
               onChange={onWeightChange}
             />
-            <NoMarginHelperText>{t("node.loadBalancerRankDes")}</NoMarginHelperText>
           </FormControl>
         </SettingForm>
         {values.type === NodeType.slave && (

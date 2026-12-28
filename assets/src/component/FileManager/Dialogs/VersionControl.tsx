@@ -6,7 +6,6 @@ import {
   IconButton,
   ListItemText,
   Menu,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -31,6 +30,7 @@ import { openViewers } from "../../../redux/thunks/viewer";
 import SessionManager from "../../../session";
 import { sizeToString } from "../../../util";
 import AutoHeight from "../../Common/AutoHeight";
+import LoadingCircle from "../../Common/LoadingCircle";
 import { NoWrapTableCell, StyledTableContainerPaper } from "../../Common/StyledComponents";
 import TimeBadge from "../../Common/TimeBadge";
 import { AnonymousUser } from "../../Common/User/UserAvatar";
@@ -184,16 +184,21 @@ function VersionDialog({ target, accountId }: { target: FileResponse; accountId?
         )}
       </Menu>
       <DraggableDialog
-        title={t("fileManager.manageVersions")}
+        title={
+          <>
+            {t("fileManager.manageVersions")} · <bdi>{target.name}</bdi>
+          </>
+        }
         loading={loading}
         dialogProps={{
+          className: "delighted-interactions",
           open: true,
           onClose: () => dispatch(closeVersionControlDialog()),
           fullWidth: true,
           fullScreen: mobile,
           maxWidth: "md",
           "aria-labelledby": "draggable-dialog-title",
-          "aria-describedby": "version-filename",
+          sx: { "& .MuiDialogTitle-root": { overflowWrap: "anywhere" } },
         }}
       >
         <DialogContent
@@ -202,11 +207,8 @@ function VersionDialog({ target, accountId }: { target: FileResponse; accountId?
           aria-busy={loading || detail === undefined}
           sx={{ px: { xs: 1.5, sm: 3 } }}
         >
-          <Typography id="version-filename" variant="subtitle2" sx={{ mb: 1.5, overflowWrap: "anywhere" }}>
-            {target.name}
-          </Typography>
           <AutoHeight>
-            {detail === undefined && <Skeleton height={60} />}
+            {detail === undefined && <LoadingCircle aria-label={t("fileManager.manageVersions")} sx={{ my: 2 }} />}
             {detail === null && (
               <Alert
                 severity="warning"
@@ -235,7 +237,7 @@ function VersionDialog({ target, accountId }: { target: FileResponse; accountId?
               </Typography>
             )}
             {!!versions.length && (
-              <TableContainer component={StyledTableContainerPaper}>
+              <TableContainer className="delighted-enter" component={StyledTableContainerPaper}>
                 <Table
                   size="small"
                   aria-label={t("fileManager.manageVersions")}

@@ -6,7 +6,6 @@ import {
   Box,
   ButtonBase,
   IconButton,
-  Skeleton,
   Stack,
   Table,
   TableBody,
@@ -22,6 +21,7 @@ import React, { ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AuditPage, AuditRecord } from "../../../api/activity";
 import { copyToClipboard } from "../../../util";
+import LoadingCircle from "../../Common/LoadingCircle";
 import FileTypeIcon from "../../FileManager/Explorer/FileTypeIcon";
 import { Person, Status, mono, useSubject } from "./Record";
 import { AuditQuery, ChangeQuery } from "./useAudit";
@@ -363,15 +363,11 @@ export default function AuditTable({ reports, query, change, loading, data, labe
               </TableCell>
             </TableRow>
           ) : loading ? (
-            Array.from({ length: 6 }, (_, i) => (
-              <TableRow key={i}>
-                {columns.map((col) => (
-                  <TableCell key={col.field}>
-                    <Skeleton width="80%" height={36} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
+            <TableRow>
+              <TableCell colSpan={columns.length} sx={{ borderBottom: 0 }}>
+                <LoadingCircle aria-label={t(reports ? "nav.abuseReport" : "nav.events")} sx={{ my: 4 }} />
+              </TableCell>
+            </TableRow>
           ) : (
             data?.items.map((r) => (
               <TableRow key={r.id} hover onClick={() => select(r)}>

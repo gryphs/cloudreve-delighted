@@ -1,9 +1,9 @@
 import { LoadingButton } from "@mui/lab";
-import { Box, Divider, FormControl, Link, Typography } from "@mui/material";
+import { Box, Divider, FormControl, Link, Typography, useMediaQuery } from "@mui/material";
 import i18next from "i18next";
 import { useSnackbar } from "notistack";
 import { useEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 import { sendSinUp } from "../../../api/api.ts";
@@ -33,12 +33,13 @@ const signUpPhaseSettings: Record<SignUpPhase, signUpPhaseProps> = {
     title: "login.createNewAccount",
   },
   [SignUpPhase.EmailActivation]: {
-    title: "login.lastStep",
+    title: "login.activateTitle",
   },
 };
 
 const SignUp = () => {
   const { t } = useTranslation();
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const { reg_captcha } = useAppSelector((state) => state.siteConfig.login.config);
   const tos = useAppSelector((state) => state.siteConfig.login.config.tos_url);
   const privacyPolicy = useAppSelector((state) => state.siteConfig.login.config.privacy_policy_url);
@@ -108,17 +109,13 @@ const SignUp = () => {
   };
 
   return (
-    <Box>
+    <Box className="delighted-interactions">
       <PageTitle title={t("login.signUp")} />
       <Box sx={{ overflow: "hidden" }}>
         <Typography variant={"h6"}>{t(signUpPhaseSettings[phase].title)}</Typography>
         <Box component={"form"} sx={{ mt: 1 }} onSubmit={submit}>
           <SwitchTransition>
-            <CSSTransition
-              addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
-              classNames="side"
-              key={phase}
-            >
+            <CSSTransition timeout={reduceMotion ? 0 : 180} classNames="side" key={phase}>
               <Box>
                 {phase === SignUpPhase.EmailActivation && (
                   <Box
@@ -136,14 +133,8 @@ const SignUp = () => {
                         color: (t) => t.palette.action.disabled,
                       }}
                     />
-                    <Typography
-                      sx={{
-                        mt: 3,
-                      }}
-                      variant={"body2"}
-                      color={"textSecondary"}
-                    >
-                      {t("application:login.activateDescription")}
+                    <Typography variant="body2" sx={{ mt: 2, overflowWrap: "anywhere" }}>
+                      {email}
                     </Typography>
                   </Box>
                 )}
@@ -213,11 +204,9 @@ const SignUp = () => {
                       <span>{t("login.signUp")}</span>
                     </LoadingButton>
                     <Box sx={{ mt: 2, typography: "body2", textAlign: "center" }}>
-                      <Trans
-                        ns={"application"}
-                        i18nKey={"login.haveAccountSignInNow"}
-                        components={[<Link underline="hover" component={RouterLink} to="/session" />]}
-                      />
+                      <Link underline="hover" component={RouterLink} to="/session">
+                        {t("login.signIn")}
+                      </Link>
                     </Box>
                     {showFooter && (
                       <>

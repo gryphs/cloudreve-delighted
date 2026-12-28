@@ -93,6 +93,12 @@ export function AppliedFilters({ params, onChange, advancedOnly }: AppliedFilter
       });
     return [{ label: summary(condition, t), remove: () => onChange(searchParams(others)) }];
   });
+  if (params.name?.length && params.name_op_or) {
+    chips.push({ label: t("searchFilters.matchAny"), remove: () => onChange({ ...params, name_op_or: false }) });
+  }
+  if (params.name?.length && !params.case_folding) {
+    chips.push({ label: t("searchFilters.matchCase"), remove: () => onChange({ ...params, case_folding: true }) });
+  }
   if (!chips.length) return null;
   return (
     <Stack direction="row" spacing={0.75} sx={{ minWidth: 0, overflowX: "auto", px: 0.25, py: 0.5 }}>

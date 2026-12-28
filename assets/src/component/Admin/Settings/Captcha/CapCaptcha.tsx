@@ -1,10 +1,9 @@
-import { Trans, useTranslation } from "react-i18next";
-import { FormControl, Link, Stack, ListItemText } from "@mui/material";
+import { useTranslation } from "react-i18next";
+import { FormControl, Stack, ListItemText } from "@mui/material";
 import SettingForm from "../../../Pages/Setting/SettingForm.tsx";
 import { DenseFilledTextField, DenseSelect } from "../../../Common/StyledComponents.tsx";
 import { SquareMenuItem } from "../../../FileManager/ContextMenu/ContextMenu.tsx";
 import * as React from "react";
-import { NoMarginHelperText } from "../Settings.tsx";
 
 export interface CapCaptchaProps {
   values: {
@@ -29,13 +28,6 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             placeholder="https://cap.example.com"
             required
           />
-          <NoMarginHelperText>
-            <Trans
-              i18nKey="settings.capInstanceURLDes"
-              ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
-            />
-          </NoMarginHelperText>
         </FormControl>
       </SettingForm>
       <SettingForm title={t("settings.capSiteKey")} lgWidth={5}>
@@ -49,13 +41,6 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             }
             required
           />
-          <NoMarginHelperText>
-            <Trans
-              i18nKey="settings.capSiteKeyDes"
-              ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
-            />
-          </NoMarginHelperText>
         </FormControl>
       </SettingForm>
       <SettingForm title={t("settings.capSecretKey")} lgWidth={5}>
@@ -70,13 +55,6 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
             type="password"
             required
           />
-          <NoMarginHelperText>
-            <Trans
-              i18nKey="settings.capSecretKeyDes"
-              ns={"dashboard"}
-              components={[<Link key={0} href={"https://capjs.js.org/guide/capd/"} target={"_blank"} />]}
-            />
-          </NoMarginHelperText>
         </FormControl>
       </SettingForm>
       <SettingForm title={t("settings.capAssetServer")} lgWidth={5}>
@@ -117,15 +95,6 @@ const CapCaptcha = ({ values, setSettings }: CapCaptchaProps) => {
               </ListItemText>
             </SquareMenuItem>
           </DenseSelect>
-          <NoMarginHelperText>
-            <Trans
-              i18nKey="settings.capAssetServerDes"
-              ns={"dashboard"}
-              components={[
-                <Link key={0} href={"https://capjs.js.org/guide/capd/options.html#asset-server"} target={"_blank"} />,
-              ]}
-            />
-          </NoMarginHelperText>
         </FormControl>
       </SettingForm>
     </Stack>

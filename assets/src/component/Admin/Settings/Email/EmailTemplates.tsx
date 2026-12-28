@@ -12,7 +12,6 @@ import EmailTemplateEditor from "./EmailTemplateEditor.tsx";
 interface EmailTemplate {
   key: string;
   title: string;
-  description: string;
   magicVars: MagicVar[];
 }
 
@@ -81,7 +80,6 @@ const EmailTemplates: React.FC = () => {
     {
       key: "mail_activation_template",
       title: "activationEmailTemplate",
-      description: "activationEmailTemplateDes",
       magicVars: [
         ...commonMagicVars,
         ...userMagicVars,
@@ -96,7 +94,6 @@ const EmailTemplates: React.FC = () => {
     {
       key: "mail_reset_template",
       title: "resetPasswordEmailTemplate",
-      description: "resetPasswordEmailTemplateDes",
       magicVars: [
         ...commonMagicVars,
         ...userMagicVars,
@@ -110,10 +107,7 @@ const EmailTemplates: React.FC = () => {
   ];
 
   return (
-    <SettingSection>
-      <Typography variant="h6" gutterBottom>
-        {t("settings.emailTemplates")}
-      </Typography>
+    <SettingSection className="delighted-interactions" role="group" aria-label={t("settings.emailTemplates")}>
       <SettingSectionContent>
         <Box>
           {templateSettings.map((template) => (
@@ -122,9 +116,6 @@ const EmailTemplates: React.FC = () => {
                 <Typography>{t("settings." + template.title)}</Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ display: "block" }}>
-                <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-                  {t("settings." + template.description)}{" "}
-                </Typography>
                 <SettingForm noContainer lgWidth={12}>
                   <Box sx={{ width: "100%" }}>
                     <EmailTemplateEditor

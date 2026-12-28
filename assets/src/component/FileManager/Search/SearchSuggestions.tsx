@@ -1,4 +1,4 @@
-import { Box, Divider, Typography } from "@mui/material";
+import { Box, Divider } from "@mui/material";
 import Fuse from "fuse.js";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -52,11 +52,8 @@ function FullTextSuggestions({ query, accountId }: SuggestionProps) {
 
   if (!results.length && !loading) return null;
   return (
-    <>
+    <Box className="delighted-enter" role="group" aria-label={t("navbar.fullTextSearch")}>
       <Divider />
-      <Typography variant="body2" color="text.secondary" sx={{ px: 3, pt: 1.5, fontWeight: 600 }}>
-        {t("navbar.fullTextSearch")}
-      </Typography>
       <FullTextSearchResultList
         results={results}
         loading={loading}
@@ -67,7 +64,7 @@ function FullTextSuggestions({ query, accountId }: SuggestionProps) {
           setOffset(next);
         }}
       />
-    </>
+    </Box>
   );
 }
 
@@ -96,13 +93,10 @@ function Suggestions({ query, accountId }: SuggestionProps) {
     <Box>
       {fullText && <FullTextSuggestions query={query} accountId={accountId} />}
       {files.length > 0 && (
-        <>
+        <Box className="delighted-enter" role="group" aria-label={t("navbar.recentlyViewed")}>
           <Divider />
-          <Typography variant="body2" color="text.secondary" sx={{ px: 3, pt: 1.5, fontWeight: 600 }}>
-            {t("navbar.recentlyViewed")}
-          </Typography>
           <FuzzySearchResult keyword={query} files={files} />
-        </>
+        </Box>
       )}
     </Box>
   );

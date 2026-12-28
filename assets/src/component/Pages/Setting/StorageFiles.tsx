@@ -67,22 +67,22 @@ function StorageList({ accountId, view, query, setQuery }: StorageListProps) {
         </Alert>
       )}
       {!!files.length && (
-        <>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            {t(`storageUsage.${view}Hint`)}
-          </Typography>
-          <Box component="ul" sx={{ p: 0, m: 0, listStyle: "none" }} aria-label={t(`storageUsage.${view}`)}>
-            {files.map((file) => (
-              <StorageRow
-                key={file.id}
-                file={file}
-                view={view}
-                disabled={busy || paging.status === "loading"}
-                open={(action) => navigate(file.id, action)}
-              />
-            ))}
-          </Box>
-        </>
+        <Box
+          className="delighted-enter"
+          component="ul"
+          sx={{ p: 0, m: 0, listStyle: "none" }}
+          aria-label={t(`storageUsage.${view}`)}
+        >
+          {files.map((file) => (
+            <StorageRow
+              key={file.id}
+              file={file}
+              view={view}
+              disabled={busy || paging.status === "loading"}
+              open={(action) => navigate(file.id, action)}
+            />
+          ))}
+        </Box>
       )}
     </WorkspacePanel>
   );

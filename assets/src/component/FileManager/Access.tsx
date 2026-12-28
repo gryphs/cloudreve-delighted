@@ -12,11 +12,9 @@ import {
   IconButton,
   ListItemButton,
   ListItemText,
-  ListSubheader,
   Menu,
   MenuItem,
   TextField,
-  Typography,
 } from "@mui/material";
 import ArrowDropDown from "@mui/icons-material/ArrowDropDown";
 import CheckRounded from "@mui/icons-material/CheckRounded";
@@ -48,7 +46,6 @@ export default function Access({
   const { t } = useTranslation();
   const common = useMemo<RulesNames>(() => ({ guest: t("delighted.guest"), everyone: t("delighted.everyone") }), [t]);
   const labels = sharePermissions.map((p) => t(p === "comment" ? "discussion.comment" : "delighted." + p));
-  const hints = sharePermissions.map((p) => t(p === "comment" ? "discussion.commentHint" : "delighted." + p + "Hint"));
   const rules = accessRules(value);
   const dispatch = useAppDispatch();
   const [key, setKey] = useState("");
@@ -87,7 +84,7 @@ export default function Access({
   }, [query, groups, common, dispatch]);
   const labelFor = (id: string) => common[id] ?? groups[id] ?? names[id] ?? id;
   return (
-    <Box sx={{ pb: 1 }}>
+    <Box className="delighted-interactions" sx={{ pb: 1 }}>
       <Autocomplete
         size="medium"
         value={null}
@@ -112,12 +109,14 @@ export default function Access({
       {[false, true].map((general) => {
         const keys = Object.keys(rules).filter((k) => Object.prototype.hasOwnProperty.call(common, k) === general);
         return keys.length ? (
-          <Box key={String(general)}>
-            <Typography fontWeight={600} gutterBottom variant="body2" sx={{ mt: 2 }}>
-              {general ? t("delighted.general") : t("delighted.precise")}
-            </Typography>
+          <Box
+            key={String(general)}
+            role="group"
+            aria-label={t(general ? "delighted.general" : "delighted.precise")}
+            sx={{ mt: 1 }}
+          >
             {keys.map((k) => (
-              <Box display="flex" key={k} alignItems="center">
+              <Box className="delighted-enter" display="flex" key={k} alignItems="center">
                 {!general && !k.startsWith("group:") ? (
                   <UserAvatar
                     uid={k}
@@ -170,6 +169,7 @@ export default function Access({
         ) : null;
       })}
       <Menu
+        className="delighted-interactions"
         open={!!anchor}
         anchorEl={anchor}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
@@ -191,9 +191,6 @@ export default function Access({
           </MenuItem>
         ))}
         <Divider />
-        <ListSubheader disableSticky sx={{ lineHeight: "32px", fontSize: 13 }}>
-          {t("discussion.custom")}
-        </ListSubheader>
         {labels.map((label, i) =>
           !canSetPermission(sharePermissions[i], !!single, guest, restrictGuests) ? null : (
             <MenuItem
@@ -203,7 +200,7 @@ export default function Access({
                 width: 340,
                 maxWidth: "calc(100vw - 32px)",
                 whiteSpace: "normal",
-                alignItems: "flex-start",
+                alignItems: "center",
                 gap: 1,
               }}
               onClick={() => change({ ...rules, [key]: togglePermission(rules[key], i) })}
@@ -213,7 +210,7 @@ export default function Access({
                 slotProps={{ input: { "aria-label": label } }}
                 checked={!!(rules[key] & (1 << i))}
               />
-              <ListItemText primary={label} secondary={hints[i]} />
+              <ListItemText primary={label} />
             </MenuItem>
           ),
         )}

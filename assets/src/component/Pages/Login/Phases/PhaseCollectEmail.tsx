@@ -1,6 +1,6 @@
 import { Box, Divider, FormControl, Link, Stack } from "@mui/material";
 import { useEffect } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 import { LoginResponse } from "../../../../api/user.ts";
 import { useAppSelector } from "../../../../redux/hooks.ts";
@@ -85,11 +85,9 @@ const PhaseCollectEmail = ({ email, setEmail, control, onOAuthPasskeyLogin }: Ph
       {control?.back}
       {register_enabled && (
         <Box sx={{ mt: 2, typography: "body2", textAlign: "center" }}>
-          <Trans
-            ns={"application"}
-            i18nKey={"login.noAccountSignupNow"}
-            components={[<Link underline="hover" component={RouterLink} to="/session/signup" />]}
-          />
+          <Link underline="hover" component={RouterLink} to="/session/signup">
+            {t("login.signUp")}
+          </Link>
         </Box>
       )}
       {showFooter && (

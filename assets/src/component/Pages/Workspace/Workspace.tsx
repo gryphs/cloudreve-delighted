@@ -51,7 +51,11 @@ export function Workspace() {
   return (
     <PageContainer>
       <PageTitle title={t("workspace.title")} />
-      <Container maxWidth="lg" sx={{ containerType: "inline-size", my: { xs: -2, sm: -1 } }}>
+      <Container
+        className="delighted-interactions"
+        maxWidth="lg"
+        sx={{ containerType: "inline-size", my: { xs: -2, sm: -1 } }}
+      >
         <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: 24, sm: 30 }, mb: 1 }}>
           {t("workspace.title")}
         </Typography>

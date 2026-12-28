@@ -1,4 +1,4 @@
-import { Alert, AlertTitle, Checkbox, DialogContent, Stack, Typography } from "@mui/material";
+import { Alert, Checkbox, DialogContent, Stack, Typography } from "@mui/material";
 import { useSnackbar } from "notistack";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,7 +10,6 @@ import { DenseFilledTextField, SmallFormControlLabel } from "../../Common/Styled
 import DraggableDialog from "../../Dialogs/DraggableDialog";
 import SettingForm from "../../Pages/Setting/SettingForm";
 import SinglePolicySelectionInput from "../Common/SinglePolicySelectionInput";
-import { NoMarginHelperText } from "../Settings/Settings";
 import UserSearchInput from "./UserSearchInput";
 // TODO: Add API call for creating import task
 
@@ -98,6 +97,7 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
       showActions
       showCancel
       dialogProps={{
+        className: "delighted-interactions",
         open,
         onClose,
         fullWidth: true,
@@ -113,12 +113,8 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
           }}
         >
           <Stack spacing={2}>
-            <Alert severity="info" sx={{ fontSize: (theme) => theme.typography.body2.fontSize }}>
-              {t("file.importExternalFolderDes")}
-            </Alert>
             <Alert severity="warning" sx={{ fontSize: (theme) => theme.typography.body2.fontSize }}>
-              <AlertTitle>{t("file.importWarning")}</AlertTitle>
-              <ul style={{ paddingInlineStart: "20px" }}>
+              <ul style={{ margin: 0, paddingInlineStart: "20px" }}>
                 {(t("file.importWarnings", { returnObjects: true }) as string[]).map((warning, index) => (
                   <li key={index}>{warning.toString()}</li>
                 ))}
@@ -126,7 +122,6 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
             </Alert>
             <SettingForm lgWidth={12} title={t("file.storagePolicy")}>
               <SinglePolicySelectionInput value={formState.storagePolicyId} onChange={handlePolicyChange} />
-              <NoMarginHelperText>{t("file.storagePolicyDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm lgWidth={12} title={t("file.srcFolderPath")}>
               <DenseFilledTextField
@@ -136,11 +131,9 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
                 value={formState.externalPath}
                 onChange={(e) => setFormState({ ...formState, externalPath: e.target.value })}
               />
-              <NoMarginHelperText>{t("file.selectSrcDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm lgWidth={12} title={t("file.targetUser")}>
               <UserSearchInput onUserSelected={handleUserSelected} label={t("file.searchUser")} required />
-              <NoMarginHelperText>{t("file.targetUserDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm lgWidth={12} title={t("file.dstFolderPath")}>
               <DenseFilledTextField
@@ -150,7 +143,6 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
                 onChange={(e) => setFormState({ ...formState, targetPath: e.target.value })}
                 placeholder={"/"}
               />
-              <NoMarginHelperText>{t("file.dstFolderPathDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm lgWidth={12}>
               <SmallFormControlLabel
@@ -164,7 +156,6 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
                 labelPlacement="end"
                 label={<Typography variant="body2">{t("file.recursivelyImport")}</Typography>}
               />
-              <NoMarginHelperText>{t("file.recursivelyImportDes")}</NoMarginHelperText>
             </SettingForm>
             <SettingForm lgWidth={12}>
               <SmallFormControlLabel
@@ -178,7 +169,6 @@ export const ImportFileDialog = ({ open, onClose }: ImportFileDialogProps) => {
                 labelPlacement="end"
                 label={<Typography variant="body2">{t("file.extractMediaMeta")}</Typography>}
               />
-              <NoMarginHelperText>{t("file.extractMediaMetaDes")}</NoMarginHelperText>
             </SettingForm>
           </Stack>
         </form>

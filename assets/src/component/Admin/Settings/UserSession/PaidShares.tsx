@@ -9,8 +9,8 @@ export default function PaidShares() {
   const { values, setSettings } = useContext(SettingContext);
   const enabled = values.stripe_enabled === "1";
   return (
-    <SettingForm title={t("delighted.paidShare")} lgWidth={5}>
-      <Stack spacing={2} sx={{ pt: 1.5 }}>
+    <SettingForm lgWidth={5}>
+      <Stack spacing={2} role="group" aria-label={t("delighted.paidShare")}>
         <TextField
           size="small"
           type="number"
@@ -19,7 +19,6 @@ export default function PaidShares() {
           slotProps={{ htmlInput: { min: 0, max: 100, step: 1 } }}
           required
           onChange={(e) => setSettings({ share_seller_percent: e.target.value })}
-          helperText={t("delighted.sellerHelp")}
         />
         <FormControlLabel
           sx={{ mx: 0 }}
@@ -28,8 +27,8 @@ export default function PaidShares() {
         />
         {enabled && (
           <>
-            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-              {t("delighted.checkoutHelp")} <code>{location.origin}/api/v4/payment/stripe/webhook</code>
+            <Typography component="code" variant="body2" sx={{ overflowWrap: "anywhere" }}>
+              {location.origin}/api/v4/payment/stripe/webhook
             </Typography>
             {["stripe_secret", "stripe_webhook"].map((key) => (
               <TextField
@@ -38,7 +37,6 @@ export default function PaidShares() {
                 size="small"
                 autoComplete="new-password"
                 label={t("delighted." + key)}
-                helperText={t("delighted.blankSecret")}
                 value={values[key] ?? ""}
                 onChange={(e) => setSettings({ [key]: e.target.value })}
               />
@@ -64,7 +62,6 @@ export default function PaidShares() {
               slotProps={{ htmlInput: { min: 1, max: 99999999, step: 1 } }}
               required
               onChange={(e) => setSettings({ stripe_unit: e.target.value })}
-              helperText={t("delighted.unitHelp")}
             />
           </>
         )}

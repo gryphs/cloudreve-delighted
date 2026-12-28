@@ -1,0 +1,78 @@
+.delighted-enter:not([hidden]) {
+  animation: delighted-enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes delighted-enter {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+.delighted-interactions
+  :is(.MuiButtonBase-root, .MuiChip-clickable, .MuiOutlinedInput-notchedOutline, .MuiTableRow-hover),
+.delighted-surface {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease,
+    scale 140ms ease;
+}
+
+.delighted-interactions :is(.MuiButton-root, .MuiIconButton-root, .MuiChip-clickable):not(.Mui-disabled):active,
+.delighted-surface:active {
+  scale: 0.97;
+}
+
+.delighted-interactions .MuiTabs-indicator {
+  transition:
+    left 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    right 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.delighted-interactions .MuiAccordionSummary-expandIconWrapper {
+  transition: transform 180ms ease;
+}
+
+.delighted-interactions .MuiChip-root {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    scale 140ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delighted-enter:not([hidden]) {
+    animation: none;
+  }
+
+  .delighted-interactions
+    :is(
+      .MuiButtonBase-root,
+      .MuiChip-root,
+      .MuiOutlinedInput-notchedOutline,
+      .MuiTableRow-hover,
+      .MuiTabs-indicator,
+      .MuiAccordionSummary-expandIconWrapper,
+      .MuiCollapse-root,
+      .MuiDialog-paper,
+      .MuiPopover-paper,
+      .MuiBackdrop-root
+    ),
+  .delighted-surface {
+    transition: none !important;
+  }
+
+  .delighted-interactions :is(.MuiButton-root, .MuiIconButton-root, .MuiChip-clickable):not(.Mui-disabled):active,
+  .delighted-surface:active {
+    scale: none;
+  }
+}

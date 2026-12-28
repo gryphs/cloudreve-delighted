@@ -199,6 +199,7 @@ const Photopea = () => {
         }
         fullScreenToggle
         dialogProps={{
+          className: "delighted-interactions",
           open: !!(viewerState && viewerState.open),
           onClose: onClose,
           fullWidth: true,
@@ -206,6 +207,7 @@ const Photopea = () => {
         }}
       >
         <Menu
+          className="delighted-interactions"
           anchorEl={anchorEl}
           open={Boolean(anchorEl)}
           onClose={() => setAnchorEl(null)}

@@ -1,5 +1,5 @@
 import Close from "@mui/icons-material/Close";
-import { Box, Button, IconButton, Link, ListItemText, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, IconButton, Link, ListItemText, MenuItem, Stack, TextField } from "@mui/material";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
@@ -9,7 +9,7 @@ import { PolicyType } from "../../../api/explorer";
 import { useAppDispatch } from "../../../redux/hooks";
 import { DenseFilledTextField } from "../../Common/StyledComponents";
 import SettingForm from "../../Pages/Setting/SettingForm";
-import { NoMarginHelperText, SettingSection, SettingSectionContent } from "../Settings/Settings";
+import { SettingSection, SettingSectionContent } from "../Settings/Settings";
 import type { AddWizardProps } from "./AddWizardDialog";
 
 export function Balance({ policy, change }: { policy: StoragePolicy; change: (p: StoragePolicy) => void }) {
@@ -35,10 +35,7 @@ export function Balance({ policy, change }: { policy: StoragePolicy; change: (p:
   const width = policy.id ? 5 : 12;
   return (
     <Stack spacing={4}>
-      <SettingSection>
-        <Typography variant="h6" gutterBottom>
-          {t("policy.basicInfo")}
-        </Typography>
+      <SettingSection className="delighted-interactions" role="group" aria-label={t("policy.basicInfo")}>
         <SettingSectionContent>
           <SettingForm title={t("policy.name")} lgWidth={width}>
             <DenseFilledTextField
@@ -48,24 +45,18 @@ export function Balance({ policy, change }: { policy: StoragePolicy; change: (p:
               slotProps={{ htmlInput: { "aria-label": t("policy.name"), pattern: ".*\\S.*" } }}
               onChange={(e) => change({ ...policy, name: e.target.value })}
             />
-            <NoMarginHelperText>{t("policy.policyName")}</NoMarginHelperText>
           </SettingForm>
         </SettingSectionContent>
       </SettingSection>
-      <SettingSection>
-        <Typography variant="h6" gutterBottom>
-          {t("policy.childPolicy")}
-        </Typography>
+      <SettingSection className="delighted-interactions" role="group" aria-label={t("policy.childPolicy")}>
         <SettingSectionContent>
           <SettingForm lgWidth={width}>
             <Stack spacing={1.5}>
-              <Typography variant="body2" color="text.secondary">
-                {t("policy.loadBalanceDes")}
-              </Typography>
               {rows.map(({ id, weight }, i) => {
                 const child = options.find((o) => o.id === id);
                 return (
                   <Stack
+                    className="delighted-enter"
                     key={id}
                     direction="row"
                     spacing={1}

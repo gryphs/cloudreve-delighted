@@ -5,7 +5,6 @@ import {
   Button,
   Chip,
   DialogContent,
-  LinearProgress,
   Link,
   List,
   ListItemButton,
@@ -19,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { ActivityEvent, fileActions } from "../../api/activity";
 import { send } from "../../api/request";
 import { useAppDispatch } from "../../redux/hooks";
+import LoadingCircle from "../Common/LoadingCircle";
 import UserAvatar from "../Common/User/UserAvatar";
 import DraggableDialog from "../Dialogs/DraggableDialog";
 import InPrivate from "../Icons/InPrivate";
@@ -78,7 +78,7 @@ export default function Activity({ file, uri }: { file: string; uri?: string }) 
           </MenuItem>
         ))}
       </Select>
-      <Box sx={{ height: 4, mt: 1 }}>{loading && <LinearProgress />}</Box>
+      {loading && <LoadingCircle aria-label={t("fileManager.activity")} sx={{ my: 2 }} />}
       {failed ? (
         <Alert
           severity="error"
@@ -88,7 +88,7 @@ export default function Activity({ file, uri }: { file: string; uri?: string }) 
         </Alert>
       ) : (
         !loading && (
-          <List disablePadding>
+          <List className="delighted-enter delighted-interactions" disablePadding>
             {items.map((r) => (
               <ListItemButton key={r.id} onClick={() => select(r)} sx={{ gap: 1.5, py: 1.25, px: 0, borderRadius: 1 }}>
                 {r.actor_user ? (

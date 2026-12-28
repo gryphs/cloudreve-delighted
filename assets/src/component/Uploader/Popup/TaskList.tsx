@@ -2,12 +2,10 @@ import React, { useMemo, useState } from "react";
 import {
   Accordion,
   AccordionDetails,
-  alpha,
   AppBar,
   Box,
   Dialog,
   DialogContent,
-  Fade,
   IconButton,
   Slide,
   SlideProps,
@@ -16,7 +14,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { lighten, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import UploadTask from "./UploadTask.tsx";
 import MoreActions from "./MoreActions.js";
@@ -26,6 +24,7 @@ import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../redux/hooks.ts";
 import { defaultPath } from "../../../hooks/useNavigation.tsx";
 import SessionManager, { UserSettings } from "../../../session";
+import LoadingCircle from "../../Common/LoadingCircle.tsx";
 import Nothing from "../../Common/Nothing.tsx";
 import Dismiss from "../../Icons/Dismiss.tsx";
 import MoreHorizontal from "../../Icons/MoreHorizontal.tsx";
@@ -148,32 +147,6 @@ export default function TaskList({
     func(e);
   };
 
-  const progressBar = useMemo(
-    () =>
-      progress && progress.totalSize > 0 ? (
-        <Fade in={progress.totalSize > 0 && !expanded}>
-          <div>
-            <Box
-              sx={{
-                backgroundColor:
-                  theme.palette.mode === "light"
-                    ? lighten(theme.palette.primary.main, 0.8)
-                    : alpha(theme.palette.primary.main, 0.18),
-                width: (progress.processedSize / progress.totalSize) * 100 + "%",
-                transition: "width .4s linear",
-                zIndex: -1,
-                height: "100%",
-                position: "absolute",
-                left: 0,
-                top: 0,
-              }}
-            />
-          </div>
-        </Fade>
-      ) : null,
-    [progress, expanded, theme],
-  );
-
   const list = useMemo(() => {
     const currentList = taskList.filter(filters[filter]).sort(sorters[sorter]);
     if (currentList.length === 0) {
@@ -242,6 +215,7 @@ export default function TaskList({
         cleanFinished={() => setUploaders((u) => u.filter(filters["ongoing"]))}
       />
       <StyledDialog
+        className="delighted-interactions"
         fullScreen={fullScreen}
         open={open}
         onClose={close}
@@ -271,7 +245,6 @@ export default function TaskList({
               cursor: "pointer",
             }}
           >
-            {progressBar}
             <Toolbar disableGutters sx={{ px: 1, minHeight: "52px!important" }}>
               <Tooltip title={t("hideTaskList")}>
                 <IconButton color="inherit" onClick={stopPop(() => close(null, ""))} aria-label="Close">
@@ -289,6 +262,16 @@ export default function TaskList({
               >
                 {t("uploadTasks")}
               </Typography>
+              {!expanded && progress && progress.totalSize > 0 && (
+                <Box className="delighted-enter" sx={{ mx: 1, flexShrink: 0 }}>
+                  <LoadingCircle
+                    aria-label={t("uploadTasks")}
+                    variant="determinate"
+                    value={Math.min(100, (progress.processedSize / progress.totalSize) * 100)}
+                    size={22}
+                  />
+                </Box>
+              )}
               <Box sx={{ display: "flex", gap: 1 }}>
                 <Tooltip title={t("moreActions")}>
                   <IconButton color="inherit" onClick={stopPop(handleActionClick)}>
