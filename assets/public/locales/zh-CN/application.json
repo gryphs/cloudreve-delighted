@@ -422,6 +422,7 @@
     "manageDirectLinks": "管理直链",
     "deleteLinkConfirm": "确定要删除此直链吗？",
     "directLinkNotFound": "你查找的直链已经不存在。",
+    "remoteFileChange": "文件已更改或无法访问。重新打开前，请先另存当前修改。",
     "versionNotFound": "你查找的版本已经不存在。",
     "deleteVersionWarning": "确定要删除此版本吗？此操作无法撤销。",
     "setAsCurrent": "设为当前版本",

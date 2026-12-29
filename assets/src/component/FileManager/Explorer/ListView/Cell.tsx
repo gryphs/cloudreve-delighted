@@ -86,6 +86,7 @@ export interface ThumbPopoverProps {
 
 export const ThumbPopover = memo((props: ThumbPopoverProps) => {
   const { t } = useTranslation();
+  const fmIndex = useContext(FmIndexContext);
   const {
     file,
     popupState: { open, ...rest },
@@ -98,21 +99,23 @@ export const ThumbPopover = memo((props: ThumbPopoverProps) => {
   const [thumbSrc, setThumbSrc] = useState<string | undefined | null>(undefined);
   const [imageLoading, setImageLoading] = useState(true);
 
-  const tryLoadThumbSrc = useCallback(async () => {
-    const thumbSrc = await dispatch(loadFileThumb(0, file));
-    setThumbSrc(thumbSrc);
-  }, [dispatch, file, setThumbSrc, setImageLoading]);
-
   const onImgLoadError = useCallback(() => {
     setImageLoading(false);
     setThumbSrc(null);
   }, [setImageLoading, setThumbSrc]);
 
   useEffect(() => {
-    if (open && !thumbSrc) {
-      tryLoadThumbSrc();
-    }
-  }, [open]);
+    if (!open) return;
+    let active = true;
+    setThumbSrc(undefined);
+    setImageLoading(true);
+    dispatch(loadFileThumb(fmIndex, file)).then((src) => {
+      if (active) setThumbSrc(src);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, file.id, file.path, file.primary_entity, fmIndex, dispatch]);
 
   const showPlaceholder = thumbSrc === undefined || (thumbSrc && imageLoading);
 

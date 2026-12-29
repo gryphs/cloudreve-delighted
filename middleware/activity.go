@@ -54,7 +54,7 @@ func skipActivity(method, route string) bool {
 	// Read-only queries use POST as well, but contain no operations to audit.
 	if method == http.MethodPost {
 		switch route {
-		case "/api/v4/file/comments/list":
+		case "/api/v4/file/comments/list", "/api/v4/file/events/ticket":
 			return true
 		case "/api/v4/admin/settings", "/api/v4/admin/user", "/api/v4/admin/group", "/api/v4/admin/share", "/api/v4/admin/policy", "/api/v4/admin/file", "/api/v4/admin/task", "/api/v4/admin/blob", "/api/v4/admin/node", "/api/v4/session/prepare":
 			return true

@@ -38,6 +38,7 @@ export interface SingleManager {
   error?: Response<any>;
   loading: boolean;
   list?: ListResponse;
+  loadedPages?: number;
   // Empty cursor pages require explicit continuation, even after appending
   // to a non-empty list. Automatic placeholders must not drain the cursor.
   pagePrompt?: "more" | "loading" | "retry";
@@ -108,9 +109,12 @@ export interface FmTreeItem {
   file?: FileResponse;
   thumb?: ThumbCache;
   children?: string[];
+  stale?: boolean;
 }
 
 export interface ThumbCache {
+  fileId: string;
+  entity?: string;
   src: string;
   expires?: string;
 }
@@ -173,6 +177,7 @@ export const fileManagerSlice = createSlice({
       state[action.payload].showError = false;
       state[action.payload].error = undefined;
       state[action.payload].list = undefined;
+      state[action.payload].loadedPages = undefined;
       state[action.payload].selected = {};
       state[action.payload].contextMenuOpen = false;
       state[action.payload].deleteFileModalOpen = state[action.payload].deleteFileModalOpen ? false : undefined;
@@ -203,11 +208,13 @@ export const fileManagerSlice = createSlice({
     applyListResponse: (state, action: PayloadAction<FileManagerArgsBase<ListResponse>>) => {
       const { index, value } = action.payload;
       state[index].list = value;
+      state[index].loadedPages = 1;
       state[index].pagePrompt = !value.files.length && value.pagination.next_token ? "more" : undefined;
     },
     appendListResponse: (state, action: PayloadAction<FileManagerArgsBase<ListResponse>>) => {
       const { index, value } = action.payload;
       const newList = [...(state[index].list?.files || []), ...value.files];
+      state[index].loadedPages = (state[index].loadedPages ?? 1) + 1;
       state[index].pagePrompt = !value.files.length && value.pagination.next_token ? "more" : undefined;
       state[index].list = {
         ...value,
@@ -220,11 +227,93 @@ export const fileManagerSlice = createSlice({
         fm.list.files = action.payload.value;
       }
     },
+    reconcileLiveList: (
+      state,
+      action: PayloadAction<FileManagerArgsBase<{ list: ListResponse; pages: number; more: boolean }>>,
+    ) => {
+      const {
+        index,
+        value: { list, pages, more },
+      } = action.payload;
+      const fm = state[index];
+      const byId = new Map(list.files.map((file) => [file.id, file]));
+      // Drop obsolete thumbnail keys when a file moves out of the list.
+      for (const old of fm.list?.files ?? []) {
+        if (byId.get(old.id)?.path !== old.path && fm.tree[old.path]?.thumb) delete fm.tree[old.path];
+      }
+      // A replacement may have the same path as a deleted file. Never transfer
+      // the selection or a pending menu action to that replacement.
+      const selected: Record<string, FileResponse> = {};
+      for (const old of Object.values(fm.selected)) {
+        const file = byId.get(old.id);
+        if (file) selected[file.path] = file;
+      }
+      fm.selected = selected;
+      fm.multiSelectHovered = {};
+      if (fm.contextMenuTargets) {
+        const previous = new Set(fm.list?.files.map((file) => file.id));
+        for (const [path, old] of Object.entries(fm.contextMenuTargets)) {
+          if (!previous.has(old.id)) continue;
+          const file = byId.get(old.id);
+          if (!file || file.path !== path) {
+            fm.contextMenuOpen = false;
+            fm.contextMenuTargets = undefined;
+            break;
+          }
+          fm.contextMenuTargets[path] = file;
+        }
+      }
+      fm.list = list;
+      fm.loadedPages = pages;
+      fm.pagePrompt = more ? "more" : undefined;
+      fm.error = undefined;
+      fm.showError = false;
+      for (const file of list.files) {
+        const old = fm.tree[file.path];
+        const same = old?.file?.id === file.id && old.file.primary_entity === file.primary_entity;
+        fm.tree[file.path] = same ? { ...old, file } : { file };
+      }
+      if (fm.path && !fm.search_params) {
+        fm.tree[fm.path] = {
+          file: list.parent,
+          children: list.files.filter((file) => file.type === FileType.folder).map((file) => file.path),
+        };
+      }
+    },
+    invalidateLiveTree: (state, action: PayloadAction<{ root?: string; revoked: boolean }>) => {
+      const { root, revoked } = action.payload;
+      for (const fm of state) {
+        for (const path of Object.keys(fm.tree)) {
+          if (
+            root
+              ? path === root || path.startsWith(root + "/") || path.startsWith(root + "?")
+              : !/^cloudreve:\/\/(?:[^/@]+@)?share(?:[/?]|$)/.test(path)
+          ) {
+            // Keep personal branches expanded while reading them again.
+            // Never retain an old ACL-protected branch of a share.
+            const node = fm.tree[path];
+            if (root || (!node.children && !node.thumb)) delete fm.tree[path];
+            else if (node.children) node.stale = true;
+          }
+        }
+        if (revoked && root && fm.path_root === root) {
+          fm.list = undefined;
+          fm.selected = {};
+          fm.contextMenuTargets = undefined;
+          fm.contextMenuOpen = false;
+          fm.pagePrompt = undefined;
+          fm.loading = false;
+          fm.showError = true;
+          fm.error = { code: 404, msg: "", data: undefined };
+        }
+      }
+    },
     appendTreeCache: (state, action: PayloadAction<FileManagerArgsBase<[FileResponse[], string | undefined]>>) => {
       const path = action.payload.value[1];
       const fm = state[action.payload.index];
       action.payload.value[0].forEach((file) => {
-        if (!fm.tree[file.path]) {
+        const old = fm.tree[file.path]?.file;
+        if (!fm.tree[file.path] || (old && (old.id !== file.id || old.primary_entity !== file.primary_entity))) {
           fm.tree[file.path] = {};
         }
         fm.tree[file.path].file = file;
@@ -237,10 +326,11 @@ export const fileManagerSlice = createSlice({
       }
       fm.tree[path].children = [
         ...new Set([
-          ...(fm.tree[path].children ?? []),
+          ...(fm.tree[path].stale ? [] : fm.tree[path].children ?? []),
           ...action.payload.value[0].filter((t) => t.type == FileType.folder).map((file) => file.path),
         ]),
       ];
+      fm.tree[path].stale = false;
     },
     removeTreeCache: (state, action: PayloadAction<FileManagerArgsBase<string[]>>) => {
       const path = action.payload.value;
@@ -325,14 +415,16 @@ export const fileManagerSlice = createSlice({
         state[index].list.pagination.next_token = undefined;
       }
     },
-    setThumbCache: (state, action: PayloadAction<FileManagerArgsBase<[string, FileThumbResponse]>>) => {
+    setThumbCache: (state, action: PayloadAction<FileManagerArgsBase<[FileResponse, FileThumbResponse]>>) => {
       const index = action.payload.index;
-      const path = action.payload.value[0];
+      const { path, id, primary_entity } = action.payload.value[0];
       const thumb = action.payload.value[1];
       if (!state[index].tree[path]) {
         state[index].tree[path] = {};
       }
       state[index].tree[path].thumb = {
+        fileId: id,
+        entity: primary_entity,
         src: thumb?.url,
         expires: thumb?.expires,
       };
@@ -638,6 +730,8 @@ export const {
   setCapacity,
   clearSessionCache,
   invalidateRecoveryTrees,
+  reconcileLiveList,
+  invalidateLiveTree,
   setFilesStarred,
   setPrimaryVersion,
   setWorkspaceTarget,

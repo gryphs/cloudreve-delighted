@@ -215,6 +215,9 @@ func (s *RefreshTokenService) Delete(c *gin.Context) (string, error) {
 	if claims.RootTokenID != nil {
 		tokenSettings := dep.SettingProvider().TokenAuth(c)
 		dep.KV().Set(fmt.Sprintf("%s%s", auth.RevokeTokenPrefix, claims.RootTokenID.String()), true, int(tokenSettings.RefreshTokenTTL.Seconds()+10))
+		if uid, err := dep.HashIDEncoder().Decode(claims.Subject, hashid.UserID); err == nil {
+			inventory.NotifyAfterCommit(c, inventory.Change{Kind: inventory.ChangeLogout, OwnerID: uid, SessionID: claims.RootTokenID.String()})
+		}
 	}
 
 	return "", nil

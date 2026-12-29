@@ -145,6 +145,7 @@ func DeleteDirectLink(c *gin.Context) error {
 	if err := linkClient.Delete(c, link.ID); err != nil {
 		return serializer.NewError(serializer.CodeDBError, "Failed to delete direct link", err)
 	}
+	inventory.NotifyAfterCommit(c, inventory.Change{Kind: inventory.ChangeLinks, OwnerID: user.ID})
 
 	return nil
 }

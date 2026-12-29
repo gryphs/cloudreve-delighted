@@ -316,7 +316,12 @@ func (f *fileClient) Update(ctx context.Context, file *ent.File) (*ent.File, err
 		return nil, err
 	}
 
-	return q.Save(ctx)
+	updated, err := q.Save(ctx)
+	if err == nil {
+		notifyFileRows(ctx, f.client, []*ent.File{updated})
+		NotifyShareSources(ctx, f, updated.ID)
+	}
+	return updated, err
 }
 
 func (f *fileClient) UpdateProps(ctx context.Context, file *ent.File, props *types.FileProps) (*ent.File, error) {
@@ -473,11 +478,13 @@ func (f *fileClient) RemoveEntitiesByID(ctx context.Context, ids ...int) (map[in
 			return nil, fmt.Errorf("failed to query entities %v: %w", group, err)
 		}
 
+		var affected []*ent.File
 		for _, entity := range entities {
 			if entity.Edges.File == nil {
 				continue
 			}
 
+			affected = append(affected, entity.Edges.File...)
 			for _, file := range entity.Edges.File {
 				storageReduced[file.OwnerID] -= entity.Size
 			}
@@ -489,6 +496,7 @@ func (f *fileClient) RemoveEntitiesByID(ctx context.Context, ids ...int) (map[in
 		if err != nil {
 			return nil, fmt.Errorf("failed to query entities %v: %w", group, err)
 		}
+		notifyFileRows(ctx, f.client, affected)
 	}
 
 	return storageReduced, nil
@@ -698,6 +706,14 @@ func (f *fileClient) DeleteNodes(ctx context.Context, nodes []FileDeleteNode, op
 		}
 	}
 
+	// Every committed batch is visible even if a later batch or callback fails.
+	owners := make(map[int]bool)
+	for _, node := range nodes {
+		owners[node.OwnerID] = true
+	}
+	for id := range owners {
+		NotifyAfterCommit(ctx, Change{Kind: ChangeFiles, OwnerID: id})
+	}
 	return staleEntityIDs, storageReduced, nil
 }
 
@@ -818,6 +834,7 @@ func (f *fileClient) Delete(ctx context.Context, files []*ent.File, options *typ
 		}
 	}
 
+	notifyFileRows(ctx, f.client, files)
 	return toBeRecycled, storageReduced, nil
 }
 

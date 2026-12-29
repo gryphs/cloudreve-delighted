@@ -16,6 +16,7 @@ type TxOperator interface {
 type (
 	Tx struct {
 		tx              *ent.Tx
+		client          *ent.Client
 		parent          *Tx
 		inherited       bool
 		finished        bool
@@ -147,12 +148,13 @@ func WithTx[T TxOperator](ctx context.Context, c T) (T, *Tx, context.Context, er
 	if txInherited := txFromContext(ctx); txInherited != nil && !txInherited.finished {
 		txWrapper = &Tx{inherited: true, tx: txInherited.tx, parent: txInherited}
 	} else {
-		tx, err := c.GetClient().Tx(ctx)
+		client := c.GetClient()
+		tx, err := client.Tx(ctx)
 		if err != nil {
 			return c, nil, ctx, fmt.Errorf("failed to create transaction: %w", err)
 		}
 
-		txWrapper = &Tx{inherited: false, tx: tx}
+		txWrapper = &Tx{inherited: false, tx: tx, client: client}
 		ctx = context.WithValue(ctx, TxCtx{}, txWrapper)
 	}
 

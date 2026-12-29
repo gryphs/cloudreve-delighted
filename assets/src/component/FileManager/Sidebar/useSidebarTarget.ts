@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getFileInfo } from "../../../api/api";
 import type { FileResponse } from "../../../api/explorer";
+import { affects, shareRoot, useFileChanges } from "../../../hooks/useFileChanges";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import SessionManager from "../../../session";
 
@@ -35,13 +36,29 @@ export function useSidebarTarget() {
     [selection],
   );
 
+  const [revision, setRevision] = useState(0);
+  const revoked = useRef<typeof selection>();
+  useFileChanges((changes) => {
+    if (!source) return;
+    const root = shareRoot(source.path);
+    if (changes.some((change) => change.kind === "revoked" && change.root === root)) {
+      revoked.current = selection;
+      setTarget(null);
+    } else if (affects(changes, root, "files", "shares", "links", "starred")) {
+      setRevision((n) => n + 1);
+    }
+  });
+
   useEffect(() => {
-    setDetail(undefined);
+    if (revoked.current === selection) return;
     if (!source) return;
     let active = true;
-    dispatch(getFileInfo({ uri: source.path, extended: true }, true))
+    const controller = new AbortController();
+    const request = { uri: source.path, extended: true };
+    const live = revision && accountId ? { accountId, signal: controller.signal } : undefined;
+    dispatch(live ? getFileInfo(request, true, live) : getFileInfo(request, true))
       .then((file) => {
-        if (!active) return;
+        if (!active || revoked.current === selection) return;
         if (file.id !== source.id || file.path !== source.path) {
           setTarget(null);
           return;
@@ -50,13 +67,14 @@ export function useSidebarTarget() {
       })
       .catch((error) => {
         // A temporary failure still leaves the basic listing available.
-        if (active && (error?.code === 403 || error?.code === 404)) setTarget(null);
+        if (active && [403, 404, 40016, 40044, 40069, 40083].includes(error?.code)) setTarget(null);
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [dispatch, setTarget, source]);
+  }, [dispatch, selection, setTarget, source, revision, accountId]);
 
-  const target = detail?.selection === selection ? detail.value : source;
+  const target = revoked.current === selection ? null : detail?.selection === selection ? detail.value : source;
   return { sidebarOpen, target, setTarget, initialTab, unavailable: !!source && !target };
 }

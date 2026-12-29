@@ -22,6 +22,7 @@ type (
 		Unsubscribe(ctx context.Context, topic int, id string)
 		// Get subscribers of a topic.
 		GetSubscribers(ctx context.Context, topic int) []Subscriber
+		Live() *LiveHub
 		// Close shuts down the event hub and disconnects all subscribers.
 		Close()
 	}
@@ -33,6 +34,7 @@ const (
 )
 
 type eventHub struct {
+	live          *LiveHub
 	mu            sync.RWMutex
 	topics        map[int]map[string]*subscriber
 	userClient    inventory.UserClient
@@ -45,6 +47,7 @@ type eventHub struct {
 
 func NewEventHub(userClient inventory.UserClient, fsEventClient inventory.FsEventClient, settings setting.Provider) EventHub {
 	e := &eventHub{
+		live:          NewLiveHub(),
 		topics:        make(map[int]map[string]*subscriber),
 		userClient:    userClient,
 		fsEventClient: fsEventClient,
@@ -61,6 +64,8 @@ func NewEventHub(userClient inventory.UserClient, fsEventClient inventory.FsEven
 
 	return e
 }
+
+func (e *eventHub) Live() *LiveHub { return e.live }
 
 // cleanupLoop periodically removes subscribers that have been offline for too long.
 func (e *eventHub) cleanupLoop() {
@@ -196,6 +201,8 @@ func (e *eventHub) Close() {
 	e.topics = nil
 
 	e.mu.Unlock()
+
+	e.live.Close()
 
 	// Wait for cleanup goroutine to finish
 	e.wg.Wait()

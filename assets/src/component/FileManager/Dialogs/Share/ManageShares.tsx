@@ -16,7 +16,8 @@ import {
 } from "@mui/material";
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getFileInfo, sendDeleteShare } from "../../../../api/api.ts";
+import { useLinkTarget } from "../useLinkTarget";
+import { sendDeleteShare } from "../../../../api/api.ts";
 import { FileResponse, Share } from "../../../../api/explorer.ts";
 import { closeManageShareDialog, setShareLinkDialog } from "../../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks.ts";
@@ -36,33 +37,17 @@ const ManageShares = () => {
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [actionTarget, setActionTarget] = useState<Share | null>(null);
-  const [fileExtended, setFileExtended] = useState<FileResponse | undefined>(undefined);
   const [loading, setLoading] = useState(false);
 
   const open = useAppSelector((state) => state.globalState.manageShareDialogOpen);
   const target = useAppSelector((state) => state.globalState.manageShareDialogFile);
+  const [fileExtended, setFileExtended] = useLinkTarget(open, target, "shares");
 
   const onClose = useCallback(() => {
     if (!loading) {
       dispatch(closeManageShareDialog());
     }
   }, [dispatch, loading]);
-
-  useEffect(() => {
-    if (target && open) {
-      if (target.extended_info) {
-        setFileExtended(target);
-      } else {
-        setFileExtended(undefined);
-        dispatch(
-          getFileInfo({
-            uri: target.path,
-            extended: true,
-          }),
-        ).then((res) => setFileExtended(res));
-      }
-    }
-  }, [target, open]);
 
   const handleActionClose = () => {
     setAnchorEl(null);

@@ -19,6 +19,29 @@ docker run -d --name cloudreve-delighted --restart unless-stopped \
 
 内置入站请求日志使用路由模板或固定类别，保留请求方法、状态、来源 IP 和耗时。文件路径、检索词和分享口令可能出现在客户端请求地址里，请同时检查反向代理和外部监控的日志配置。升级不会修改历史日志。
 
+### 网页实时更新
+
+在管理面板的「文件事件」中打开「启用文件事件推送」（默认开启）。升级时请同时更新前后端。使用同一主机进程的已登录网页会自动建立 WebSocket 连接，无需额外端口、数据库迁移或 Redis。已有的同步客户端可以继续使用 `/api/v4/file/events` 的 SSE 接口。关闭开关后，两种推送都会停用，普通文件操作仍然可用。
+
+通过反向代理部署时，请在站点设置中填写浏览器访问的完整外部地址，包含正确的协议和端口。HTTPS 页面会使用 WSS。保留浏览器的 `Origin` 和 `Sec-WebSocket-Protocol` 请求头，并避免在代理和监控中记录这些请求头或消息内容。后者携带一次性连接票据，有效期为 30 秒。Nginx 可在现有站点的 `server` 块中添加以下配置，按实际部署调整后端地址。
+
+```nginx
+location = /api/v4/file/events/ws {
+    proxy_pass http://127.0.0.1:5212;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 90s;
+    proxy_send_timeout 90s;
+    proxy_buffering off;
+}
+```
+
+可在两个浏览器登录同一账号，打开同一目录，在其中一个窗口新建文件夹。另一个窗口应自动显示它。浏览器开发者工具的网络面板中，`POST /api/v4/file/events/ticket` 成功后，`GET /api/v4/file/events/ws` 应返回 `101`。网络中断后网页会自动重连并重新读取当前数据。如果站点已开启推送但网络不支持 WebSocket，前台页面会以 30 秒为间隔补读。
+
+实时通知只覆盖经 Cloudreve 提交的操作。直接修改外部存储、跨多个独立主机进程广播和在本地磁盘建立同步目录不在此功能范围内。通知按视图合并，网页通过原有接口按当前权限读取数据。打开的分享会定期重新核验，失效后清空对应列表。其他设备更新正在编辑的文件时，网页会提示版本变化并保留当前编辑内容。
+
 ## 使用
 
 - **个人工作台**　侧栏的「个人工作台」按账号同步最近使用和星标。可从本人文件或目录的操作菜单批量加星，打开工作台后按名称筛选，点击所在目录定位文件。改名和移动会保留标记，复制不会带走星标。工作台只记录主动进入的本人目录和启动查看器的本人文件，最多保留最近 100 项。移除或清空记录对该账号的所有设备生效，文件和星标仍然保留。分享、回收站和快捷方式不参与记录。
@@ -53,6 +76,7 @@ docker run -d --name cloudreve-delighted --restart unless-stopped \
 cd tests/browser
 UI_CASES=child-access,guestwrite,transfer npm run test:flows
 npm run test:files
+npm run test:live
 npm run test:oidc
 ```
 

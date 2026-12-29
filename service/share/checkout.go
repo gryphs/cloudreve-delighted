@@ -253,7 +253,13 @@ func settle(ctx context.Context, db *ent.Client, session *stripe.CheckoutSession
 	if err = awardSeller(ctx, tx.Client(), row.Seller, row.Cost, row.SellerPercent); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if row.Buyer > 0 {
+		inventory.NotifyAfterCommit(ctx, inventory.Change{Kind: inventory.ChangeReceived, OwnerID: row.Buyer})
+	}
+	return nil
 }
 
 func expire(ctx context.Context, db *ent.Client, id string) error {

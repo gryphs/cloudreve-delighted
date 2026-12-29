@@ -103,17 +103,16 @@ const ListThumbnail = memo(({ file, isSelected, noThumb, showLock }: ListThumbna
   const [imageLoading, setImageLoading] = useState(true);
 
   useEffect(() => {
-    if (!inView || skipLoad) {
-      return;
-    }
+    if (skipLoad) return setThumbSrc(null);
+    if (!inView) return;
     let cancelled = false;
-    dispatch(loadFileThumb(0, file)).then((src) => {
+    dispatch(loadFileThumb(fmIndex, file)).then((src) => {
       if (!cancelled) setThumbSrc(src);
     });
     return () => {
       cancelled = true;
     };
-  }, [inView, skipLoad, file, dispatch]);
+  }, [inView, skipLoad, file, fmIndex, dispatch]);
 
   const onImgLoadError = useCallback(() => {
     setImageLoading(false);

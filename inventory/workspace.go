@@ -228,7 +228,15 @@ func (w *Workspace) write(ctx context.Context, ids []int, view string, enabled b
 			return err
 		}
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	kind := ChangeRecent
+	if view == WorkspaceStarred {
+		kind = ChangeStarred
+	}
+	NotifyAfterCommit(ctx, Change{OwnerID: w.uid, Kind: kind})
+	return nil
 }
 
 func (w *Workspace) mark(ctx context.Context, tx *ent.Tx, ids []int, view string) error {

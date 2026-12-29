@@ -6,9 +6,9 @@ import { usePopupState } from "material-ui-popup-state/hooks";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Share } from "../../../api/explorer.ts";
-import { useAppDispatch } from "../../../redux/hooks.ts";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { navigateToPath, openContextUrlFromUri } from "../../../redux/thunks/filemanager.ts";
-import { queueLoadShareInfo } from "../../../redux/thunks/share.ts";
+import { queueLoadShareInfo, shareInfoKey } from "../../../redux/thunks/share.ts";
 import PageTitle from "../../../router/PageTitle.tsx";
 import SessionManager from "../../../session";
 import CrUri, { Filesystem, UriQuery, UriSearchCategory } from "../../../util/uri.ts";
@@ -72,29 +72,28 @@ export const useBreadcrumbButtons = ({
   const dispatch = useAppDispatch();
   const fmIndex = useContext(FmIndexContext);
   const [loading, setLoading] = useState(false);
-  const [shareInfo, setShareInfo] = useState<Share | undefined | null>(undefined);
 
   const uri = useMemo(() => {
     return new CrUri(path);
   }, [path]);
 
+  const isShare = uri.is_root() && uri.fs() === Filesystem.share;
+  const shareInfo = useAppSelector((state) =>
+    isShare ? state.globalState.shareInfo[shareInfoKey(uri, count_share_views)] ?? null : undefined,
+  );
   useEffect(() => {
-    if (uri.is_root() && uri.fs() == Filesystem.share) {
-      setLoading(true);
-      dispatch(queueLoadShareInfo(uri, count_share_views))
-        .then((info) => {
-          setShareInfo(info);
-        })
-        .catch((_e) => {
-          setShareInfo(null);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    } else {
-      setShareInfo(undefined);
-    }
-  }, [uri]);
+    if (!isShare) return;
+    let active = true;
+    setLoading(true);
+    dispatch(queueLoadShareInfo(uri, count_share_views))
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dispatch, isShare, uri, count_share_views]);
 
   const onClick = useCallback(
     (e?: React.MouseEvent<HTMLElement>) => {

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PaginationResults } from "../../../api/explorer";
+import { affects, useFileChanges } from "../../../hooks/useFileChanges";
+import type { FileChange } from "../../../session/fileEvents";
 import SessionManager from "../../../session";
 
 type Request = { query: string; token?: string; debounce?: boolean };
@@ -29,12 +31,17 @@ export function useWorkspacePage<T extends { id: string }>(
   fetchPage: LoadPage<T>,
   beforeLoad?: (append: boolean) => boolean,
   initialQuery = "",
+  kinds: FileChange["kind"][] = ["received"],
+  busy = false,
 ) {
   const [request, setRequest] = useState<Request>({ query: initialQuery });
   const [rows, setRows] = useState<T[]>([]);
   const [next, setNext] = useState<string>();
   const [status, setStatus] = useState<WorkspacePaging["status"]>("loading");
   const active = useRef<AbortController>();
+  const pages = useRef(1);
+  const [revision, setRevision] = useState(0);
+  const applied = useRef(0);
   const sameAccount = useCallback(() => SessionManager.currentLoginOrNull()?.user.id === accountId, [accountId]);
 
   useEffect(() => {
@@ -54,6 +61,7 @@ export function useWorkspacePage<T extends { id: string }>(
             page.rows.forEach((row) => byId.set(row.id, row));
             return Array.from(byId.values());
           });
+          pages.current = token ? pages.current + 1 : 1;
           // A whole page may be inaccessible and still have a continuation.
           setNext(page.pagination.next_token);
           setStatus("ready");
@@ -68,6 +76,37 @@ export function useWorkspacePage<T extends { id: string }>(
       controller.abort();
     };
   }, [fetchPage, request, sameAccount]);
+
+  useFileChanges((changes) => {
+    if (affects(changes, undefined, ...kinds)) setRevision((value) => value + 1);
+  });
+
+  // Preserve the query, visible range and selection. A write during a user
+  // action or a foreground page load is picked up as soon as it finishes.
+  useEffect(() => {
+    if (busy || status === "loading" || revision === applied.current || !sameAccount()) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const refresh = async () => {
+      const byId = new Map<string, T>();
+      let token: string | undefined;
+      let count = 0;
+      do {
+        const page = await fetchPage(request.query.trim(), token, signal);
+        if (signal.aborted || !sameAccount() || !page?.pagination || !Array.isArray(page.rows)) return;
+        page.rows.forEach((row) => byId.set(row.id, row));
+        count++;
+        token = page.pagination.next_token;
+      } while (token && count < pages.current);
+      applied.current = revision;
+      pages.current = count;
+      setRows(Array.from(byId.values()));
+      setNext(token);
+      setStatus("ready");
+    };
+    void refresh().catch(() => {});
+    return () => controller.abort();
+  }, [busy, fetchPage, request, revision, sameAccount, status]);
 
   const clearRows = () => {
     setRows([]);

@@ -14,6 +14,7 @@ import { ServiceWorkerUpdateAction } from "./component/Common/Snackbar/snackbar.
 import GlobalDialogs from "./component/Dialogs/GlobalDialogs.tsx";
 import { GrowDialogTransition } from "./component/FileManager/Search/SearchPopup.tsx";
 import Warning from "./component/Icons/Warning.tsx";
+import { useFileEvents } from "./hooks/useFileEvents.ts";
 import { useAppSelector } from "./redux/hooks.ts";
 import { changeThemeColor } from "./util";
 
@@ -292,6 +293,7 @@ const StyledMaterialDesignContent = styled(MaterialDesignContent)(({ theme }) =>
 }));
 
 const AppContent = () => {
+  useFileEvents();
   const title = useAppSelector((state) => state.siteConfig.basic.config.title);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));

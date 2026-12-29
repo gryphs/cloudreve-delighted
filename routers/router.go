@@ -212,6 +212,8 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 	r.GET("manifest.json", controllers.Manifest)
 
 	noAuth := r.Group(constants.APIPrefix)
+	// Browser WebSocket handshakes authenticate with a single-use ticket.
+	noAuth.GET("file/events/ws", controllers.ExplorerWebSocket)
 	wopi := noAuth.Group("file/wopi", middleware.HashID(hashid.FileID), middleware.ViewerSessionValidation())
 	{
 		// 获取文件信息
@@ -820,6 +822,13 @@ func initMasterRouter(dep dependency.Dep) *gin.Engine {
 			)
 
 			// Server event push
+			file.POST("events/ticket",
+				middleware.LoginRequired(), middleware.FirstPartyRequired(),
+				middleware.IsFunctionEnabled(func(c *gin.Context) bool {
+					return dep.SettingProvider().EventHubEnabled(c)
+				}),
+				controllers.ExplorerEventTicket,
+			)
 			file.GET("events",
 				middleware.LoginRequired(),
 				middleware.IsFunctionEnabled(func(c *gin.Context) bool {

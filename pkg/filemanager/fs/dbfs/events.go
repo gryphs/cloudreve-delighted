@@ -25,6 +25,7 @@ func (f *DBFS) emitFileModified(ctx context.Context, file *File) {
 
 func (f *DBFS) emitFileRenamed(ctx context.Context, file *File, newName string) {
 	inventory.RecordFile(ctx, file.ID(), "rename")
+	f.notifyFile(ctx, file)
 	file = snapshotEventFile(file)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		subscribers := f.getEligibleSubscriber(ctx, file, true)
@@ -49,6 +50,7 @@ func (f *DBFS) emitFileDeleted(ctx context.Context, files ...*File) {
 
 func (f *DBFS) emitFileEvent(ctx context.Context, eventType eventhub.EventType, file *File) {
 	inventory.RecordFile(ctx, file.ID(), string(eventType))
+	f.notifyFile(ctx, file)
 	file = snapshotEventFile(file)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		subscribers := f.getEligibleSubscriber(ctx, file, true)
@@ -68,6 +70,8 @@ func (f *DBFS) emitFileMoved(ctx context.Context, src, dst *File) {
 	if uri := src.Uri(false); uri != nil && uri.FileSystem() == constants.FileSystemTrash {
 		destinationName = src.DisplayName()
 	}
+	f.notifyFile(ctx, src)
+	f.notifyFile(ctx, &File{Model: src.Model, Parent: dst})
 	src, dst = snapshotEventFile(src), snapshotEventFile(dst)
 	f.emitAfterCommit(ctx, func(ctx context.Context) {
 		srcSubMap := lo.SliceToMap(f.getEligibleSubscriber(ctx, src, true), func(subscriber foundSubscriber) (string, *foundSubscriber) {
@@ -183,4 +187,23 @@ func (s *foundSubscriber) relativePath(file *File) string {
 	}
 
 	return res
+}
+
+// notifyFile invalidates browser views without changing the legacy file
+// event stream or recording a second activity entry. Capture only IDs and
+// ACLs before a pooled File can be reused by an enclosing transaction.
+func (f *DBFS) notifyFile(ctx context.Context, file *File) {
+	if f.eventHub == nil || file == nil {
+		return
+	}
+	hub := f.eventHub.Live()
+	// A browser may connect before an outer transaction commits.
+	if hub == nil || (!inventory.InTransaction(ctx) && !hub.Active()) {
+		return
+	}
+	change := inventory.Change{Kind: inventory.ChangeFiles, OwnerID: file.OwnerID()}
+	for p := file; p != nil; p = p.Parent {
+		change.Path = append(change.Path, inventory.SnapshotNode(p.Model))
+	}
+	inventory.AfterCommit(ctx, func() { hub.Publish(change) })
 }

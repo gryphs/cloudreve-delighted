@@ -130,6 +130,7 @@ func (c *shareClient) Upsert(ctx context.Context, params *CreateShareParams) (*e
 	if err = replaceShareRecipients(ctx, sc.client, []*ent.Share{link}); err != nil {
 		return nil, err
 	}
+	notifyShare(ctx, params.OwnerID, link, params.Existed)
 	if err = Commit(tx); err != nil {
 		return nil, err
 	}
@@ -251,12 +252,14 @@ func (c *shareClient) Delete(ctx context.Context, shareID int) error {
 		return err
 	}
 	defer Rollback(tx)
+	links := sharesBeforeDeletion(ctx, sc.client, share.ID(shareID))
 	if err = sc.client.Share.DeleteOneID(shareID).Exec(ctx); err != nil {
 		return err
 	}
 	if _, err = sc.client.ShareRecipient.Delete().Where(sr.ShareID(shareID)).Exec(ctx); err != nil {
 		return err
 	}
+	notifyDeletedShares(ctx, links)
 	return Commit(tx)
 }
 
@@ -277,9 +280,13 @@ func (c *shareClient) Downloaded(ctx context.Context, link *ent.Share) error {
 	}
 	if err := stm.Exec(ctx); ent.IsNotFound(err) {
 		return ErrShareLinkExpired
-	} else {
+	} else if err != nil {
 		return err
 	}
+	if link.Edges.User != nil {
+		notifyShare(ctx, link.Edges.User.ID, link, nil)
+	}
+	return nil
 }
 
 func IsValidShare(share *ent.Share) error {

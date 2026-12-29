@@ -11,6 +11,7 @@ export enum CaptchaType {
 }
 
 export interface SiteConfig {
+  file_event_ws?: boolean;
   instance_id?: string;
   title?: string;
   login_captcha?: boolean;

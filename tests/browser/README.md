@@ -21,7 +21,10 @@ npm test
 ```sh
 npm run test:pages
 npm run test:flows
+npm run test:live
 ```
+
+`test:live` 同时打开同一账号的两个独立浏览器环境和另一账号的分享页面。检查 WebSocket 握手、创建、重命名、移动、复制、移入回收站和还原，然后让一个浏览器离线，在断线期间上传并验证重连补读。最后撤销分享，验证接收人页面清空且两个所有者页面保留文件。整个过程检查页面没有重新加载。
 
 要单独复查部分流程，可以用 `UI_CASES` 指定 `interactions.mjs` 中的场景名。多个名称以逗号分隔。需要上传实际文件后再迁移时，请同时选中 `guestwrite` 和 `transfer`。
 

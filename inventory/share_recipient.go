@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"context"
+	"maps"
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
@@ -9,6 +10,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent/predicate"
 	"github.com/cloudreve/Cloudreve/v4/ent/share"
 	sr "github.com/cloudreve/Cloudreve/v4/ent/sharerecipient"
+	"github.com/cloudreve/Cloudreve/v4/ent/user"
 )
 
 // replaceShareRecipients runs in the same transaction as the share write.
@@ -88,11 +90,50 @@ func backfillShareRecipients(ctx context.Context, db *ent.Client) error {
 // Shares use soft deletion, so the foreign key cascade only covers eventual
 // hard deletion. Remove the index immediately, also for deleted source files.
 func deleteShares(ctx context.Context, db *ent.Client, scope ...predicate.Share) error {
+	links := sharesBeforeDeletion(ctx, db, scope...)
 	n, err := db.Share.Delete().Where(scope...).Exec(ctx)
 	if err != nil || n == 0 {
 		return err
 	}
+	notifyDeletedShares(ctx, links)
 	scope = append(scope, share.DeletedAtNotNil())
 	_, err = db.ShareRecipient.Delete().Where(sr.HasShareWith(scope...)).Exec(ctx)
 	return err
+}
+
+// Both old and new explicit grants need to refresh their received lists.
+// Do not forward the link, its password or recipient IDs to the browser.
+func notifyShare(ctx context.Context, ownerID int, link, previous *ent.Share) {
+	if !HasChangeSink(ctx) {
+		return
+	}
+	change := Change{Kind: ChangeShares, OwnerID: ownerID, ShareID: link.ID}
+	for _, s := range []*ent.Share{previous, link} {
+		if s != nil && s.Props != nil && len(s.Props.Access) > 0 {
+			change.Recipients = append(change.Recipients, maps.Clone(s.Props.Access))
+		}
+	}
+	NotifyAfterCommit(ctx, change)
+}
+
+// Capture grants before cascading deletes remove the recipient index.
+// Notification failures must not interfere with the underlying operation.
+func sharesBeforeDeletion(ctx context.Context, db *ent.Client, scope ...predicate.Share) []*ent.Share {
+	if !HasChangeSink(ctx) {
+		return nil
+	}
+	links, err := db.Share.Query().Where(scope...).Select(share.FieldID, share.FieldProps).
+		WithUser(func(q *ent.UserQuery) { q.Select(user.FieldID) }).All(ctx)
+	if err != nil {
+		return nil
+	}
+	return links
+}
+
+func notifyDeletedShares(ctx context.Context, links []*ent.Share) {
+	for _, link := range links {
+		if link.Edges.User != nil {
+			notifyShare(ctx, link.Edges.User.ID, link, nil)
+		}
+	}
 }

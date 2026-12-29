@@ -1,5 +1,5 @@
 import { enqueueSnackbar } from "notistack";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { clearWorkspaceRecent, updateWorkspace, WorkspaceView } from "../../../api/workspace.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
@@ -19,6 +19,9 @@ export function useWorkspace(view: WorkspaceView, accountId: string) {
     () => setSelected(new Set()),
   );
   const chosen = files.filter((f) => selected.has(f.id));
+  useEffect(() => {
+    if (chosen.length !== selected.size) setSelected(new Set(chosen.map((file) => file.id)));
+  }, [files]);
   const allSelected = selected.size > 0 && selected.size === Math.min(files.length, maxWorkspaceSelection);
 
   const toggle = (id: string) => {

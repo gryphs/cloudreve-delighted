@@ -47,7 +47,7 @@ func (service *PinFileService) PinFile(c *gin.Context) error {
 	if err := userClient.SaveSettings(c, user); err != nil {
 		return serializer.NewError(serializer.CodeDBError, "failed to save settings", err)
 	}
-
+	inventory.NotifyAfterCommit(c, inventory.Change{Kind: inventory.ChangePins, OwnerID: user.ID})
 	return nil
 }
 
@@ -70,6 +70,6 @@ func (service *PinFileService) UnpinFile(c *gin.Context) error {
 	if err := userClient.SaveSettings(c, user); err != nil {
 		return serializer.NewError(serializer.CodeDBError, "failed to save settings", err)
 	}
-
+	inventory.NotifyAfterCommit(c, inventory.Change{Kind: inventory.ChangePins, OwnerID: user.ID})
 	return nil
 }

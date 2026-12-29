@@ -159,6 +159,7 @@ export default defineConfig({
     host: "0.0.0.0",
     cors: false,
     proxy: {
+      "/api/v4/file/events/ws": { target: backend, ws: true },
       "/api": backendProxyOption,
       "/s/": backendProxyOption,
       "/f/": backendProxyOption,

@@ -112,23 +112,40 @@ export function loadFileThumb(index: number, file: FileResponse): AppThunk<Promi
   return async (dispatch, getState) => {
     const { fileManager } = getState();
     const cache = fileManager[index].tree[file.path]?.thumb;
-    if (cache) {
+    if (cache && cache.fileId === file.id && cache.entity === file.primary_entity) {
       if (!cache.expires || dayjs(cache.expires).isAfter(dayjs())) {
         return cache.src;
       }
     }
 
+    // A WebSocket refresh may replace a file or its version while the old
+    // thumbnail is being generated. Neither its image nor a failed request
+    // should be applied to the new item.
+    const current = () => {
+      const fm = getState().fileManager[index];
+      if (fm.sessionRevision !== fileManager[index].sessionRevision) return;
+      // Branches are invalidated immediately, before the refreshed list arrives.
+      const entry = fm.tree[file.path]?.file ?? fm.list?.files.find((item) => item.path === file.path);
+      if (!entry) {
+        if (!fileManager[index].tree[file.path]?.file && fm.list === fileManager[index].list) return file;
+        return;
+      }
+      if (entry.id === file.id && entry.primary_entity === file.primary_entity) return entry;
+    };
     try {
       const thumb = await dispatch(getFileThumb(getFileLinkedUri(file), fileManager[index].list?.context_hint));
-      dispatch(setThumbCache({ index, value: [file.path, thumb] }));
+      if (!current()) return null;
+      dispatch(setThumbCache({ index, value: [file, thumb] }));
       return thumb.url;
     } catch (e) {
+      const latest = current();
+      if (!latest) return null;
       dispatch(
         fileUpdated({
           index,
           value: [
             {
-              file: { ...file, metadata: { ...file.metadata, [Metadata.thumbDisabled]: "" } },
+              file: { ...latest, metadata: { ...latest.metadata, [Metadata.thumbDisabled]: "" } },
               oldPath: file.path,
               includeMetadata: true,
             },

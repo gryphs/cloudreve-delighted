@@ -427,6 +427,7 @@
     "manageDirectLinks": "Gerenciar links diretos",
     "deleteLinkConfirm": "Tem certeza de que deseja excluir este link direto?",
     "directLinkNotFound": "O link direto que você está procurando não existe.",
+    "remoteFileChange": "O arquivo mudou ou não está mais disponível. Salve uma cópia das suas alterações antes de reabri-lo.",
     "versionNotFound": "A versão que você está procurando não existe.",
     "setNow": "Definir agora",
     "permissionNotSet": "Permissão não definida",

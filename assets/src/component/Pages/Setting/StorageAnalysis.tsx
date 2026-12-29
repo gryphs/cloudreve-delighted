@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getStorageUsage, StorageUsage } from "../../../api/workspace";
+import { affects, useFileChanges } from "../../../hooks/useFileChanges";
 import { defaultTrashPath } from "../../../hooks/useNavigation";
 import { useAppDispatch } from "../../../redux/hooks";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager";
@@ -20,15 +21,27 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
   const pending = useRef<AbortController>();
   useEffect(() => () => pending.current?.abort(), []);
 
-  const analyze = async () => {
+  const [revision, setRevision] = useState(0);
+  const dirty = useRef(false);
+  useFileChanges((changes) => {
+    if ((usage || pending.current) && affects(changes, undefined, "storage", "files")) setRevision((n) => n + 1);
+  });
+
+  const analyze = async (background = false) => {
     const sameAccount = () => SessionManager.currentLoginOrNull()?.user.id === accountId;
-    if (pending.current || !sameAccount()) return;
+    if (!sameAccount()) return;
+    if (pending.current) {
+      if (background) dirty.current = true;
+      return;
+    }
     const controller = new AbortController();
     pending.current = controller;
     const current = () => !controller.signal.aborted && sameAccount();
-    setStatus("loading");
-    setUsage(undefined);
-    dispatch(updateUserCapacity(0, true));
+    if (!background) {
+      setStatus("loading");
+      setUsage(undefined);
+      dispatch(updateUserCapacity(0, true));
+    }
     try {
       const result = await dispatch(getStorageUsage(controller.signal));
       if (!current()) return;
@@ -39,11 +52,24 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
       setUsage(result);
       setStatus("idle");
     } catch {
-      if (current()) setStatus("failed");
+      if (current() && !background) setStatus("failed");
     } finally {
       pending.current = undefined;
+      if (dirty.current && current()) {
+        dirty.current = false;
+        setRevision((n) => n + 1);
+      }
     }
   };
+
+  // Detailed storage analysis is opt-in and potentially expensive.
+  useEffect(() => {
+    if (!revision) return;
+    const timer = window.setTimeout(() => {
+      void analyze(true);
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [revision]);
 
   return (
     <Box>
@@ -51,7 +77,7 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
         <Button
           startIcon={<DonutLargeRounded />}
           variant="outlined"
-          onClick={analyze}
+          onClick={() => analyze()}
           disabled={status === "loading"}
           sx={{ textTransform: "none" }}
         >
@@ -68,7 +94,7 @@ export default function StorageAnalysis({ accountId }: { accountId: string }) {
       </Stack>
       {status === "loading" && <LoadingCircle sx={{ mt: 2 }} aria-label={t("storageUsage.analyze")} />}
       {status === "failed" && (
-        <Alert sx={{ mt: 2 }} severity="error" action={<Button onClick={analyze}>{t("uploader.retry")}</Button>}>
+        <Alert sx={{ mt: 2 }} severity="error" action={<Button onClick={() => analyze()}>{t("uploader.retry")}</Button>}>
           {t("storageUsage.analysisError")}
         </Alert>
       )}

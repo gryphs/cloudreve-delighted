@@ -629,6 +629,13 @@ export const globalStateSlice = createSlice({
     closeModelViewer: (state) => {
       state.modelViewer && (state.modelViewer.open = false);
     },
+    invalidateShareInfo: (state, action: PayloadAction<string | undefined>) => {
+      if (!action.payload) state.shareInfo = {};
+      else
+        for (const key of Object.keys(state.shareInfo)) {
+          if (key.startsWith(action.payload + "/")) delete state.shareInfo[key];
+        }
+    },
     addShareInfo: (state, action: PayloadAction<{ info: Share; id: string }>) => {
       state.shareInfo[action.payload.id] = action.payload.info;
     },
@@ -951,6 +958,7 @@ export const {
   closeSidebar,
   setSidebar,
   addShareInfo,
+  invalidateShareInfo,
   setFileControlDialog,
   setShareLinkDialog,
   closeShareLinkDialog,

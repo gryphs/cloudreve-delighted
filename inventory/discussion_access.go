@@ -46,6 +46,8 @@ type discussionScope struct {
 	db                      *ent.Client
 	userID, fileID, shareID int
 	owner                   bool
+	notification            Change
+	written                 bool
 }
 
 // Lock the data used to authorize the operation through its transaction.
@@ -79,7 +81,13 @@ func (d *Discussion) run(ctx context.Context, target DiscussionTarget, fn func(c
 	if err = fn(ctx, scope); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if scope.written {
+		NotifyAfterCommit(ctx, scope.notification)
+	}
+	return nil
 }
 
 func (s *discussionScope) authorize(ctx context.Context, target DiscussionTarget, h hashid.Encoder) error {
@@ -129,9 +137,15 @@ func (s *discussionScope) authorize(ctx context.Context, target DiscussionTarget
 		}
 	}
 	s.owner = ownerID == actor.ID
+	s.notification = Change{Kind: ChangeDiscussion, OwnerID: ownerID}
 	nodes, err := s.currentPath(ctx, ownerID)
 	if err != nil {
 		return err
+	}
+	if HasChangeSink(ctx) {
+		for _, node := range nodes {
+			s.notification.Path = append(s.notification.Path, SnapshotNode(node))
+		}
 	}
 	// nodes is leaf-first, ending in the owner's account root. Match
 	// names *and* the exact share root ID, including a bare folder URI.

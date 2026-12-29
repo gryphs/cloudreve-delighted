@@ -10,6 +10,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/boolset"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cache"
+	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/eventhub"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/fs"
 	"github.com/cloudreve/Cloudreve/v4/pkg/hashid"
 	"github.com/cloudreve/Cloudreve/v4/pkg/logging"
@@ -410,4 +411,29 @@ func (n *shareNavigator) Walk(ctx context.Context, levelFiles []*File, limit, de
 
 func (n *shareNavigator) GetView(ctx context.Context, file *File) *types.ExplorerView {
 	return file.View()
+}
+
+// ResolveShareWatch reuses the ordinary share navigator, including payment,
+// password, group, trash and ACL checks. It does not record a visit or
+// persist a navigator hint. The caller must pass a fresh navigator.
+func ResolveShareWatch(ctx context.Context, nav Navigator, uri *fs.URI) (eventhub.Watch, error) {
+	n, ok := nav.(*shareNavigator)
+	if !ok || uri == nil || uri.FileSystem() != constants.FileSystemShare || uri.ID("") == "" {
+		return eventhub.Watch{}, ErrShareNotFound
+	}
+	root, err := n.Root(ctx, uri.Root())
+	if err != nil {
+		return eventhub.Watch{}, err
+	}
+	if n.singleFileShare {
+		root, err = n.latestSharedSingleFile(ctx)
+		if err != nil {
+			return eventhub.Watch{}, err
+		}
+	}
+	watch := eventhub.Watch{OwnerID: n.owner.ID, ShareID: n.share.ID, RootID: root.ID(), Rights: n.rights(root)}
+	for p := root.Parent; p != nil; p = p.Parent {
+		watch.Ancestors = append(watch.Ancestors, p.ID())
+	}
+	return watch, nil
 }

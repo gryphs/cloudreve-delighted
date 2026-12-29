@@ -21,7 +21,7 @@ import { bindDelayedHover } from "../../../hooks/delayedHover.tsx";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import { downloadSingleFile } from "../../../redux/thunks/download.ts";
 import { createShareShortcut, openFileContextMenu } from "../../../redux/thunks/file.ts";
-import { queueLoadShareInfo } from "../../../redux/thunks/share.ts";
+import { queueLoadShareInfo, shareInfoKey } from "../../../redux/thunks/share.ts";
 import { openViewers } from "../../../redux/thunks/viewer.ts";
 import SessionManager from "../../../session/index.ts";
 import { sizeToString } from "../../../util/index.ts";
@@ -124,26 +124,14 @@ const SingleFileView = forwardRef((_props, ref: React.Ref<any>) => {
   const fmIndex = useContext(FmIndexContext);
   const file = useAppSelector((state) => state.fileManager[fmIndex].list?.files[0]);
   const [loading, setLoading] = useState(false);
-  const [shareInfo, setShareInfo] = useState<Share | null>(null);
+  const uri = useMemo(() => file && new CrUri(file.path), [file?.path]);
+  const shareInfo = useAppSelector((state) => uri && state.globalState.shareInfo[shareInfoKey(uri)]);
 
   const displayOpt = useActionDisplayOpt(file ? [file] : []);
 
   useEffect(() => {
-    if (file) {
-      dispatch(queueLoadShareInfo(new CrUri(file.path)))
-        .then((info) => {
-          setShareInfo(info);
-        })
-        .catch((_e) => {
-          setShareInfo(null);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    } else {
-      setShareInfo(null);
-    }
-  }, [file]);
+    if (uri) void dispatch(queueLoadShareInfo(uri)).catch(() => {});
+  }, [dispatch, uri]);
 
   const openMore = useCallback(
     (e: React.MouseEvent<any>) => {

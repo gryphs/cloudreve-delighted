@@ -57,6 +57,7 @@ type (
 	TokenIDContextKey                struct{}
 	ScopeContextKey                  struct{}
 	verifiedAccessClientIDContextKey struct{}
+	accessSessionKey                 struct{}
 )
 
 var (
@@ -73,9 +74,22 @@ const (
 	RevokeTokenPrefix   = "jwt_revoke_"
 )
 
+// AccessSession binds long-lived browser connections to the same revocable
+// session as the verified first-party access token.
+type AccessSession struct {
+	ID      string
+	Expires time.Time
+}
+
+func AccessSessionFromContext(ctx context.Context) (AccessSession, bool) {
+	session, ok := ctx.Value(accessSessionKey{}).(AccessSession)
+	return session, ok
+}
+
 type Claims struct {
 	TokenType TokenType `json:"token_type"`
 	jwt.RegisteredClaims
+	SessionID   string     `json:"sid,omitempty"`
 	StateHash   []byte     `json:"state_hash,omitempty"`
 	RootTokenID *uuid.UUID `json:"root_token_id,omitempty"`
 	Scopes      []string   `json:"scopes,omitempty"`
@@ -228,6 +242,9 @@ func (t *tokenAuth) VerifyAndRetrieveUser(c *gin.Context) (bool, error) {
 
 	util.WithValue(c, inventory.UserIDCtx{}, uid)
 	util.WithValue(c, verifiedAccessClientIDContextKey{}, claims.ClientID)
+	if claims.ClientID == "" && claims.ExpiresAt != nil && claims.SessionID != "" {
+		util.WithValue(c, accessSessionKey{}, AccessSession{ID: claims.SessionID, Expires: claims.ExpiresAt.Time})
+	}
 
 	if claims.ClientID != "" {
 		util.WithValue(c, ScopeContextKey{}, claims.Scopes)
@@ -252,7 +269,12 @@ func (t *tokenAuth) Issue(ctx context.Context, args *IssueTokenArgs) (*Token, er
 		rootTokenID = &newRootTokenID
 	}
 
+	var sessionID string
+	if args.ClientID == "" {
+		sessionID = rootTokenID.String()
+	}
 	accessToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, Claims{
+		SessionID: sessionID,
 		TokenType: TokenTypeAccess,
 		RegisteredClaims: jwt.RegisteredClaims{
 			Subject:   uidEncoded,

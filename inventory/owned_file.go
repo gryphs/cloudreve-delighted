@@ -86,6 +86,10 @@ func ResolveOwnedFiles(ctx context.Context, db *ent.Client, uid int, ids []int, 
 // fileAncestry batches a level across all source owners in the page. ACLs
 // are needed only on the direct parents of single-document shares.
 func fileAncestry(ctx context.Context, db *ent.Client, items []*ent.File, withParentACL bool) (map[int]*ent.File, error) {
+	return loadFileAncestry(ctx, db, items, withParentACL, false)
+}
+
+func loadFileAncestry(ctx context.Context, db *ent.Client, items []*ent.File, withParentACL, allACL bool) (map[int]*ent.File, error) {
 	owners := lo.Uniq(lo.Map(items, func(item *ent.File, _ int) int { return item.OwnerID }))
 	var err error
 	nodes := make(map[int]*ent.File, len(items))
@@ -105,7 +109,7 @@ func fileAncestry(ctx context.Context, db *ent.Client, items []*ent.File, withPa
 			break
 		}
 		fields := []string{file.FieldID, file.FieldType, file.FieldName, file.FieldFileChildren, file.FieldOwnerID}
-		if withParentACL {
+		if withParentACL || allACL {
 			fields = append(fields, file.FieldProps)
 			withParentACL = false
 		}

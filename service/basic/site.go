@@ -9,6 +9,7 @@ import (
 	"github.com/cloudreve/Cloudreve/v4/ent"
 	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
+	"github.com/cloudreve/Cloudreve/v4/pkg/auth"
 	"github.com/cloudreve/Cloudreve/v4/pkg/setting"
 	"github.com/cloudreve/Cloudreve/v4/pkg/thumb"
 	"github.com/cloudreve/Cloudreve/v4/service/user"
@@ -19,6 +20,7 @@ import (
 // SiteConfig 站点全局设置序列
 type SiteConfig struct {
 	// Basic Section
+	FileEventWS        bool                    `json:"file_event_ws,omitempty"`
 	ShareSellerPercent int                     `json:"share_seller_percent"`
 	AbuseCaptcha       bool                    `json:"abuse_captcha"`
 	InstanceID         string                  `json:"instance_id,omitempty"`
@@ -196,6 +198,7 @@ func (s *GetSettingService) GetSiteConfig(c *gin.Context) (*SiteConfig, error) {
 	customNavItems := filterCustomNavItems(settings.CustomNavItems(c), u)
 	customHTML := settings.CustomHTML(c)
 	return &SiteConfig{
+		FileEventWS:        auth.CheckFirstParty(c) == nil && !inventory.IsAnonymousUser(u) && settings.EventHubEnabled(c),
 		InstanceID:         siteBasic.ID,
 		SiteName:           siteBasic.Name,
 		Themes:             themes.Themes,

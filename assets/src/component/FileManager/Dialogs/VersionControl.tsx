@@ -23,6 +23,7 @@ import { Entity, EntityType, FileResponse, FileType } from "../../../api/explore
 import { closeVersionControlDialog } from "../../../redux/globalStateSlice";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { confirmOperation } from "../../../redux/thunks/dialog";
+import { affects, shareRoot, useFileChanges } from "../../../hooks/useFileChanges";
 import { downloadSingleFile } from "../../../redux/thunks/download";
 import { setFileVersion } from "../../../redux/thunks/file";
 import { updateUserCapacity } from "../../../redux/thunks/filemanager";
@@ -89,16 +90,20 @@ function VersionDialog({ target, accountId }: { target: FileResponse; accountId?
   }, [current, dispatch, target.id, target.path]);
 
   const [attempt, setAttempt] = useState(0);
+  const [live, setLive] = useState(0);
+  useFileChanges((changes) => {
+    if (affects(changes, shareRoot(target.path), "files", "revoked")) setLive((n) => n + 1);
+  });
   useEffect(() => {
     let active = true;
-    setDetail(undefined);
+    if (!live) setDetail(undefined);
     read().then((file) => {
       if (active && current()) setDetail(file);
     });
     return () => {
       active = false;
     };
-  }, [attempt, current, read]);
+  }, [attempt, current, read, live]);
 
   useEffect(() => {
     if (loading || detail === undefined || restoreFocus.current === undefined || !content.current) return;

@@ -194,6 +194,7 @@ type dependency struct {
 	parser                *uaparser.Parser
 	cron                  *cron.Cron
 	masterEncryptKeyVault encrypt.MasterEncryptKeyVault
+	eventHubOnce          sync.Once
 	eventHub              eventhub.EventHub
 	searchIndexer         searcher.SearchIndexer
 	textExtractor         searcher.TextExtractor
@@ -377,10 +378,9 @@ func (d *dependency) NavigatorStateKV() cache.Driver {
 }
 
 func (d *dependency) EventHub() eventhub.EventHub {
-	if d.eventHub != nil {
-		return d.eventHub
-	}
-	d.eventHub = eventhub.NewEventHub(d.UserClient(), d.FsEventClient(), d.SettingProvider())
+	d.eventHubOnce.Do(func() {
+		d.eventHub = eventhub.NewEventHub(d.UserClient(), d.FsEventClient(), d.SettingProvider())
+	})
 	return d.eventHub
 }
 
@@ -957,6 +957,9 @@ func (d *dependency) ForkWithLogger(ctx context.Context, l logging.Logger) conte
 	dep := &dependencyCorrelated{
 		l:          l,
 		dependency: d,
+	}
+	if d.ConfigProvider().System().Mode == conf.MasterMode {
+		ctx = inventory.WithChangeSink(ctx, d.EventHub().Live())
 	}
 	return context.WithValue(ctx, DepCtx{}, dep)
 }

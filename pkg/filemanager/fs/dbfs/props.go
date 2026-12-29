@@ -62,7 +62,16 @@ func (f *DBFS) PatchProps(ctx context.Context, uri *fs.URI, props *types.FilePro
 		return serializer.NewError(serializer.CodeDBError, "failed to update file props", err)
 	}
 
+	f.notifyFile(ctx, target)
 	if props.Access != nil {
+		// Invalidate both users who lost access and users who gained it.
+		updated := *target.Model
+		updated.Props = currentProps
+		f.notifyFile(ctx, &File{Model: &updated, Parent: target.Parent})
+		inventory.NotifyShareSources(ctx, f.fileClient, target.ID())
+		if target.Type() == types.FileTypeFolder {
+			inventory.NotifyShareParentACL(ctx, f.fileClient, target.ID())
+		}
 		inventory.RecordFile(ctx, target.ID(), "permissions")
 	}
 	if props.PreferredPolicy != 0 {
@@ -164,6 +173,7 @@ func (f *DBFS) PatchMetadata(ctx context.Context, path []*fs.URI, metas ...fs.Me
 	}
 
 	for _, target := range targets {
+		f.notifyFile(ctx, target)
 		inventory.RecordFile(ctx, target.ID(), "metadata")
 	}
 	return ae.Aggregate()

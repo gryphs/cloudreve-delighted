@@ -197,6 +197,7 @@ func (d *Discussion) Create(ctx context.Context, target DiscussionTarget, body s
 		if err != nil {
 			return err
 		}
+		s.written, s.notification.ShareID = true, row.ShareID
 		result = s.result(row)
 		return nil
 	})
@@ -254,6 +255,7 @@ func (d *Discussion) Update(ctx context.Context, target DiscussionTarget, id int
 		if err != nil {
 			return err
 		}
+		s.written, s.notification.ShareID = true, row.ShareID
 		result = s.result(row)
 		return nil
 	})
@@ -272,6 +274,7 @@ func (d *Discussion) Delete(ctx context.Context, target DiscussionTarget, id int
 		if err != nil {
 			return err
 		}
+		s.written, s.notification.ShareID = true, row.ShareID
 		if !s.result(row).CanDelete {
 			return ErrDiscussionDenied
 		}

@@ -5,6 +5,7 @@ import { TreeItem, treeItemClasses, TreeItemContentProps, TreeItemProps, useTree
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
 import { FileResponse } from "../../../api/explorer.ts";
+import { affects, shareRoot, useFileChanges } from "../../../hooks/useFileChanges.ts";
 import { useAppDispatch } from "../../../redux/hooks.ts";
 import { openFileContextMenu } from "../../../redux/thunks/file.ts";
 import { loadChild, navigateToPath } from "../../../redux/thunks/filemanager.ts";
@@ -131,6 +132,12 @@ const CustomContent = React.memo(
 
       return nodeId;
     }, [nodeId]);
+
+    useFileChanges((changes) => {
+      if (expanded && affects(changes, shareRoot(uri), "files", "shares", "received")) {
+        void dispatch(loadChild(fmIndex, uri, undefined, true));
+      }
+    });
 
     const icon = iconProp || expansionIcon || displayIcon;
 

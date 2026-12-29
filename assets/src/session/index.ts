@@ -85,6 +85,13 @@ const SESSION_KEY = "cloudreve_session";
 
 export class Manager {
   private state: SessionState;
+  private listeners = new Set<() => void>();
+
+  public subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
   constructor() {
     this.state = {
       sessions: {},
@@ -279,6 +286,7 @@ export class Manager {
 
   private syncToStore = () => {
     localStorage.setItem(SESSION_KEY, JSON.stringify(this.state));
+    this.listeners.forEach((listener) => listener());
   };
 }
 

@@ -247,6 +247,7 @@ func (f *DBFS) PrepareUpload(ctx context.Context, req *fs.UploadRequest, opts ..
 		fileId = ancestor.ID()
 		entityId = entity.ID()
 		targetFile = ancestor.Model
+		f.notifyFile(ctx, ancestor)
 	} else {
 		uploadPlaceholder, err := f.Create(ctx, req.Props.Uri, types.FileTypeFile,
 			fs.WithUploadRequest(req),
@@ -421,6 +422,10 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 	if err := inventory.CommitWithStorageDiff(ctx, tx, f.l, f.userClient); err != nil {
 		return nil, serializer.NewError(serializer.CodeDBError, "Failed to commit file change", err)
 	}
+	f.emitFileModified(ctx, filePrivate)
+	if !session.NewFileCreated && entityType == types.EntityTypeVersion {
+		inventory.NotifyShareSources(ctx, fc, filePrivate.ID())
+	}
 
 	// Unlock file
 	if session.LockToken != "" {
@@ -428,8 +433,6 @@ func (f *DBFS) CompleteUpload(ctx context.Context, session *fs.UploadSession) (f
 			return nil, serializer.NewError(serializer.CodeLockConflict, "Failed to unlock file", err)
 		}
 	}
-
-	f.emitFileModified(ctx, filePrivate)
 
 	file, err = f.Get(ctx, session.Props.Uri, WithFileEntities(), WithNotRoot())
 	if err != nil {

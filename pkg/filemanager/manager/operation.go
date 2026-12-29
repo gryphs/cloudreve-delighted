@@ -416,6 +416,7 @@ func (m *manager) PatchView(ctx context.Context, uri *fs.URI, view *types.Explor
 			return serializer.NewError(serializer.CodeDBError, "failed to save user settings", err)
 		}
 
+		inventory.NotifyAfterCommit(ctx, inventory.Change{Kind: inventory.ChangeFiles, OwnerID: m.user.ID})
 		return nil
 	}
 

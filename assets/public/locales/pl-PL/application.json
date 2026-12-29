@@ -424,6 +424,7 @@
     "manageDirectLinks": "Zarządzaj linkami bezpośrednimi",
     "deleteLinkConfirm": "Czy na pewno chcesz usunąć ten link bezpośredni?",
     "directLinkNotFound": "Szukany link bezpośredni nie istnieje.",
+    "remoteFileChange": "Plik został zmieniony lub jest niedostępny. Zapisz kopię zmian przed ponownym otwarciem pliku.",
     "versionNotFound": "Szukana wersja nie istnieje.",
     "deleteVersionWarning": "Czy na pewno chcesz usunąć tę wersję? Tej operacji nie można cofnąć.",
     "setAsCurrent": "Ustaw jako bieżącą wersję",

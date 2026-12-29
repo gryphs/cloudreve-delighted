@@ -229,6 +229,7 @@ func (f *DBFS) Rename(ctx context.Context, path *fs.URI, newName string) (fs.Fil
 	}
 
 	f.emitFileRenamed(ctx, target, newName)
+	inventory.NotifyShareSources(ctx, fc, target.ID())
 
 	originalMetadata := target.Metadata()
 	newFile := target.Replace(updated)
@@ -360,6 +361,7 @@ func (f *DBFS) SoftDelete(ctx context.Context, path ...*fs.URI) error {
 		}
 	}
 	f.emitFileDeleted(ctx, targets...)
+	notifyMovedSources(ctx, fc, targets, true)
 
 	return ae.Aggregate()
 }
@@ -708,10 +710,31 @@ func (f *DBFS) moveOrCopy(ctx context.Context, path []*fs.URI, dst *fs.URI, isCo
 			}
 		}
 
-		// TODO: after move, dbfs cache should be cleared
+		if !isCopy {
+			notifyMovedSources(ctx, fc, targets, selected != nil)
+		}
 	}
 
 	return indexDiff, ae.Aggregate()
+}
+
+func notifyMovedSources(ctx context.Context, fc inventory.FileClient, targets []*File, trash bool) {
+	if !inventory.HasChangeSink(ctx) {
+		return
+	}
+	folders := make(map[int][]int)
+	var sources []int
+	for _, target := range targets {
+		if trash && target.Type() == types.FileTypeFolder {
+			folders[target.OwnerID()] = append(folders[target.OwnerID()], target.ID())
+		} else {
+			sources = append(sources, target.ID())
+		}
+	}
+	inventory.NotifyShareSources(ctx, fc, sources...)
+	for owner, ids := range folders {
+		inventory.NotifyShareSubtrees(ctx, fc, owner, ids)
+	}
 }
 
 func (f *DBFS) GetFileFromDirectLink(ctx context.Context, dl *ent.DirectLink) (fs.File, error) {
@@ -808,6 +831,7 @@ func (f *DBFS) deleteEntity(ctx context.Context, target *File, entityId int) (in
 		if err != nil {
 			return nil, serializer.NewError(serializer.CodeDBError, "Failed to remove upload session metadata", err)
 		}
+		inventory.NotifyShareSources(ctx, f.fileClient, target.ID())
 	}
 
 	f.emitFileModified(ctx, target)

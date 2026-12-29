@@ -197,5 +197,6 @@ func Purchase(c *gin.Context) error {
 	if err = awardSeller(ctx, db, s.Edges.User.ID, req.Price, percent); err != nil {
 		return err
 	}
+	inventory.NotifyAfterCommit(ctx, inventory.Change{Kind: inventory.ChangeReceived, OwnerID: u.ID})
 	return inventory.Commit(tx)
 }

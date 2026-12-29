@@ -9,6 +9,7 @@ import { refreshTimeZone } from "../../util/datetime.ts";
 import { clearSessionCache, resetFileManager } from "../fileManagerSlice.ts";
 import {
   closeDesktopMountSetupDialog,
+  invalidateShareInfo,
   closeLockConflictDialog,
   closeMusicPlayer,
   closePathSelectionDialog,
@@ -67,7 +68,7 @@ export function setTargetSession(session: LoginResponse): AppThunk {
     }
     dispatch(setDrawerWidth(SessionManager.getWithFallback(UserSettings.DrawerWidth)));
     dispatch(setDarkMode(SessionManager.get(UserSettings.PreferredDarkMode)));
-    // TODO: clear fm cache
+    dispatch(invalidateShareInfo());
     dispatch(setPolicyOptionCache());
     dispatch(closeSidebar());
     dispatch(closeVersionControlDialog());
@@ -106,6 +107,7 @@ export function signout(): AppThunk<void> {
 
     dispatch(closeMusicPlayer());
     SessionManager.signOutCurrent();
+    dispatch(invalidateShareInfo());
     dispatch(updateSiteConfig());
     router.navigate("/session");
   };

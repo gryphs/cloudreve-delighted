@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/cloudreve/Cloudreve/v4/ent"
+	"github.com/cloudreve/Cloudreve/v4/inventory"
 	"github.com/cloudreve/Cloudreve/v4/inventory/types"
 	"github.com/cloudreve/Cloudreve/v4/pkg/cluster/routes"
 	"github.com/cloudreve/Cloudreve/v4/pkg/filemanager/driver"
@@ -110,6 +111,7 @@ func (m *manager) GetDirectLink(ctx context.Context, urls ...*fs.URI) ([]DirectL
 				continue
 			}
 
+			inventory.NotifyAfterCommit(ctx, inventory.Change{Kind: inventory.ChangeLinks, OwnerID: file.OwnerID()})
 			linkHashID := hashid.EncodeSourceLinkID(m.hasher, link.ID)
 			res = append(res, DirectLink{
 				File: file,

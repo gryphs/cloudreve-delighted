@@ -52,8 +52,12 @@ export const getWorkspace = (view: WorkspaceView | StorageView, query: string, t
 export const getStorageUsage = (signal?: AbortSignal) =>
   send<StorageUsage>("/file/workspace/storage", { method: "GET", signal }, silent());
 
-export const getWorkspaceItem = (id: string, signal?: AbortSignal) =>
-  send<FileResponse>(`/file/workspace/${encodeURIComponent(id)}`, { method: "GET", signal }, silent());
+export const getWorkspaceItem = (id: string, signal?: AbortSignal, accountId?: string) =>
+  send<FileResponse>(
+    `/file/workspace/${encodeURIComponent(id)}`,
+    { method: "GET", signal },
+    { ...silent(), accountId, background: !!accountId },
+  );
 
 export const updateWorkspace = (ids: string[], change: WorkspaceChange) =>
   send<void>("/file/workspace", { method: "PATCH", data: { ids, ...change } }, change.opened ? silent() : defaultOpts);

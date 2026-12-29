@@ -61,11 +61,6 @@ const GalleryImage = memo((props: FileBlockProps) => {
   const [thumbSrc, setThumbSrc] = useState<string | undefined | null>(noThumb ? null : undefined);
   const [imageLoading, setImageLoading] = useState(true);
 
-  const tryLoadThumbSrc = useCallback(async () => {
-    const thumbSrc = await dispatch(loadFileThumb(0, file));
-    setThumbSrc(thumbSrc);
-  }, [dispatch, file, setThumbSrc, setImageLoading]);
-
   const onImgLoadError = useCallback(() => {
     setImageLoading(false);
     setThumbSrc(null);
@@ -93,8 +88,16 @@ const GalleryImage = memo((props: FileBlockProps) => {
       return;
     }
 
-    tryLoadThumbSrc();
-  }, [inView]);
+    let active = true;
+    setImageLoading(true);
+    setThumbSrc(undefined);
+    dispatch(loadFileThumb(fmIndex, file)).then((src) => {
+      if (active) setThumbSrc(src);
+    });
+    return () => {
+      active = false;
+    };
+  }, [inView, file.id, file.path, file.primary_entity, noThumb, fmIndex, dispatch]);
 
   const onIconClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {

@@ -260,6 +260,8 @@ func (c *userClient) ApplyStorageDiff(ctx context.Context, diffs StorageDiff) er
 		})
 		if err != nil {
 			ae.Add(fmt.Sprintf("%d", uid), fmt.Errorf("failed to apply storage diff for user %d: %w", uid, err))
+		} else if diff != 0 {
+			NotifyAfterCommit(ctx, Change{Kind: ChangeStorage, OwnerID: uid})
 		}
 	}
 
@@ -327,6 +329,7 @@ func (c *userClient) ReserveStorage(ctx context.Context, uid int, size, maxTotal
 	if n == 0 {
 		return ErrInsufficientCapacity
 	}
+	NotifyAfterCommit(ctx, Change{Kind: ChangeStorage, OwnerID: uid})
 	return nil
 }
 
@@ -336,7 +339,11 @@ func (c *userClient) ReleaseStorage(ctx context.Context, uid int, size int64) er
 	if size == 0 {
 		return nil
 	}
-	return c.client.User.Update().Where(user.ID(uid)).AddStorage(-size).Exec(ctx)
+	if err := c.client.User.Update().Where(user.ID(uid)).AddStorage(-size).Exec(ctx); err != nil {
+		return err
+	}
+	NotifyAfterCommit(ctx, Change{Kind: ChangeStorage, OwnerID: uid})
+	return nil
 }
 
 func (c *userClient) CalculateStorage(ctx context.Context, uid int) (int64, error) {
@@ -372,6 +379,7 @@ func (c *userClient) CalculateStorage(ctx context.Context, uid int) (int64, erro
 	if _, err := c.client.User.UpdateOneID(uid).SetStorage(sum).Save(ctx); err != nil {
 		return 0, err
 	}
+	NotifyAfterCommit(ctx, Change{Kind: ChangeStorage, OwnerID: uid})
 
 	return sum, nil
 }

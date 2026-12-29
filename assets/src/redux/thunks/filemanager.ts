@@ -5,6 +5,7 @@ import { getFileInfo, getFileList, getUserCapacity, sendPatchViewSync } from "..
 import { ExplorerView, FileResponse, FileType, ListResponse, NavigatorCapability } from "../../api/explorer.ts";
 import { AppError } from "../../api/request";
 import { getWorkspaceItem } from "../../api/workspace.ts";
+import { shareRoot } from "../../hooks/useFileChanges.ts";
 import { getActionOpt } from "../../component/FileManager/ContextMenu/useActionDisplayOpt.ts";
 import { ListViewColumnSetting } from "../../component/FileManager/Explorer/ListView/Column.tsx";
 import { FileManagerIndex } from "../../component/FileManager/FileManager.tsx";
@@ -104,6 +105,12 @@ export function setTargetPath(index: number, path: string): AppThunk {
 
 // The folder picker and main explorer may fetch at the same time.
 const currentRequests = new Map<number, symbol>();
+const pendingNavigation = new Map<number, Promise<void>>();
+
+export const navigationRequest = (index: number) => currentRequests.get(index);
+export const navigationPending = (index: number) => pendingNavigation.get(index);
+export const cancelNavigation = (index: number) => currentRequests.delete(index);
+
 export interface NavigateReconcileOptions {
   next_page?: boolean;
   manual?: boolean;
@@ -240,10 +247,88 @@ function completeWorkspaceNavigation(target: WorkspaceTarget, list: ListResponse
 }
 
 export function navigateReconcile(index: number, opt?: NavigateReconcileOptions): AppThunk<Promise<void>> {
+  return (dispatch) => {
+    const previous = navigationRequest(index);
+    const request = dispatch(loadNavigation(index, opt));
+    // Ignored "more" clicks must not replace the real in-flight navigation.
+    if (previous === navigationRequest(index)) return request;
+    pendingNavigation.set(index, request);
+    return request.finally(() => {
+      if (pendingNavigation.get(index) === request) pendingNavigation.delete(index);
+    });
+  };
+}
+
+export function listRequest(fm: SingleManager, page?: number, nextPageToken?: string) {
+  const view = localCustomView[fm.pure_path ?? ""];
+  const local = SessionManager.currentLoginOrNull()?.user.disable_view_sync || view;
+  return {
+    next_page_token: nextPageToken,
+    uri: fm.path!,
+    page,
+    ...(local
+      ? {
+          page_size: view?.page_size ?? pageSize(fm),
+          order_by: view?.order ?? fm.sortBy,
+          order_direction: view?.order_direction ?? fm.sortDirection,
+        }
+      : {}),
+  };
+}
+
+export function sortListing(fm: SingleManager, list: ListResponse) {
+  const view = list.view ?? localCustomView[fm.pure_path ?? ""];
+  if (view?.order === "name" && !list.pagination.page && !getPaginationState(list.pagination).moreItems) {
+    list.files = sortByLocalCompare(list.files, list.mixed_type, view.order_direction === "desc");
+  }
+}
+
+export function applyListView(
+  dispatch: Parameters<AppThunk>[0],
+  index: number,
+  listRes: ListResponse,
+  currentView?: ExplorerView,
+) {
+  if (listRes.view) {
+    // Apply view setting from cloud
+    dispatch(setPageSize({ index, value: listRes.view.page_size }));
+    dispatch(
+      setSortOption({ index, value: [listRes.view.order ?? "created_at", listRes.view.order_direction ?? "asc"] }),
+    );
+    if (!currentView) {
+      dispatch(setShowThumb({ index, value: !!listRes.view.thumbnail }));
+      dispatch(setLayout({ index, value: listRes.view.view ?? Layouts.grid }));
+      dispatch(
+        setListViewColumns(listRes.view.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)),
+      );
+      dispatch(
+        setGalleryWidth({
+          index,
+          value: listRes.view.gallery_width ?? SessionManager.getWithFallback(UserSettings.GalleryWidth),
+        }),
+      );
+    }
+  }
+
+  if (currentView) {
+    // Apply view setting from local cache
+    dispatch(setShowThumb({ index, value: !!currentView.thumbnail }));
+    dispatch(setLayout({ index, value: currentView.view ?? Layouts.grid }));
+    dispatch(setListViewColumns(currentView.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)));
+    dispatch(
+      setGalleryWidth({
+        index,
+        value: currentView.gallery_width ?? SessionManager.getWithFallback(UserSettings.GalleryWidth),
+      }),
+    );
+  }
+}
+
+function loadNavigation(index: number, opt?: NavigateReconcileOptions): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     const timeNow = dayjs().valueOf();
     const { fileManager } = getState();
-    const { path, list, pure_path, workspaceTarget, pagePrompt, loading } = fileManager[index];
+    const { path, list, pure_path, workspaceTarget, pagePrompt, loading, sessionRevision } = fileManager[index];
     if (!path) {
       return;
     }
@@ -260,6 +345,7 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
     const active = () =>
       currentRequests.get(index) === token &&
       getState().fileManager[index].path === path &&
+      getState().fileManager[index].sessionRevision === sessionRevision &&
       SessionManager.currentLoginOrNull()?.user.id === accountId;
     if (!opt?.next_page) {
       if (pagePrompt) dispatch(setPagePrompt({ index, value: undefined }));
@@ -277,37 +363,20 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
 
     if (!active()) return;
     const currentView = localCustomView[pure_path ?? ""];
-    const useCustomView = currentLogin?.user.disable_view_sync || currentView;
 
     let listRes: ListResponse | null = null;
     try {
       listRes = await dispatch(
-        getFileList({
-          next_page_token: opt && opt.next_page ? list?.pagination.next_token : undefined,
-          uri: path,
-          page: list?.pagination.page ?? undefined,
-          ...(useCustomView
-            ? {
-                page_size: currentView?.page_size ?? pageSize(fileManager[index]),
-                order_by: currentView?.order ?? fileManager[index].sortBy,
-                order_direction: currentView?.order_direction ?? fileManager[index].sortDirection,
-              }
-            : {}),
-        }),
+        getFileList(
+          listRequest(
+            fileManager[index],
+            list?.pagination.page,
+            opt?.next_page ? list?.pagination.next_token : undefined,
+          ),
+        ),
       );
-
       if (!active()) return;
-      // Local name sorting is safe only when this response contains the whole list.
-      const sortBy = listRes.view ? listRes.view.order : currentView?.order;
-      const orderDirection = listRes.view ? listRes.view.order_direction : currentView?.order_direction;
-      if (
-        sortBy === "name" &&
-        !opt?.next_page &&
-        !listRes.pagination.page &&
-        !getPaginationState(listRes.pagination).moreItems
-      ) {
-        listRes.files = sortByLocalCompare(listRes.files, listRes.mixed_type, orderDirection == "desc");
-      }
+      if (!opt?.next_page) sortListing(fileManager[index], listRes);
     } catch (e) {
       if (active()) {
         const status = (e as { response?: { status?: number } } | undefined)?.response?.status;
@@ -347,41 +416,7 @@ export function navigateReconcile(index: number, opt?: NavigateReconcileOptions)
         }),
       );
 
-      if (listRes.view) {
-        // Apply view setting from cloud
-        dispatch(setPageSize({ index, value: listRes.view.page_size }));
-        dispatch(
-          setSortOption({ index, value: [listRes.view.order ?? "created_at", listRes.view.order_direction ?? "asc"] }),
-        );
-        if (!currentView) {
-          dispatch(setShowThumb({ index, value: !!listRes.view.thumbnail }));
-          dispatch(setLayout({ index, value: listRes.view.view ?? Layouts.grid }));
-          dispatch(
-            setListViewColumns(listRes.view.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)),
-          );
-          dispatch(
-            setGalleryWidth({
-              index,
-              value: listRes.view.gallery_width ?? SessionManager.getWithFallback(UserSettings.GalleryWidth),
-            }),
-          );
-        }
-      }
-
-      if (currentView) {
-        // Apply view setting from local cache
-        dispatch(setShowThumb({ index, value: !!currentView.thumbnail }));
-        dispatch(setLayout({ index, value: currentView.view ?? Layouts.grid }));
-        dispatch(
-          setListViewColumns(currentView.columns ?? SessionManager.getWithFallback(UserSettings.ListViewColumns)),
-        );
-        dispatch(
-          setGalleryWidth({
-            index,
-            value: currentView.gallery_width ?? SessionManager.getWithFallback(UserSettings.GalleryWidth),
-          }),
-        );
-      }
+      applyListView(dispatch, index, listRes, currentView);
 
       if (opt && opt.next_page) {
         dispatch(appendListResponse({ index, value: listRes }));
@@ -422,35 +457,59 @@ export function loadMorePages(index: number): AppThunk {
   };
 }
 
-export function loadChild(index: number, path: string, beforeLoad?: () => void): AppThunk {
-  return async (dispatch, getState) => {
-    let listRes: ListResponse | null = null;
-    const { fileManager } = getState();
-    const accountId = SessionManager.currentLoginOrNull()?.user.id;
-    const current = fileManager[index].tree[path];
-    if (current && current.children) {
-      return;
+const treeReads = new Map<number, Map<string, AbortController>>();
+
+export function cancelTreeReads(root?: string) {
+  for (const reads of treeReads.values()) {
+    for (const [path, controller] of reads) {
+      if (shareRoot(path) === root) {
+        controller.abort();
+        reads.delete(path);
+      }
     }
+  }
+}
+
+export function loadChild(index: number, path: string, beforeLoad?: () => void, live = false): AppThunk {
+  return async (dispatch, getState) => {
+    const fm = getState().fileManager[index];
+    const accountId = SessionManager.currentLoginOrNull()?.user.id;
+    const current = fm.tree[path];
+    if (current?.children && !current.stale) return;
+    // The open directory is already being read with its full page range.
+    if (live && (!accountId || (path === fm.path && fm.list && !fm.showError))) return;
+    const reads = treeReads.get(index) ?? new Map<string, AbortController>();
+    if (reads.has(path)) return;
+    const controller = new AbortController();
+    reads.set(path, controller);
+    treeReads.set(index, reads);
     try {
       if (beforeLoad) {
         beforeLoad();
       }
-      listRes = await dispatch(
-        getFileList({
-          page_size: pageSize(fileManager[index]),
-          uri: path,
-          order_by: fileManager[index].sortBy,
-          order_direction: fileManager[index].sortDirection,
-        }),
+      const listRes = await dispatch(
+        getFileList(
+          {
+            page_size: pageSize(fm),
+            uri: path,
+            order_by: fm.sortBy,
+            order_direction: fm.sortDirection,
+          },
+          true,
+          live && accountId ? { accountId, signal: controller.signal } : undefined,
+        ),
       );
       if (
+        !controller.signal.aborted &&
         SessionManager.currentLoginOrNull()?.user.id === accountId &&
-        fileManager[index].treeRevision === getState().fileManager[index].treeRevision
+        fm.treeRevision === getState().fileManager[index].treeRevision
       ) {
         dispatch(appendTreeCache({ index, value: [listRes.files, path] }));
       }
     } catch {
       // Tree prefetch is optional. Do not log request details containing a share URI.
+    } finally {
+      if (reads.get(path) === controller) reads.delete(path);
     }
   };
 }
@@ -479,7 +538,7 @@ export function changeSortOption(index: number, sortBy: string, sortDirection: s
   };
 }
 
-export function updateUserCapacity(index: number, ifIdle = false): AppThunk<Promise<void>> {
+export function updateUserCapacity(index: number, ifIdle = false, background = false): AppThunk<Promise<void>> {
   return async (dispatch, getState) => {
     const accountId = SessionManager.currentLoginOrNull()?.user.id;
     if (!accountId) return;
@@ -494,7 +553,7 @@ export function updateUserCapacity(index: number, ifIdle = false): AppThunk<Prom
     const current = () =>
       pending === getState().fileManager[index].capacity && accountId === SessionManager.currentLoginOrNull()?.user.id;
     try {
-      const capacity = await dispatch(getUserCapacity());
+      const capacity = await dispatch(background ? getUserCapacity(accountId) : getUserCapacity());
       if (current()) dispatch(setCapacity({ index, value: { accountId, status: "ready", data: capacity } }));
     } catch {
       if (current()) dispatch(setCapacity({ index, value: { accountId, status: "failed", data } }));
@@ -767,6 +826,8 @@ export function setLayoutSetting(index: number, value: string): AppThunk {
 }
 
 let localCustomView: Record<string, ExplorerView> = {};
+
+export const localViewFor = (fm: SingleManager) => localCustomView[fm.pure_path ?? ""];
 
 export const clearLocalCustomView = () => {
   localCustomView = {};

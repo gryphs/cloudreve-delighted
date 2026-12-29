@@ -9,6 +9,7 @@ import {
   listComments,
   updateComment,
 } from "../../../../api/comments";
+import { affects, shareRoot, useFileChanges } from "../../../../hooks/useFileChanges";
 import { useAppDispatch } from "../../../../redux/hooks";
 import SessionManager from "../../../../session";
 import { DiscussionTarget, failureType, inDiscussion, validBody } from "./model";
@@ -47,7 +48,14 @@ interface Page {
 
 // Keep separate cursors for topics and the one expanded conversation. Refresh
 // the visible pages after a change, including the parent's server revision.
-function usePage(target: DiscussionTarget, status: Status, version: number, parentId?: string, enabled = true) {
+function usePage(
+  target: DiscussionTarget,
+  status: Status,
+  version: number,
+  live: number,
+  parentId?: string,
+  enabled = true,
+) {
   const dispatch = useAppDispatch();
   const [history, setHistory] = useState<string[]>([]);
   const token = history[history.length - 1];
@@ -75,7 +83,7 @@ function usePage(target: DiscussionTarget, status: Status, version: number, pare
         if (active()) setResult({ request, rows: [], failure: failureType(error) });
       });
     return () => controller.abort();
-  }, [dispatch, request]);
+  }, [dispatch, request, live]);
 
   const current = result?.request === request ? result : undefined;
   return {
@@ -106,9 +114,10 @@ export function useDiscussion(target: DiscussionTarget) {
   const pending = useRef<AbortController>();
   useEffect(() => () => pending.current?.abort(), []);
 
-  const topics = usePage(target, status, version);
+  const [live, setLive] = useState(0);
+  const topics = usePage(target, status, version, live);
   const parent = topics.rows.find((row) => row.id === expanded);
-  const replies = usePage(target, status, version, expanded, !!parent?.reply_count);
+  const replies = usePage(target, status, version, live, expanded, !!parent?.reply_count);
   const denied = [topics.failure, replies.failure, failure].includes("denied");
 
   const expand = (id?: string) => {
@@ -181,6 +190,16 @@ export function useDiscussion(target: DiscussionTarget) {
     const source = page.rows.find((row) => row.id === editor.source.id);
     latest = source ? { ...editor, source } : undefined;
   }
+  useFileChanges((changes) => {
+    if (!affects(changes, shareRoot(target.uri), "discussion", "files", "shares")) return;
+    // Freeze the revision the author actually reviewed. A background
+    // update must not turn a stale draft into an unconditional overwrite.
+    if (reviewed && editor?.source) {
+      if (latest?.source) setEditor(latest);
+      setReviewed(false);
+    }
+    setLive((n) => n + 1);
+  });
   const validAction = latest && mayPerform(latest) && !denied && failure !== "conflict" ? latest : undefined;
 
   return {

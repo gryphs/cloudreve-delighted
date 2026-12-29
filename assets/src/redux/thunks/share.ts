@@ -5,10 +5,12 @@ import { FileResponse, Share, ShareCreateService } from "../../api/explorer.ts";
 import { DefaultCloseAction, OpenReadMeAction } from "../../component/Common/Snackbar/snackbar.tsx";
 import { ShareSetting } from "../../component/FileManager/Dialogs/Share/ShareSetting.tsx";
 import { getPaginationState } from "../../component/FileManager/Pagination/PaginationFooter.tsx";
+import SessionManager from "../../session";
 import CrUri from "../../util/uri.ts";
 import { fileUpdated } from "../fileManagerSlice.ts";
 import {
   addShareInfo,
+  invalidateShareInfo,
   closeShareReadme,
   notifyShareUpdated,
   setManageShareDialog,
@@ -77,49 +79,87 @@ export function createOrUpdateShareLink(
   };
 }
 
-interface shareInfoQueueItem {
-  resolve: (value: Share | PromiseLike<Share>) => void;
-  reject: (reason?: any) => void;
+const shareInfoRequests = new Map<string, Promise<Share>>();
+const shareRefreshes = new Map<string, { dirty: boolean }>();
+
+export const shareInfoKey = (uri: CrUri, countViews = false) => `${uri.id()}/${uri.password()}/${countViews}`;
+
+export function queueLoadShareInfo(uri: CrUri, countViews = false, force = false): AppThunk<Promise<Share>> {
+  return async (dispatch, getState) => {
+    const id = shareInfoKey(uri, countViews);
+    const cached = getState().globalState.shareInfo[id];
+    if (cached && !force) return cached;
+    const session = SessionManager.currentLoginOrNull();
+    const revision = getState().fileManager[0].sessionRevision;
+    const key = `${revision}/${id}`;
+    const pending = shareInfoRequests.get(key);
+    if (pending && !force) return pending;
+    const request = dispatch(
+      getShareInfo(uri.id(), uri.password(), countViews, undefined, force ? session?.user.id : undefined),
+    )
+      .then((info) => {
+        if (
+          shareInfoRequests.get(key) !== request ||
+          revision !== getState().fileManager[0].sessionRevision ||
+          SessionManager.currentLoginOrNull() !== session
+        )
+          throw new Error("Share request superseded");
+        dispatch(addShareInfo({ id, info }));
+        const counted = shareInfoKey(uri, true);
+        if (force && getState().globalState.shareInfo[counted]) dispatch(addShareInfo({ id: counted, info }));
+        return info;
+      })
+      .finally(() => {
+        if (shareInfoRequests.get(key) === request) shareInfoRequests.delete(key);
+      });
+    shareInfoRequests.set(key, request);
+    return request;
+  };
 }
 
-const shareInfoLoadQueue: {
-  [key: string]: shareInfoQueueItem[];
-} = {};
-
-export function queueLoadShareInfo(uri: CrUri, countViews: boolean = false): AppThunk<Promise<Share>> {
+export function refreshShareInfo(root: string, revoked: boolean): AppThunk {
   return async (dispatch, getState) => {
-    const id = `${uri.id()}/${uri.password()}/${countViews}`;
-    const cached = getState().globalState.shareInfo[id];
-    if (cached) {
-      return cached;
+    const uri = new CrUri(root);
+    const revision = getState().fileManager[0].sessionRevision;
+    const prefix = revision + "/" + uri.id() + "/";
+    if (revoked) {
+      for (const requests of [shareInfoRequests, shareRefreshes]) {
+        for (const key of requests.keys()) {
+          if (key.startsWith(prefix)) requests.delete(key);
+        }
+      }
+      dispatch(invalidateShareInfo(uri.id()));
+      return;
     }
-    if (!shareInfoLoadQueue[id]) {
-      shareInfoLoadQueue[id] = [];
+    const session = SessionManager.currentLoginOrNull();
+    if (!session) return;
+    const key = revision + "/" + shareInfoKey(uri);
+    const pending = shareRefreshes.get(key);
+    if (pending) {
+      pending.dirty = true;
+      return;
     }
-
-    const p = new Promise<Share>((resolve, reject) => {
-      shareInfoLoadQueue[id].push({ resolve, reject });
-    });
-
-    if (shareInfoLoadQueue[id].length === 1) {
-      dispatch(getShareInfo(uri.id(), uri.password(), countViews))
-        .then((res) => {
-          shareInfoLoadQueue[id].forEach((item) => {
-            item.resolve(res);
-          });
-          dispatch(addShareInfo({ id, info: res }));
-        })
-        .catch((e) => {
-          shareInfoLoadQueue[id].forEach((item) => {
-            item.reject(e);
-          });
-        })
-        .finally(() => {
-          delete shareInfoLoadQueue[id];
-        });
+    const refresh = { dirty: false };
+    shareRefreshes.set(key, refresh);
+    const active = () =>
+      shareRefreshes.get(key) === refresh &&
+      revision === getState().fileManager[0].sessionRevision &&
+      session === SessionManager.currentLoginOrNull();
+    try {
+      // Let the initial navigation (including its single visit) finish first.
+      // Silent checks must not cancel it or increase the visit counter.
+      await Promise.allSettled([
+        shareInfoRequests.get(key),
+        shareInfoRequests.get(revision + "/" + shareInfoKey(uri, true)),
+      ]);
+      while (active()) {
+        refresh.dirty = false;
+        await dispatch(queueLoadShareInfo(uri, false, true)).catch(() => {});
+        if (!refresh.dirty) break;
+      }
+    } finally {
+      if (shareRefreshes.get(key) === refresh) shareRefreshes.delete(key);
     }
-
-    return p;
   };
 }
 

@@ -5,8 +5,8 @@ import i18n from "../i18n.ts";
 import { AppThunk } from "../redux/store.ts";
 import { openLockConflictDialog } from "../redux/thunks/dialog.ts";
 import { router } from "../router";
-import SessionManager from "../session";
-import { ErrNames } from "../session/errors.ts";
+import SessionManager, { type Session } from "../session";
+import { ErrNames, ErrSessionChanged } from "../session/errors.ts";
 import { sendRefreshToken } from "./api.ts";
 
 export interface requestOpts {
@@ -19,6 +19,9 @@ export interface requestOpts {
   acceptBatchPartialSuccess?: boolean;
   // null pins a guest operation. undefined leaves existing unbound requests unchanged.
   accountId?: string | null;
+  // Token renewal belongs to one login, even when the user signs back in with the same ID.
+  session?: Session;
+  background?: boolean;
 }
 
 export const defaultOpts: requestOpts = {
@@ -180,12 +183,23 @@ function getAccessToken(): AppThunk<Promise<string | undefined>> {
   };
 }
 
-function refreshToken(): AppThunk<Promise<string>> {
+// A socket reconnect and several views can all discover an expired token at
+// once. Share the renewal within the exact login, including re-login to the same account.
+const renewing = new WeakMap<object, Promise<string>>();
+export function refreshToken(): AppThunk<Promise<string>> {
   return async (dispatch, _getState) => {
     const user = SessionManager.currentLogin();
-    const token = await dispatch(sendRefreshToken({ refresh_token: user.token.refresh_token }));
-    SessionManager.refreshToken(user.user.id, token);
-    return token.access_token;
+    const pending = renewing.get(user);
+    if (pending) return pending;
+    const renewal = dispatch(sendRefreshToken({ refresh_token: user.token.refresh_token }, user))
+      .then((token) => {
+        if (SessionManager.currentLoginOrNull() !== user) throw new ErrSessionChanged();
+        SessionManager.refreshToken(user.user.id, token);
+        return token.access_token;
+      })
+      .finally(() => renewing.delete(user));
+    renewing.set(user, renewal);
+    return renewal;
   };
 }
 
@@ -198,10 +212,12 @@ export function send<T = any>(
 ): ThunkResponse<T> {
   return async (dispatch, _getState) => {
     const sameAccount = () =>
-      opts.accountId === undefined || (SessionManager.currentLoginOrNull()?.user.id ?? null) === opts.accountId;
+      (!opts.session || SessionManager.currentLoginOrNull() === opts.session) &&
+      (opts.accountId === undefined || (SessionManager.currentLoginOrNull()?.user.id ?? null) === opts.accountId);
     try {
       if (!sameAccount()) throw new Error("Session changed");
       let axiosConf: AxiosRequestConfig = {
+        ...(opts.background && { timeout: 20000 }),
         ...config,
         headers: {
           ...config?.headers,
@@ -224,6 +240,7 @@ export function send<T = any>(
         switch (resp.data.code) {
           case Code.CredentialInvalid:
           case Code.CodeLoginRequired:
+            if (opts.background) break;
             if (!signOutLock) {
               SessionManager.signOutCurrent();
               router.navigate(
@@ -237,7 +254,9 @@ export function send<T = any>(
       }
       return resp.data.data;
     } catch (e) {
-      if (!sameAccount()) throw e;
+      // Automatic reads must not present dialogs or toasts for an action
+      // the user never initiated. Their callers decide when to retry.
+      if (!sameAccount() || opts.background) throw e;
       let partialSuccessResponse: any = undefined;
       if (e instanceof Error) {
         // Handle lock conflict error

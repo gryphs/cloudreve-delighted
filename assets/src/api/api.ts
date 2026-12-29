@@ -1,6 +1,7 @@
 import { AxiosProgressEvent, CancelToken } from "axios";
 import { EncryptedBlob } from "../component/Uploader/core/uploader/encrypt/blob.ts";
 import i18n from "../i18n.ts";
+import type { Session } from "../session";
 import {
   AdminListGroupResponse,
   AdminListService,
@@ -227,7 +228,7 @@ export function getUserMe(): ThunkResponse<User> {
   };
 }
 
-export function sendRefreshToken(req: RefreshTokenRequest): ThunkResponse<Token> {
+export function sendRefreshToken(req: RefreshTokenRequest, session?: Session): ThunkResponse<Token> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -235,9 +236,11 @@ export function sendRefreshToken(req: RefreshTokenRequest): ThunkResponse<Token>
         {
           data: req,
           method: "POST",
+          timeout: 20000,
         },
         {
           ...defaultOpts,
+          session,
           bypassSnackbar: (_e) => true,
           noCredential: true,
         },
@@ -264,7 +267,11 @@ export function sendSignout(req: RefreshTokenRequest): ThunkResponse<string> {
   };
 }
 
-export function getFileList(req: ListFileService, skipSnackbar = true): ThunkResponse<ListResponse> {
+export function getFileList(
+  req: ListFileService,
+  skipSnackbar = true,
+  live?: { accountId: string; signal: AbortSignal },
+): ThunkResponse<ListResponse> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -273,10 +280,13 @@ export function getFileList(req: ListFileService, skipSnackbar = true): ThunkRes
           // This caller expects a complete page, even on sites offering SSE search.
           headers: { Accept: "application/json" },
           params: req,
+          signal: live?.signal,
           method: "GET",
         },
         {
           ...defaultOpts,
+          accountId: live?.accountId,
+          background: !!live,
           bypassSnackbar: (_e) => skipSnackbar,
         },
       ),
@@ -324,7 +334,7 @@ export function getUserInfo(uid: string): ThunkResponse<User> {
   };
 }
 
-export function getUserCapacity(): ThunkResponse<Capacity> {
+export function getUserCapacity(accountId?: string): ThunkResponse<Capacity> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -334,6 +344,9 @@ export function getUserCapacity(): ThunkResponse<Capacity> {
         },
         {
           ...defaultOpts,
+          accountId,
+          background: !!accountId,
+          bypassSnackbar: () => !!accountId,
         },
       ),
     );
@@ -578,6 +591,7 @@ export function getShareInfo(
   password?: string,
   count_views?: boolean,
   owner_extended?: boolean,
+  accountId?: string,
 ): ThunkResponse<Share> {
   return async (dispatch, _getState) => {
     let uri = "/share/info/" + id;
@@ -602,6 +616,8 @@ export function getShareInfo(
         },
         {
           ...defaultOpts,
+          accountId,
+          background: !!accountId,
           bypassSnackbar: (_e) => true,
         },
       ),
@@ -644,7 +660,11 @@ export function getFileEntityUrl(req: FileURLService): ThunkResponse<FileURLResp
   };
 }
 
-export function getFileInfo(req: GetFileInfoService, skipError = false): ThunkResponse<FileResponse> {
+export function getFileInfo(
+  req: GetFileInfoService,
+  skipError = false,
+  live?: { accountId: string; signal: AbortSignal },
+): ThunkResponse<FileResponse> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -652,9 +672,12 @@ export function getFileInfo(req: GetFileInfoService, skipError = false): ThunkRe
         {
           method: "GET",
           params: req,
+          signal: live?.signal,
         },
         {
           ...defaultOpts,
+          accountId: live?.accountId,
+          background: !!live,
           bypassSnackbar: () => skipError,
         },
       ),
@@ -966,7 +989,11 @@ export function sendCancelDownloadTask(id: string): ThunkResponse {
   };
 }
 
-export function getShares(req: ListShareService): ThunkResponse<ListShareResponse> {
+export function getShares(
+  req: ListShareService,
+  signal?: AbortSignal,
+  accountId?: string,
+): ThunkResponse<ListShareResponse> {
   return async (dispatch, _getState) => {
     return await dispatch(
       send(
@@ -974,9 +1001,12 @@ export function getShares(req: ListShareService): ThunkResponse<ListShareRespons
         {
           method: "GET",
           params: req,
+          signal,
         },
         {
           ...defaultOpts,
+          accountId,
+          bypassSnackbar: () => !!signal?.aborted,
         },
       ),
     );

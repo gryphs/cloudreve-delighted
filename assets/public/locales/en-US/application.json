@@ -422,6 +422,7 @@
     "manageDirectLinks": "Manage direct links",
     "deleteLinkConfirm": "Are you sure to delete this direct link?",
     "directLinkNotFound": "The direct link you are looking for does not exist.",
+    "remoteFileChange": "This file changed or is no longer available. Save a copy of your edits before reopening it.",
     "versionNotFound": "The version you are looking for does not exist.",
     "deleteVersionWarning": "Are you sure to delete this version? This operation cannot be undone.",
     "setAsCurrent": "Set as current version",

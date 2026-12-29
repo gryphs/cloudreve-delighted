@@ -16,7 +16,8 @@ import {
 } from "@mui/material";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getFileInfo, sendDeleteDirectLink } from "../../../api/api.ts";
+import { useLinkTarget } from "./useLinkTarget";
+import { sendDeleteDirectLink } from "../../../api/api.ts";
 import { DirectLink, FileResponse } from "../../../api/explorer.ts";
 import { closeDirectLinkManagementDialog } from "../../../redux/globalStateSlice.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
@@ -33,12 +34,12 @@ const DirectLinksControl = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
 
-  const [fileExtended, setFileExtended] = useState<FileResponse | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [forceDownload, setForceDownload] = useState(false);
 
   const open = useAppSelector((state) => state.globalState.directLinkManagementDialogOpen);
   const target = useAppSelector((state) => state.globalState.directLinkManagementDialogFile);
+  const [fileExtended, setFileExtended] = useLinkTarget(open, target, "links");
   const highlight = useAppSelector((state) => state.globalState.directLinkHighlight);
 
   const hilightButNotFound = useMemo(() => {
@@ -54,18 +55,6 @@ const DirectLinksControl = () => {
       dispatch(closeDirectLinkManagementDialog());
     }
   }, [dispatch, loading]);
-
-  useEffect(() => {
-    if (target && open) {
-      setFileExtended(undefined);
-      dispatch(
-        getFileInfo({
-          uri: target.path,
-          extended: true,
-        }),
-      ).then((res) => setFileExtended(res));
-    }
-  }, [target, open]);
 
   const directLinks = useMemo(() => {
     return fileExtended?.extended_info?.direct_links?.map((link) => {

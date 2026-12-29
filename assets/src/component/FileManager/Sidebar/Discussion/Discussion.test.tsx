@@ -7,6 +7,7 @@ import application from "../../../../../public/locales/en-US/application.json";
 import common from "../../../../../public/locales/en-US/common.json";
 import type { FileComment } from "../../../../api/comments";
 import { FileResponse, FileType } from "../../../../api/explorer";
+import { publishFileChanges } from "../../../../hooks/useFileChanges";
 import Boolset from "../../../../util/boolset";
 import SidebarContent from "../SidebarContent";
 
@@ -214,6 +215,24 @@ describe("file discussions", () => {
     );
     expect(mocks.notify).toHaveBeenCalledOnce();
     expect(dialog()).toBeNull();
+  });
+
+  it("refreshes a live topic without replacing a draft or advancing its save revision", async () => {
+    await open();
+    await click("Edit");
+    await type("Local draft");
+    const remote = { ...topic, body: "Updated from another browser", revision: 2 };
+    mocks.list.mockResolvedValueOnce(page([remote]));
+    await act(async () => publishFileChanges([{ kind: "discussion", root: "cloudreve://other@share" }]));
+    expect(mocks.list).toHaveBeenCalledOnce();
+    await act(async () => publishFileChanges([{ kind: "discussion" }]));
+    expect(host.textContent).toContain(remote.body);
+    expect(input().value).toBe("Local draft");
+    mocks.update.mockRejectedValueOnce({ code: 409 });
+    await click("Save", dialog());
+    expect(mocks.update).toHaveBeenCalledWith(expect.anything(), topic, { body: "Local draft" }, expect.any(AbortSignal));
+    expect(dialog().textContent).toContain(copy.conflict);
+    expect(input().value).toBe("Local draft");
   });
 
   it("requires a manual conflict refresh and shows the latest text alongside the retained draft", async () => {

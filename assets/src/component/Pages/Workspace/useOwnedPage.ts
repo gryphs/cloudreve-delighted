@@ -54,6 +54,8 @@ export function useOwnedPage(
       return true;
     },
     initialQuery,
+    storage ? ["files", "storage"] : ["files", "starred", view === "reviews" ? "discussion" : view],
+    busy,
   );
   useEffect(() => () => action.current?.abort(), []);
 

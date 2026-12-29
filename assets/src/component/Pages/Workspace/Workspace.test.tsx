@@ -10,6 +10,7 @@ import zhApplication from "../../../../public/locales/zh-CN/application.json";
 import zhCommon from "../../../../public/locales/zh-CN/common.json";
 import { FileResponse, FileType } from "../../../api/explorer.ts";
 import type { ReceivedShare } from "../../../api/workspace.ts";
+import { publishFileChanges } from "../../../hooks/useFileChanges.ts";
 import { Workspace } from "./Workspace.tsx";
 
 const mocks = vi.hoisted(() => ({
@@ -159,6 +160,32 @@ afterEach(async () => {
 });
 
 describe("personal workspace", () => {
+  it("reconciles live pages by ID and keeps only selections that still exist", async () => {
+    mocks.list.mockResolvedValueOnce(page([report], "old")).mockResolvedValueOnce(page([folder]));
+    await mount();
+    await click(button("Load more"));
+    await advance();
+    await click(check("Select loaded items"));
+    const renamed = { ...report, name: "Revised.txt", path: "cloudreve://my/Revised.txt" };
+    const replacement = { ...folder, id: "replacement" };
+    mocks.list.mockResolvedValueOnce(page([renamed], "fresh")).mockResolvedValueOnce(page([replacement]));
+    await act(async () => publishFileChanges([{ kind: "files" }]));
+    expect(mocks.list.mock.calls.map((call) => call[2])).toEqual([undefined, "old", undefined, "fresh"]);
+    expect(check("Select Revised.txt").checked).toBe(true);
+    expect(check("Select Archive").checked).toBe(false);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("drops revoked grants from the received page without visiting a share", async () => {
+    await mount("/workspace?view=shared");
+    expect(host.textContent).toContain(direct.name);
+    mocks.received.mockResolvedValueOnce(received([locked]));
+    await act(async () => publishFileChanges([{ kind: "received" }]));
+    expect(host.textContent).not.toContain(direct.name);
+    expect(host.textContent).not.toContain(locked.name);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
   it("redirects guests without requesting names or preferences", async () => {
     mocks.account = "";
     await mount("/workspace?view=starred");

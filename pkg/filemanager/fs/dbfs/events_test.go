@@ -97,6 +97,9 @@ func TestFileEventsWaitForOutermostCommit(t *testing.T) {
 		t.Run(outcome, func(t *testing.T) {
 			f := newFileEventFixture(t)
 			subscriber := f.subscribe(t, f.owner, true)
+			live, err := f.hub.Live().Connect(f.owner, f.fs.hasher, "session")
+			require.NoError(t, err)
+			defer live.Close()
 			file := newFile(f.root, &ent.File{ID: 200, Name: "original.txt", OwnerID: f.owner.ID, Type: int(types.FileTypeFile)})
 			destination := newFile(f.root, &ent.File{ID: 300, Name: "destination", OwnerID: f.owner.ID, Type: int(types.FileTypeFolder)})
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -117,6 +120,7 @@ func TestFileEventsWaitForOutermostCommit(t *testing.T) {
 			require.NoError(t, ctx.Err(), "event collection must not wait for another SQLite connection")
 			require.Empty(t, subscriber.Buffer())
 			require.NoError(t, inventory.Commit(nested))
+			require.Empty(t, live.Drain())
 			require.Empty(t, subscriber.Buffer())
 
 			// Rename replaces and recycles the original File before an enclosing commit.
@@ -131,9 +135,11 @@ func TestFileEventsWaitForOutermostCommit(t *testing.T) {
 				require.Error(t, inventory.Commit(outer))
 			}
 			if outcome != "commit" {
+				require.Empty(t, live.Drain())
 				require.Empty(t, subscriber.Buffer())
 				return
 			}
+			require.Equal(t, []eventhub.Invalidation{{Kind: inventory.ChangeFiles}}, live.Drain())
 			fileID := hashid.EncodeFileID(f.fs.hasher, 200)
 			require.Equal(t, []*eventhub.Event{
 				{Type: eventhub.EventTypeCreate, FileID: fileID, From: "/original.txt"},
@@ -166,4 +172,104 @@ func TestFileEventsPreserveOriginFiltering(t *testing.T) {
 	f.fs.emitFileCreated(context.Background(), file)
 	require.Len(t, ownerSub.Buffer(), 1)
 	require.Len(t, viewerSub.Buffer(), 2)
+}
+
+func TestFileEventsBrowserMutations(t *testing.T) {
+	f := newIdentityFixture(t)
+	hub := f.eventHub.Live()
+	ctx := inventory.WithChangeSink(t.Context(), hub)
+	ownerCtx := context.WithValue(ctx, inventory.UserCtx{}, f.user)
+	otherCtx := context.WithValue(ctx, inventory.UserCtx{}, f.other)
+	parent := f.create(ctx, f.root, "shared", types.FileTypeFolder)
+	f.db.File.UpdateOne(f.replacement).SetParent(parent).ExecX(ctx)
+	link, err := f.shareClient.Upsert(ctx, &inventory.CreateShareParams{FileID: parent.ID, OwnerID: f.user.ID,
+		Props: &types.ShareProps{Access: types.AccessRules{"everyone": inventory.View | inventory.Modify}}})
+	require.NoError(t, err)
+	uri, err := fs.NewUriFromString(fs.NewShareUri(hashid.EncodeShareID(f.hasher, link.ID), ""))
+	require.NoError(t, err)
+	nav := NewShareNavigator(f.other, f.fileClient, f.shareClient, f.l, f.settingClient.DBFS(ctx), f.hasher)
+	defer nav.Recycle()
+	watch, err := ResolveShareWatch(ctx, nav, uri)
+	require.NoError(t, err)
+	require.Equal(t, parent.ID, watch.RootID)
+	require.Contains(t, watch.Ancestors, f.root.ID)
+	owner, err := hub.Connect(f.user, f.hasher, "owner")
+	require.NoError(t, err)
+	defer owner.Close()
+	editor, err := hub.Connect(f.other, f.hasher, "editor")
+	require.NoError(t, err)
+	defer editor.Close()
+	require.True(t, editor.Watch(1, watch))
+	verify := func() {
+		t.Helper()
+		require.Contains(t, owner.Drain(), eventhub.Invalidation{Kind: inventory.ChangeFiles})
+		require.Equal(t, []eventhub.Invalidation{{Watch: 1, Kind: inventory.ChangeFiles}}, editor.Drain())
+	}
+
+	// A collaborator changes the owner's existing file from the share.
+	writer := f.session(t, f.other)
+	writer.storagePolicyClient = f.storagePolicyClient
+	shared := uri.Join(f.replacement.Name)
+	session, err := writer.PrepareUpload(otherCtx, f.request(shared, hashid.EncodeEntityID(f.hasher, f.current.ID)))
+	require.NoError(t, err)
+	verify()
+	_, err = writer.CompleteUpload(otherCtx, session)
+	require.NoError(t, err)
+	verify()
+
+	// The owner changes the version, metadata and access from their drive.
+	p := newMyUri().Join(parent.Name, f.replacement.Name)
+	_, err = f.VersionControl(ownerCtx, p, f.old.ID, false)
+	require.NoError(t, err)
+	verify()
+	require.NoError(t, f.PatchMetadata(ownerCtx, []*fs.URI{p}, fs.MetadataPatch{Key: "tag", Value: "review"}))
+	verify()
+	require.NoError(t, f.PatchProps(ownerCtx, p, &types.FileProps{Access: types.AccessRules{"everyone": 0}}, false))
+	verify()
+	// Once hidden, even activity on this file must not reach the editor.
+	require.NoError(t, f.session(t, f.user).PatchMetadata(ownerCtx, []*fs.URI{p}, fs.MetadataPatch{Key: "tag", Value: "private"}))
+	require.Empty(t, editor.Drain())
+	require.NotEmpty(t, owner.Drain())
+	require.NoError(t, f.session(t, f.user).PatchProps(ownerCtx, p, &types.FileProps{Access: types.AccessRules{}}, false))
+	verify()
+
+	require.NoError(t, f.SoftDelete(ownerCtx, p))
+	verify()
+	trash := newTrashUri(f.db.File.GetX(ctx, f.replacement.ID).Name)
+	require.NoError(t, f.Restore(ownerCtx, trash))
+	verify()
+}
+
+func TestFileEventsReceivedSubtree(t *testing.T) {
+	f := newRecoveryFixture(t)
+	hub := f.eventHub.Live()
+	ctx := inventory.WithChangeSink(t.Context(), hub)
+	parent := f.create(ctx, f.root, "outer", types.FileTypeFolder)
+	child := f.create(ctx, parent, "inner", types.FileTypeFolder)
+	doc := f.create(ctx, child, "report.md", types.FileTypeFile)
+	unrelated := f.create(ctx, f.root, "other", types.FileTypeFolder)
+	_, err := f.shareClient.Upsert(ctx, &inventory.CreateShareParams{FileID: doc.ID, OwnerID: f.user.ID,
+		Props: &types.ShareProps{Access: types.AccessRules{hashid.EncodeUserID(f.hasher, f.other.ID): inventory.View}}})
+	require.NoError(t, err)
+	recipient, err := hub.Connect(f.other, f.hasher, "recipient")
+	require.NoError(t, err)
+	defer recipient.Close()
+	check := func(visible bool) {
+		t.Helper()
+		require.Equal(t, []eventhub.Invalidation{{Kind: inventory.ChangeReceived}}, recipient.Drain())
+		links, _, err := f.shareClient.ListReceived(ctx, f.other.ID, "", "", 10)
+		require.NoError(t, err)
+		require.Equal(t, visible, len(links) == 1)
+	}
+	require.NoError(t, f.SoftDelete(ctx, newMyUri().Join(unrelated.Name)))
+	require.Empty(t, recipient.Drain())
+	inner := newMyUri().Join(parent.Name, child.Name)
+	require.NoError(t, f.PatchProps(ctx, inner, &types.FileProps{Access: types.AccessRules{"everyone": 0}}, false))
+	check(false)
+	require.NoError(t, f.PatchProps(ctx, inner, &types.FileProps{Access: types.AccessRules{}}, false))
+	check(true)
+	require.NoError(t, f.SoftDelete(ctx, newMyUri().Join(parent.Name)))
+	check(false)
+	require.NoError(t, f.Restore(ctx, newTrashUri(f.db.File.GetX(ctx, parent.ID).Name)))
+	check(true)
 }

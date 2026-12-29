@@ -33,14 +33,18 @@ const Details = ({ target, inPhotoViewer, setTarget, targetDisplayOptions }: Det
   const dispatch = useAppDispatch();
   const [thumbSrc, setThumbSrc] = useState<string | null>(null);
   useEffect(() => {
+    let active = true;
     if (target.type == FileType.file && (!target.metadata || target.metadata[Metadata.thumbDisabled] === undefined)) {
       dispatch(loadFileThumb(FileManagerIndex.main, target)).then((src) => {
-        setThumbSrc(src);
+        if (active) setThumbSrc(src);
       });
     }
 
     setThumbSrc(null);
-  }, [target]);
+    return () => {
+      active = false;
+    };
+  }, [target, dispatch]);
 
   return (
     <Stack spacing={1}>

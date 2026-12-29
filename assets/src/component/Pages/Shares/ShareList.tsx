@@ -6,7 +6,8 @@ import PageHeader from "../PageHeader.tsx";
 import { getShares } from "../../../api/api.ts";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks.ts";
 import Nothing from "../../Common/Nothing.tsx";
-import { setSelected } from "../../../redux/fileManagerSlice.ts";
+import SessionManager from "../../../session";
+import { useWorkspacePage } from "../Workspace/useWorkspacePage.ts";
 import ShareCard from "./ShareCard.tsx";
 import { Share } from "../../../api/explorer.ts";
 import { DenseSelect } from "../../Common/StyledComponents.tsx";
@@ -18,10 +19,32 @@ const defaultPageSize = 50;
 const ShareList = () => {
   const { t } = useTranslation();
   const dispatch = useAppDispatch();
-  const [nextPageToken, setNextPageToken] = useState<string | undefined>("");
-  const [shares, setShares] = useState<Share[]>([]);
-  const [loading, setLoading] = useState(false);
   const [orderDirection, setOrderDirection] = useState("desc");
+  const accountId = SessionManager.currentLoginOrNull()?.user.id ?? "";
+  const fetchPage = useCallback(
+    async (_query: string, token: string | undefined, signal: AbortSignal) => {
+      const { shares, pagination } = await dispatch(
+        getShares(
+          {
+            page_size: defaultPageSize,
+            order_direction: orderDirection,
+            next_page_token: token,
+          },
+          signal,
+          accountId,
+        ),
+      );
+      return { rows: shares, pagination };
+    },
+    [accountId, dispatch, orderDirection],
+  );
+  const {
+    rows: shares,
+    setRows: setShares,
+    paging,
+  } = useWorkspacePage<Share>(accountId, fetchPage, undefined, "", ["shares", "files"]);
+  const { next: nextPageToken, refresh } = paging;
+  const loading = paging.status === "loading";
   const lastUpdatedShare = useAppSelector((state) => state.globalState.lastUpdatedShare);
 
   useEffect(() => {
@@ -33,38 +56,6 @@ const ShareList = () => {
     );
   }, [lastUpdatedShare]);
 
-  const loadNextPage = useCallback(
-    (originShares: Share[], token?: string, direction?: string) => () => {
-      setLoading(true);
-      dispatch(
-        getShares({
-          page_size: defaultPageSize,
-          order_direction: direction ?? orderDirection,
-          next_page_token: token,
-        }),
-      )
-        .then((res) => {
-          setShares([...originShares, ...res.shares]);
-          if (res.pagination?.next_token) {
-            setNextPageToken(res.pagination.next_token);
-          } else {
-            setNextPageToken(undefined);
-          }
-        })
-        .catch(() => {
-          setNextPageToken(undefined);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
-    },
-    [dispatch, orderDirection, setSelected],
-  );
-
-  const refresh = (direction?: string) => {
-    loadNextPage([], "", direction)();
-  };
-
   const onShareDeleted = useCallback(
     (id: string) => {
       setShares((shares) => shares.filter((share) => share.id !== id));
@@ -75,7 +66,7 @@ const ShareList = () => {
   const onSelectChange = useCallback(
     (e: SelectChangeEvent<unknown>) => {
       setOrderDirection(e.target.value as string);
-      refresh(e.target.value as string);
+      refresh();
     },
     [refresh, setOrderDirection],
   );
@@ -117,21 +108,21 @@ const ShareList = () => {
           {shares.map((share) => (
             <ShareCard share={share} key={share.id} onShareDeleted={onShareDeleted} />
           ))}
-          {nextPageToken != undefined && (
+          {(nextPageToken != undefined || loading) && (
             <>
               {[...Array(4)].map((_, i) => (
                 <ShareCard
                   onShareDeleted={onShareDeleted}
-                  onLoad={i == 0 ? loadNextPage(shares, nextPageToken) : undefined}
+                  onLoad={i === 0 && nextPageToken && !loading ? paging.loadMore : undefined}
                   loading={true}
-                  key={i == 0 ? nextPageToken : i}
+                  key={`placeholder-${nextPageToken ?? "first"}-${i}`}
                 />
               ))}
             </>
           )}
         </Grid>
 
-        {nextPageToken == undefined && shares.length == 0 && (
+        {!loading && nextPageToken == undefined && shares.length == 0 && (
           <Box sx={{ p: 1, width: "100%", textAlign: "center" }}>
             <Nothing size={0.8} top={63} primary={t("setting.listEmpty")} />
           </Box>

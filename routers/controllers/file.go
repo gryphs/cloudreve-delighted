@@ -488,3 +488,17 @@ func FulltextSearch(c *gin.Context) {
 		Data: resp,
 	})
 }
+
+func ExplorerEventTicket(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+	resp, err := explorer.IssueEventTicket(c)
+	if err != nil {
+		c.JSON(200, serializer.Err(c, err))
+		return
+	}
+	c.JSON(200, serializer.Response{Data: resp})
+}
+
+func ExplorerWebSocket(c *gin.Context) {
+	explorer.ServeEventSocket(c)
+}

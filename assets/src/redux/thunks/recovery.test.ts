@@ -6,13 +6,14 @@ import fileManager, {
   appendTreeCache,
   applyListResponse,
   clearSessionCache,
+  invalidateLiveTree,
   setPathProps,
   setSelected,
 } from "../fileManagerSlice";
 import globalState from "../globalStateSlice";
 import type { AppDispatch } from "../store";
 import { deleteDialogPromisePool, pathSelectionDialogPromisePool } from "./dialog";
-import { deleteFile, refreshSingleFileSymbolicLinks, restoreFile, setFileVersion } from "./file";
+import { deleteFile, loadFileThumb, refreshSingleFileSymbolicLinks, restoreFile, setFileVersion } from "./file";
 import { restoreBatch } from "./recovery";
 
 const mocks = vi.hoisted(() => ({
@@ -21,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   display: vi.fn(),
   version: vi.fn(),
+  thumb: vi.fn(),
   list: vi.fn(),
   metadata: vi.fn(),
   refresh: vi.fn(),
@@ -32,6 +34,7 @@ vi.mock("../../api/api", () => ({
   sendDeleteFiles: mocks.remove,
   setCurrentVersion: mocks.version,
   getFileList: mocks.list,
+  getFileThumb: mocks.thumb,
   sendMetadataPatch: mocks.metadata,
 }));
 vi.mock("../../api/request", () => ({
@@ -146,6 +149,32 @@ beforeEach(() => {
   mocks.refresh.mockReturnValue({ type: "test/list" });
   mocks.tree.mockReturnValue({ type: "test/tree" });
   mocks.version.mockReturnValue(() => Promise.resolve());
+});
+
+describe("live thumbnails", () => {
+  it("keeps a pending preview for the same file while the tree is being refreshed", async () => {
+    const { dispatch, getState } = setup();
+    mocks.thumb.mockReturnValueOnce(() => Promise.resolve({ url: "current" }));
+    const result = dispatch(loadFileThumb(0, file));
+    dispatch(invalidateLiveTree({ revoked: false }));
+    await expect(result).resolves.toBe("current");
+    expect(getState().fileManager[0].tree[file.path].thumb?.src).toBe("current");
+  });
+
+  it.each([true, false])("ignores a late response for an old version (success = %s)", async (success) => {
+    const { dispatch, getState, rows } = setup();
+    mocks.thumb.mockReturnValueOnce(() =>
+      success ? Promise.resolve({ url: "old" }) : Promise.reject(new Error("gone")),
+    );
+    const old = dispatch(loadFileThumb(0, file));
+    const next = { ...file, primary_entity: "v2" };
+    rows([next]);
+    mocks.thumb.mockReturnValueOnce(() => Promise.resolve({ url: "new" }));
+    await expect(dispatch(loadFileThumb(0, next))).resolves.toBe("new");
+    await expect(old).resolves.toBeNull();
+    expect(getState().fileManager[0].tree[file.path].thumb?.src).toBe("new");
+    expect(getState().fileManager[0].list?.files[0].metadata?.[Metadata.thumbDisabled]).toBeUndefined();
+  });
 });
 
 describe("delete and restore integration", () => {
