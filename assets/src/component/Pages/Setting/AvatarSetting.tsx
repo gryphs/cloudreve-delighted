@@ -67,15 +67,26 @@ const AvatarSetting = ({ user }: AvatarSettingProps) => {
   };
 
   return (
-    <SettingForm title={t("setting.avatar")} lgWidth={6}>
+    <SettingForm title={t("setting.avatar")} lgWidth={12}>
       <UserAvatar
         square
         cacheKey={avatarGeneration.toString()}
         user={user}
-        sx={{ width: 200, height: 200 }}
-        overwriteTextSize
+        sx={{
+          width: { xs: 144, sm: 176, md: 200 },
+          maxWidth: "100%",
+          height: "auto",
+          aspectRatio: "1 / 1",
+          fontSize: { xs: "5.4rem", sm: "6.6rem", md: "7.5rem" },
+          borderRadius: 1,
+        }}
       />
-      <SecondaryButton sx={{ mt: 1 }} variant={"contained"} startIcon={<Edit />} {...bindTrigger(popupState)}>
+      <SecondaryButton
+        sx={{ mt: 1, minHeight: 36 }}
+        variant="contained"
+        startIcon={<Edit />}
+        {...bindTrigger(popupState)}
+      >
         {t("fileManager.edit")}
       </SecondaryButton>
       <AvatarCropperDialog

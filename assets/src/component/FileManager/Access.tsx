@@ -15,6 +15,7 @@ import {
   Menu,
   MenuItem,
   TextField,
+  Typography,
 } from "@mui/material";
 import ArrowDropDown from "@mui/icons-material/ArrowDropDown";
 import CheckRounded from "@mui/icons-material/CheckRounded";
@@ -45,7 +46,10 @@ export default function Access({
 }) {
   const { t } = useTranslation();
   const common = useMemo<RulesNames>(() => ({ guest: t("delighted.guest"), everyone: t("delighted.everyone") }), [t]);
-  const labels = sharePermissions.map((p) => t(p === "comment" ? "discussion.comment" : "delighted." + p));
+  const permissionText = sharePermissions.map((permission) => {
+    const key = `${permission === "comment" ? "discussion" : "delighted"}.${permission}`;
+    return { label: t(key), hint: t(`${key}Hint`) };
+  });
   const rules = accessRules(value);
   const dispatch = useAppDispatch();
   const [key, setKey] = useState("");
@@ -108,26 +112,25 @@ export default function Access({
       />
       {[false, true].map((general) => {
         const keys = Object.keys(rules).filter((k) => Object.prototype.hasOwnProperty.call(common, k) === general);
+        const heading = t(general ? "delighted.general" : "delighted.precise");
         return keys.length ? (
-          <Box
-            key={String(general)}
-            role="group"
-            aria-label={t(general ? "delighted.general" : "delighted.precise")}
-            sx={{ mt: 1 }}
-          >
+          <Box key={String(general)} role="group" aria-label={heading} sx={{ mt: 2 }}>
+            <Typography component="h3" variant="body2" fontWeight={600} sx={{ mb: 0.5 }}>
+              {heading}
+            </Typography>
             {keys.map((k) => (
-              <Box className="delighted-enter" display="flex" key={k} alignItems="center">
+              <Box className="delighted-enter" display="flex" key={k} alignItems="center" minHeight={56}>
                 {!general && !k.startsWith("group:") ? (
                   <UserAvatar
                     uid={k}
-                    sx={{ width: 36, height: 36 }}
+                    sx={{ width: 40, height: 40 }}
                     onUserLoaded={(u) => setNames((all) => ({ ...all, [k]: u.nickname }))}
                   />
                 ) : (
                   <Avatar
                     sx={{
-                      width: 36,
-                      height: 36,
+                      width: 40,
+                      height: 40,
                       bgcolor: k === "guest" ? "grey.500" : general ? "info.main" : "success.main",
                     }}
                   >
@@ -136,7 +139,7 @@ export default function Access({
                 )}
                 <ListItemButton
                   dense
-                  sx={{ minWidth: 0, px: 1.5 }}
+                  sx={{ minWidth: 0, px: 1.5, py: 0.75 }}
                   onClick={(e) => {
                     setKey(k);
                     setAnchor(e.currentTarget);
@@ -144,10 +147,16 @@ export default function Access({
                 >
                   <ListItemText
                     primary={labelFor(k)}
-                    slotProps={{ primary: { noWrap: true }, secondary: { sx: { overflowWrap: "anywhere" } } }}
+                    slotProps={{
+                      primary: { variant: "body2", noWrap: true },
+                      secondary: { variant: "caption", sx: { display: "block", overflowWrap: "anywhere" } },
+                    }}
                     secondary={
                       <>
-                        {labels.filter((_, i) => rules[k] & (1 << i)).join(" · ") || t("delighted.noAccess")}
+                        {permissionText
+                          .filter((_, i) => rules[k] & (1 << i))
+                          .map(({ label }) => label)
+                          .join(" · ") || t("delighted.noAccess")}
                         <ArrowDropDown fontSize="small" sx={{ verticalAlign: "middle" }} />
                       </>
                     }
@@ -174,7 +183,27 @@ export default function Access({
         anchorEl={anchor}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         onClose={() => setAnchor(null)}
-        MenuListProps={{ "aria-label": t("discussion.accessFor", { name: labelFor(key) }) }}
+        slotProps={{
+          paper: {
+            elevation: 4,
+            sx: { width: 360, maxWidth: "calc(100% - 32px)", borderRadius: 1 },
+          },
+          list: {
+            "aria-label": t("discussion.accessFor", { name: labelFor(key) }),
+            sx: {
+              py: 0,
+              "& .MuiMenuItem-root": {
+                mx: 0,
+                px: { xs: 1.5, sm: 2 },
+                borderRadius: 0,
+                gap: { xs: 1, sm: 1.5 },
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+              },
+              "& .MuiMenuItem-root + .MuiDivider-root": { my: 0 },
+            },
+          },
+        }}
       >
         {presets.map(({ role, mask }) => (
           <MenuItem
@@ -184,33 +213,39 @@ export default function Access({
             selected={rules[key] === mask}
             dense
             onClick={() => change({ ...rules, [key]: mask })}
-            sx={{ gap: 1, whiteSpace: "normal" }}
+            sx={{ minHeight: 40 }}
           >
-            <CheckRounded sx={{ mx: 1, visibility: rules[key] === mask ? "visible" : "hidden" }} />
-            <ListItemText primary={t(`discussion.${role}`)} />
+            <Box sx={{ width: 36, display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <CheckRounded fontSize="small" sx={{ visibility: rules[key] === mask ? "visible" : "hidden" }} />
+            </Box>
+            <ListItemText primary={t(`discussion.${role}`)} slotProps={{ primary: { variant: "body2" } }} />
           </MenuItem>
         ))}
         <Divider />
-        {labels.map((label, i) =>
+        {permissionText.map(({ label, hint }, i) =>
           !canSetPermission(sharePermissions[i], !!single, guest, restrictGuests) ? null : (
             <MenuItem
-              key={label}
-              divider={i < labels.length - 1}
-              sx={{
-                width: 340,
-                maxWidth: "calc(100vw - 32px)",
-                whiteSpace: "normal",
-                alignItems: "center",
-                gap: 1,
-              }}
+              key={sharePermissions[i]}
+              divider
+              sx={{ minHeight: 60, py: 1.25, "&:last-child": { borderBottom: 0 } }}
               onClick={() => change({ ...rules, [key]: togglePermission(rules[key], i) })}
             >
               <Checkbox
+                size="small"
                 tabIndex={-1}
                 slotProps={{ input: { "aria-label": label } }}
                 checked={!!(rules[key] & (1 << i))}
+                sx={{ p: 1, flexShrink: 0 }}
               />
-              <ListItemText primary={label} />
+              <ListItemText
+                primary={label}
+                secondary={hint}
+                sx={{ my: 0 }}
+                slotProps={{
+                  primary: { variant: "body2", sx: { lineHeight: 1.5 } },
+                  secondary: { variant: "caption", sx: { display: "block", lineHeight: 1.65 } },
+                }}
+              />
             </MenuItem>
           ),
         )}

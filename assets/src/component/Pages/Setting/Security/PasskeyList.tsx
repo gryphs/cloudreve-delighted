@@ -118,21 +118,24 @@ const PasskeyList = (props: PasskeyProps) => {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            justifyContent: "center",
+            minHeight: 94,
+            gap: 0.5,
             borderRadius: (theme) => `${theme.shape.borderRadius}px`,
             border: (theme) =>
               `1px solid ${theme.palette.mode === "light" ? "rgba(0, 0, 0, 0.23)" : "rgba(255, 255, 255, 0.23)"}`,
             textAlign: "center",
-            p: 1,
-            py: 2,
+            px: { xs: 1.5, sm: 2.5 },
+            py: 1.75,
           }}
         >
           <Fingerprint
             sx={{
-              fontSize: 40,
+              fontSize: 36,
               color: (theme) => theme.palette.text.secondary,
             }}
           />
-          <Typography color={"textSecondary"} variant={"caption"}>
+          <Typography color="text.secondary" variant="caption" sx={{ lineHeight: 1.6 }}>
             {t("setting.noAuthenticator")}
           </Typography>
         </Box>

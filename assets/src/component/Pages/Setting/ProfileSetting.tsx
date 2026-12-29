@@ -1,7 +1,7 @@
 import { LoadingButton } from "@mui/lab";
-import { Collapse, Grid2, Stack, Typography, useMediaQuery, useTheme, styled } from "@mui/material";
+import { Collapse, Grid2, Stack, Typography, styled } from "@mui/material";
 import { bindPopover, bindTrigger, usePopupState } from "material-ui-popup-state/hooks";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { sendUpdateUserSetting } from "../../../api/api.ts";
 import { UserSettings, ShareLinksInProfileLevel } from "../../../api/user.ts";
@@ -19,23 +19,33 @@ export interface ProfileSettingProps {
   setSetting: (setting: UserSettings) => void;
 }
 
+const ProfileField = styled(DenseFilledTextField)(({ theme }) => ({
+  "& .MuiOutlinedInput-input": { paddingBlock: theme.spacing(1.25) },
+  "& .MuiFormHelperText-root": { marginTop: theme.spacing(0.5), lineHeight: 1.55, overflowWrap: "anywhere" },
+}));
+
 const ProfileDropButton = styled(DefaultButton)(({ theme }) => ({
   color: theme.palette.text.secondary,
   minWidth: 0,
-  minHeight: 0,
-  fontSize: theme.typography.body2.fontSize,
-  fontWeight: theme.typography.body2.fontWeight,
+  minHeight: 24,
+  maxWidth: "100%",
+  ...theme.typography.body2,
+  lineHeight: 1.5,
+  textAlign: "start",
+  overflowWrap: "anywhere",
   borderRadius: "4px",
   padding: "0px 4px",
   position: "relative",
-  left: "-4px",
+  insetInlineStart: "-4px",
+  "& .MuiButton-endIcon > .MuiSvgIcon-root": { fontSize: theme.typography.pxToRem(12) },
 }));
 
 const ProfileSetting = ({ setting, setSetting }: ProfileSettingProps) => {
   const { t } = useTranslation();
-  const theme = useTheme();
   const dispatch = useAppDispatch();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const fieldId = useId();
+  const emailId = `${fieldId}-email`;
+  const nicknameId = `${fieldId}-nickname`;
   const nickRef = useRef<HTMLInputElement>(null);
 
   const user = SessionManager.currentLoginOrNull();
@@ -88,77 +98,65 @@ const ProfileSetting = ({ setting, setSetting }: ProfileSettingProps) => {
   };
 
   return (
-    <Stack spacing={3}>
-      <Grid2
-        container
-        spacing={isMobile ? 3 : 4}
-        direction={isMobile ? "column" : "row-reverse"}
-        sx={{ width: "100%" }}
-      >
-        <Grid2 spacing={3} sx={{ flexGrow: 1, width: "100%" }} size={{ md: 6, xs: 12 }}>
-          {user && <AvatarSetting user={user?.user} />}
-        </Grid2>
-        <Grid2 spacing={3} sx={{ flexGrow: 1, width: "100%" }} size={{ md: 6, xs: 12 }}>
-          <Stack spacing={3}>
-            <SettingForm title={t("login.email")} noContainer lgWidth={12}>
-              <DenseFilledTextField disabled fullWidth value={user?.user.email} />
+    <Grid2 container spacing={{ xs: 3, md: 4 }} direction={{ xs: "column", md: "row-reverse" }} sx={{ maxWidth: 840 }}>
+      <Grid2 size={{ xs: 12, md: 4 }}>{user && <AvatarSetting user={user.user} />}</Grid2>
+      <Grid2 size={{ xs: 12, md: 8 }}>
+        <Stack spacing={3}>
+          <SettingForm lgWidth={12} title={<label htmlFor={emailId}>{t("login.email")}</label>}>
+            <ProfileField id={emailId} disabled fullWidth value={user?.user.email} />
+          </SettingForm>
+          <SettingForm lgWidth={12} title={<label htmlFor={nicknameId}>{t("setting.nickname")}</label>}>
+            <ProfileField
+              id={nicknameId}
+              fullWidth
+              onChange={(e) => setNick(e.target.value)}
+              value={nick}
+              required
+              inputProps={{ maxLength: 255 }}
+              helperText={t("setting.nickNameDes")}
+              inputRef={nickRef}
+            />
+            <Collapse in={nick != user?.user.nickname}>
+              <LoadingButton variant="contained" onClick={onClick} loading={nickLoading} sx={{ mt: 1 }}>
+                <span>{t("fileManager.save")}</span>
+              </LoadingButton>
+            </Collapse>
+          </SettingForm>
+          <Grid2 container columnSpacing={{ xs: 2, md: 4 }} rowSpacing={{ xs: 2, sm: 3 }}>
+            <SettingForm title={t("setting.uid")} noContainer lgWidth={6}>
+              <Typography variant="body2" color="text.secondary">
+                {user?.user.id}
+              </Typography>
             </SettingForm>
-            <SettingForm title={t("setting.nickname")} noContainer lgWidth={12}>
-              <DenseFilledTextField
-                fullWidth
-                onChange={(e) => setNick(e.target.value)}
-                value={nick}
-                required
-                inputProps={{ maxLength: 255 }}
-                helperText={t("setting.nickNameDes")}
-                inputRef={nickRef}
+            <SettingForm title={t("setting.regTime")} noContainer lgWidth={6}>
+              <Typography variant="body2" color="text.secondary">
+                <TimeBadge datetime={user?.user.created_at} variant="inherit" />
+              </Typography>
+            </SettingForm>
+            <SettingForm title={t("setting.group")} noContainer lgWidth={6}>
+              <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
+                {user?.user.group?.name}
+              </Typography>
+            </SettingForm>
+            <SettingForm title={t("setting.profilePage")} noContainer lgWidth={6}>
+              <ProfileDropButton
+                size="small"
+                {...bindTrigger(profileSettingPopup)}
+                endIcon={<CaretDown />}
+                disabled={profileSettingLoading}
+              >
+                {profileSettingSummary}
+              </ProfileDropButton>
+              <ProfileSettingPopover
+                currentValue={setting.share_links_in_profile}
+                onValueChange={onProfileSettingChange}
+                {...bindPopover(profileSettingPopup)}
               />
-              <Collapse in={nick != user?.user.nickname}>
-                <LoadingButton variant={"contained"} onClick={onClick} loading={nickLoading} sx={{ mt: 1 }}>
-                  <span>{t("fileManager.save")}</span>
-                </LoadingButton>
-              </Collapse>
             </SettingForm>
-            <Grid2 spacing={isMobile ? 3 : 4} container sx={{ width: "100%" }}>
-              <SettingForm title={t("setting.uid")} noContainer lgWidth={6}>
-                <Typography variant={"body2"} color={"textSecondary"}>
-                  {user?.user.id}
-                </Typography>
-              </SettingForm>
-              <SettingForm title={t("setting.regTime")} noContainer lgWidth={6}>
-                <Typography variant={"body2"} color={"textSecondary"}>
-                  <TimeBadge datetime={user?.user.created_at} variant={"inherit"} />
-                </Typography>
-              </SettingForm>
-            </Grid2>
-
-            <Grid2 spacing={isMobile ? 3 : 4} container sx={{ width: "100%" }}>
-              <SettingForm title={t("setting.group")} noContainer lgWidth={6}>
-                <Typography variant={"body2"} color={"textSecondary"}>
-                  {user?.user.group?.name}
-                </Typography>
-              </SettingForm>
-
-              <SettingForm title={t("setting.profilePage")} noContainer lgWidth={6}>
-                <ProfileDropButton
-                  size={"small"}
-                  {...bindTrigger(profileSettingPopup)}
-                  endIcon={<CaretDown sx={{ fontSize: "12px!important" }} />}
-                  disabled={profileSettingLoading}
-                >
-                  {profileSettingSummary}
-                </ProfileDropButton>
-                <ProfileSettingPopover
-                  currentValue={setting.share_links_in_profile}
-                  onValueChange={onProfileSettingChange}
-                  {...bindPopover(profileSettingPopup)}
-                />
-              </SettingForm>
-            </Grid2>
-          </Stack>
-        </Grid2>
+          </Grid2>
+        </Stack>
       </Grid2>
-    </Stack>
+    </Grid2>
   );
 };
 

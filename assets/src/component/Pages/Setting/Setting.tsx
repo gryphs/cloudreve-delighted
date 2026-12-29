@@ -89,7 +89,20 @@ const Setting = () => {
     <PageContainer>
       <Container className="delighted-interactions" maxWidth="lg">
         <PageHeader title={t("application:navbar.setting")} />
-        <ResponsiveTabs value={tab} onChange={(_e, newValue) => setTab(newValue)} tabs={tabs} />
+        <Box
+          sx={{
+            "& .MuiTab-root": {
+              typography: "body2",
+              minHeight: 44,
+              fontWeight: 600,
+              lineHeight: 1.5,
+              "&.Mui-selected": { flexShrink: { xs: 1, sm: 0 }, overflowWrap: "anywhere", textAlign: "start" },
+            },
+            "& .MuiTab-root > .MuiTab-iconWrapper": { mr: 0.75 },
+          }}
+        >
+          <ResponsiveTabs value={tab} onChange={(_e, newValue) => setTab(newValue)} tabs={tabs} />
+        </Box>
         <SwitchTransition>
           <CSSTransition
             addEndListener={(node, done) => node.addEventListener("transitionend", done, false)}
@@ -98,7 +111,7 @@ const Setting = () => {
           >
             <Box>
               {storage && (
-                <Box sx={{ mt: 3 }}>
+                <Box sx={{ mt: { xs: 2.5, sm: 3 } }}>
                   <StorageSetting />
                 </Box>
               )}
@@ -118,7 +131,7 @@ const Setting = () => {
               {!storage && !loading && setting && (
                 <Box
                   sx={{
-                    mt: 3,
+                    mt: { xs: 2.5, sm: 3 },
                   }}
                 >
                   {tab === SettingPageTab.Profile && <ProfileSetting setting={setting} setSetting={setSetting} />}

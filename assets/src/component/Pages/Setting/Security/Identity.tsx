@@ -46,9 +46,16 @@ export default function Identity() {
 
   return (
     <SettingForm title="OpenID Connect">
-      <Stack direction="row" spacing={2} alignItems="center">
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        flexWrap="wrap"
+        gap={1.5}
+        sx={{ border: 1, borderColor: "divider", borderRadius: 1, px: { xs: 1.5, sm: 2 }, py: 1.25 }}
+      >
         {status.name && (
-          <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+          <Typography variant="body2" fontWeight={500} sx={{ flex: "1 1 8rem", minWidth: 0, overflowWrap: "anywhere" }}>
             {status.name}
           </Typography>
         )}

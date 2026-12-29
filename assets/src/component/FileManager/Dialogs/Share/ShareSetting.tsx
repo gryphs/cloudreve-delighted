@@ -1,6 +1,7 @@
 import WalletCreditCard from "../../../Icons/WalletCreditCard";
 import {
   Autocomplete,
+  Box,
   Checkbox,
   Collapse,
   createFilterOptions,
@@ -9,18 +10,18 @@ import {
   InputAdornment,
   List,
   ListItemButton,
-  ListItemIcon,
   ListItemSecondaryAction,
   ListItemText,
   Stack,
   styled,
   TextField,
+  Theme,
   Typography,
 } from "@mui/material";
 import MuiAccordion from "@mui/material/Accordion";
 import MuiAccordionDetails from "@mui/material/AccordionDetails";
 import MuiAccordionSummary from "@mui/material/AccordionSummary";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileResponse, FileType } from "../../../../api/explorer.ts";
 import { useAppSelector } from "../../../../redux/hooks";
@@ -68,39 +69,53 @@ const AccordionSummary = styled(MuiAccordionSummary)(({ theme }) => ({
 }));
 
 const AccordionDetails = styled(MuiAccordionDetails)(({ theme }) => ({
-  padding: 24,
-  [theme.breakpoints.down("sm")]: { padding: theme.spacing(1.5) },
+  padding: theme.spacing(1.5, 3, 2.5),
+  [theme.breakpoints.down("sm")]: { padding: theme.spacing(1, 1.5, 2) },
   backgroundColor: theme.palette.mode == "light" ? "rgba(0, 0, 0, 0.06)" : "rgba(255, 255, 255, 0.09)",
   borderRadius: "0 0 12px 12px",
   fontSize: theme.typography.body2.fontSize,
+  lineHeight: 1.6,
   color: theme.palette.text.secondary,
 }));
 
+const shareOptionRow = (theme: Theme) => ({
+  minHeight: 48,
+  padding: theme.spacing(0.5, 2),
+  gap: theme.spacing(1),
+  borderRadius: theme.shape.borderRadius,
+  "& .MuiCheckbox-root": { padding: theme.spacing(1), flexShrink: 0 },
+  [theme.breakpoints.down("sm")]: { paddingInline: theme.spacing(1) },
+});
+
+const ShareOptionIcon = styled("span")(({ theme }) => ({
+  display: "flex",
+  flex: `0 0 ${theme.spacing(7)}`,
+  color: theme.palette.action.active,
+  "& .MuiSvgIcon-root": { fontSize: theme.typography.pxToRem(20) },
+  [theme.breakpoints.down("sm")]: { flexBasis: theme.spacing(4) },
+}));
+
 const StyledListItemButton = styled(ListItemButton)(({ theme }) => ({
+  ...shareOptionRow(theme),
+  columnGap: 0,
   "& .MuiListItemSecondaryAction-root": {
     position: "static",
     transform: "none",
     marginLeft: theme.spacing(1),
+    flexShrink: 0,
   },
-  "& .MuiListItemText-primary": { overflowWrap: "anywhere" },
-  [theme.breakpoints.down("sm")]: {
-    padding: theme.spacing(0.5, 0),
-    "& .MuiListItemIcon-root": { minWidth: 36 },
-  },
+  "& .MuiListItemText-root": { margin: 0 },
+  "& .MuiListItemText-primary": { lineHeight: 1.5, overflowWrap: "anywhere" },
 }));
 
 const ShareToggle = styled(FormControlLabel)(({ theme }) => ({
+  ...shareOptionRow(theme),
   display: "flex",
   justifyContent: "space-between",
   margin: 0,
-  padding: theme.spacing(0.5, 2),
-  borderRadius: theme.shape.borderRadius,
   "&:is(:hover, :focus-within)": { backgroundColor: theme.palette.action.hover },
   transition: theme.transitions.create("background-color"),
   "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-  [theme.breakpoints.down("sm")]: {
-    paddingInline: 0,
-  },
 }));
 
 export interface ShareSetting {
@@ -176,6 +191,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
   const sellerPercent = useAppSelector((state) => state.siteConfig.basic.config.share_seller_percent ?? 100);
   const revenue = Math.floor(((setting.price || 0) * sellerPercent) / 100);
   const validPrice = validSharePrice(setting);
+  const viewDescriptionId = useId();
 
   const [expanded, setExpanded] = useState<string | undefined>(undefined);
 
@@ -210,9 +226,9 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
       >
         <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
           <StyledListItemButton>
-            <ListItemIcon>
+            <ShareOptionIcon>
               <Eye />
-            </ListItemIcon>
+            </ShareOptionIcon>
             <ListItemText primary={t("application:modals.privateShare")} />
             <ListItemSecondaryAction>
               <Checkbox
@@ -271,48 +287,65 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
               ["share_view", "modals.shareView", TableSettingsOutlined],
               ["show_readme", "modals.showReadme", BookInformation],
             ] as const
-          ).map(([field, label, Icon]) => (
-            <ShareToggle
-              key={field}
-              labelPlacement="start"
-              disableTypography
-              label={
-                <Stack component="span" direction="row" alignItems="center" gap={{ xs: 1.5, sm: 4 }}>
-                  <Icon color="action" />
-                  {t(label)}
-                </Stack>
-              }
-              control={
-                <Checkbox
-                  checked={!!setting[field]}
-                  onChange={(_, checked) => onSettingChange({ ...setting, [field]: checked })}
+          ).map(([field, label, Icon]) => {
+            const showDescription = field === "share_view";
+            return (
+              <Box key={field} sx={showDescription ? { borderRadius: 1, bgcolor: "action.hover" } : undefined}>
+                <ShareToggle
+                  labelPlacement="start"
+                  disableTypography
+                  label={
+                    <Stack component="span" direction="row" alignItems="center" sx={{ minWidth: 0 }}>
+                      <ShareOptionIcon>
+                        <Icon />
+                      </ShareOptionIcon>
+                      <Typography component="span" sx={{ lineHeight: 1.5, overflowWrap: "anywhere" }}>
+                        {t(label)}
+                      </Typography>
+                    </Stack>
+                  }
+                  control={
+                    <Checkbox
+                      checked={!!setting[field]}
+                      slotProps={{ input: { "aria-describedby": showDescription ? viewDescriptionId : undefined } }}
+                      onChange={(_, checked) => onSettingChange({ ...setting, [field]: checked })}
+                    />
+                  }
                 />
-              }
-            />
-          ))}
+                {showDescription && (
+                  <Typography
+                    id={viewDescriptionId}
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ px: { xs: 1.5, sm: 3 }, pt: 1, pb: { xs: 1.5, sm: 2.5 }, lineHeight: 1.6 }}
+                  >
+                    {t("modals.shareViewDes")}
+                  </Typography>
+                )}
+              </Box>
+            );
+          })}
         </>
       )}
       <Accordion expanded={expanded === "expires"} onChange={handleExpand("expires")}>
         <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
           <StyledListItemButton>
-            <ListItemIcon>
+            <ShareOptionIcon>
               <Timer />
-            </ListItemIcon>
+            </ShareOptionIcon>
             <ListItemText primary={t("modals.expireAutomatically")} />
             <ListItemSecondaryAction>
-              <Checkbox checked={setting.expires} onChange={handleCheck("expires")} />
+              <Checkbox
+                checked={!!setting.expires}
+                slotProps={{ input: { "aria-label": t("modals.expireAutomatically") } }}
+                onChange={handleCheck("expires")}
+              />
             </ListItemSecondaryAction>
           </StyledListItemButton>
         </AccordionSummary>
-        <AccordionDetails sx={{ display: "flex", alignItems: "center" }}>
+        <AccordionDetails sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
           <Typography>{t("application:modals.expirePrefix")}</Typography>
-          <FormControl
-            variant="standard"
-            style={{
-              marginRight: 10,
-              marginLeft: 10,
-            }}
-          >
+          <FormControl variant="standard" sx={{ width: 150, maxWidth: "100%" }}>
             <Autocomplete
               value={setting.expires_val}
               filterOptions={(options, params) => {
@@ -351,7 +384,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
               getOptionLabel={(option: string | valueOption) => (typeof option === "string" ? option : t(option.label))}
               disableClearable
               options={expireOptions}
-              renderInput={(params) => <TextField sx={{ width: 150 }} {...params} variant={"standard"} />}
+              renderInput={(params) => <TextField {...params} variant="standard" />}
             />
           </FormControl>
           <Typography>{t("application:modals.expireSuffix")}</Typography>
@@ -361,24 +394,22 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
         <Accordion expanded={expanded === "downloads"} onChange={handleExpand("downloads")}>
           <AccordionSummary aria-controls="panel1a-content" id="panel1a-header">
             <StyledListItemButton>
-              <ListItemIcon>
+              <ShareOptionIcon>
                 <ClockArrowDownload />
-              </ListItemIcon>
+              </ShareOptionIcon>
               <ListItemText primary={t("application:modals.expireAfterDownload")} />
               <ListItemSecondaryAction>
-                <Checkbox checked={setting.downloads} onChange={handleCheck("downloads")} />
+                <Checkbox
+                  checked={!!setting.downloads}
+                  slotProps={{ input: { "aria-label": t("modals.expireAfterDownload") } }}
+                  onChange={handleCheck("downloads")}
+                />
               </ListItemSecondaryAction>
             </StyledListItemButton>
           </AccordionSummary>
-          <AccordionDetails sx={{ display: "flex", alignItems: "center" }}>
+          <AccordionDetails sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
             <Typography>{t("application:modals.expirePrefix")}</Typography>
-            <FormControl
-              variant="standard"
-              style={{
-                marginRight: 10,
-                marginLeft: 10,
-              }}
-            >
+            <FormControl variant="standard" sx={{ width: 168, maxWidth: "100%" }}>
               <Autocomplete
                 value={setting.downloads_val}
                 filterOptions={(options, params) => {
@@ -428,7 +459,7 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
                 }
                 disableClearable
                 options={downloadOptions}
-                renderInput={(params) => <TextField sx={{ width: 200 }} {...params} variant={"standard"} />}
+                renderInput={(params) => <TextField {...params} variant="standard" />}
               />
             </FormControl>
             <Typography>{t("application:modals.expireSuffix")}</Typography>
@@ -438,9 +469,9 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
       <Accordion expanded={expanded === "price"} onChange={handleExpand("price")}>
         <AccordionSummary>
           <StyledListItemButton>
-            <ListItemIcon>
+            <ShareOptionIcon>
               <WalletCreditCard />
-            </ListItemIcon>
+            </ShareOptionIcon>
             <ListItemText primary={t("delighted.paidShare")} />
             <ListItemSecondaryAction>
               <Checkbox
@@ -477,12 +508,16 @@ const ShareSettingContent = ({ setting, file, editing, onSettingChange }: ShareS
       <Accordion expanded={expanded === "note"} onChange={handleExpand("note")}>
         <AccordionSummary aria-controls="panel-note-content" id="panel-note-header">
           <StyledListItemButton>
-            <ListItemIcon>
+            <ShareOptionIcon>
               <Tag />
-            </ListItemIcon>
+            </ShareOptionIcon>
             <ListItemText primary={t("application:modals.shareNote")} />
             <ListItemSecondaryAction>
-              <Checkbox checked={!!setting.note_enabled} onChange={handleCheck("note_enabled")} />
+              <Checkbox
+                checked={!!setting.note_enabled}
+                slotProps={{ input: { "aria-label": t("modals.shareNote") } }}
+                onChange={handleCheck("note_enabled")}
+              />
             </ListItemSecondaryAction>
           </StyledListItemButton>
         </AccordionSummary>

@@ -202,7 +202,26 @@ const ShareDialog = () => {
           fullWidth: true,
           maxWidth: "xs",
           sx: {
-            "& .MuiDialog-paper": { mx: { xs: 2, sm: 4 }, width: { xs: "calc(100% - 32px)", sm: "calc(100% - 64px)" } },
+            "& .MuiDialog-paper": {
+              m: { xs: 2, sm: 4 },
+              width: { xs: "calc(100% - 32px)", sm: "calc(100% - 64px)" },
+              maxHeight: { xs: "calc(100% - 32px)", sm: "calc(100% - 64px)" },
+            },
+            "& .MuiDialogTitle-root": {
+              px: { xs: 2, sm: 3 },
+              py: { xs: 1.5, sm: 2 },
+              gap: 1,
+              fontWeight: 600,
+              lineHeight: 1.4,
+              overflowWrap: "anywhere",
+              "& .MuiIconButton-root": { flexShrink: 0 },
+            },
+            "& .MuiDialogActions-root": {
+              px: { xs: 2, sm: 3 },
+              py: { xs: 1.5, sm: 2 },
+              gap: 1,
+              "& .MuiButton-root": { minHeight: 36, lineHeight: 1.5 },
+            },
           },
         }}
         cancelText={shareLink ? t("common:close") : undefined}
@@ -229,7 +248,7 @@ const ShareDialog = () => {
           )
         }
       >
-        <DialogContent sx={{ pb: 0 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: 0 }}>
           <AutoHeight>
             <SwitchTransition>
               <CSSTransition

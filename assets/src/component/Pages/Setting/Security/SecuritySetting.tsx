@@ -12,7 +12,6 @@ import {
   ListItemSecondaryAction,
   Stack,
   styled,
-  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
@@ -166,9 +165,7 @@ const OAuthGrantItem = ({ grant, onRevoked }: { grant: OAuthGrant; onRevoked: (c
 
 const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
   const { t } = useTranslation();
-  const theme = useTheme();
   const dispatch = useAppDispatch();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
 
@@ -253,7 +250,14 @@ const SecuritySetting = ({ setting, setSetting }: ProfileSettingProps) => {
   };
 
   return (
-    <Stack className="delighted-enter delighted-interactions" spacing={3}>
+    <Stack
+      className="delighted-enter delighted-interactions"
+      spacing={{ xs: 2.5, sm: 3 }}
+      sx={{
+        "& .MuiButton-root": { minHeight: 36, lineHeight: 1.5 },
+        "& .MuiButton-startIcon > .MuiSvgIcon-root": { fontSize: "1.125rem" },
+      }}
+    >
       <Identity />
       <SettingForm title={t("login.password")} lgWidth={5}>
         <Collapse in={!showResetPassword}>
