@@ -131,7 +131,51 @@ await withFixture(async (ctx) => {
     await reconnect;
     await visible(offline);
 
+    // A file without a thumbnail must still receive the next version.
+    // Check the actual list responses even though the filename is unchanged.
+    const updated = "changed from another computer";
+    const current = await asAdmin(
+      "/file/info?" +
+        new URLSearchParams({ uri: uri + "/" + offline, extended: true }),
+    );
+    await Promise.all([
+      ...pages.map((page) =>
+        page.waitForResponse(async (response) => {
+          if (new URL(response.url()).pathname !== "/api/v4/file") return false;
+          const result = await response.json().catch(() => undefined);
+          return !!result?.data?.files?.some(
+            (file) =>
+              file.name === offline &&
+              file.size === Buffer.byteLength(updated) &&
+              file.primary_entity &&
+              file.primary_entity !== current.primary_entity,
+          );
+        }),
+      ),
+      ctx.reviseFile(uri + "/" + offline, updated),
+    ]);
+
     const id = ctx.shared.split("/")[2];
+    const collaboratorFolder = "协作者的目录";
+    await ctx.asMember("/file/create", {
+      uri: "cloudreve://" + id + "@share/" + collaboratorFolder,
+      type: "folder",
+    });
+    await visible(collaboratorFolder);
+    const child = uri + "/" + collaboratorFolder;
+    await asAdmin(
+      "/file/controls",
+      { uri: child, access: { everyone: 0, guest: 0 } },
+      "PATCH",
+    );
+    await absent(collaboratorFolder, [shared]);
+    await visible(collaboratorFolder, [left, right]);
+    await asAdmin(
+      "/file/controls",
+      { uri: child, access: { everyone: 15 } },
+      "PATCH",
+    );
+    await visible(collaboratorFolder);
     await asAdmin("/share/" + id, undefined, "DELETE");
     await exact(shared, "分享不存在或已过期").waitFor();
     await absent(renamed, [shared]);

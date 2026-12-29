@@ -152,6 +152,20 @@ beforeEach(() => {
 });
 
 describe("live thumbnails", () => {
+  it("can process the next invalidation after a failed thumbnail in only one manager", async () => {
+    const { dispatch, getState } = setup();
+    mocks.thumb.mockReturnValueOnce(() => Promise.reject(new Error("unsupported")));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(dispatch(loadFileThumb(0, file))).resolves.toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
+    expect(Object.keys(getState().fileManager[1].tree)).not.toContain(file.path);
+    dispatch(invalidateLiveTree({ revoked: false }));
+    expect(getState().fileManager[0].tree[file.path]).toBeUndefined();
+  });
+
   it("keeps a pending preview for the same file while the tree is being refreshed", async () => {
     const { dispatch, getState } = setup();
     mocks.thumb.mockReturnValueOnce(() => Promise.resolve({ url: "current" }));

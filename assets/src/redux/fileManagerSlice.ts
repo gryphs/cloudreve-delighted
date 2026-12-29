@@ -292,7 +292,7 @@ export const fileManagerSlice = createSlice({
             // Keep personal branches expanded while reading them again.
             // Never retain an old ACL-protected branch of a share.
             const node = fm.tree[path];
-            if (root || (!node.children && !node.thumb)) delete fm.tree[path];
+            if (root || !node || (!node.children && !node.thumb)) delete fm.tree[path];
             else if (node.children) node.stale = true;
           }
         }
@@ -684,8 +684,12 @@ export const fileManagerSlice = createSlice({
             };
           }
 
-          fm.tree[file.path] = treeCache;
-          if (pathChanged) delete fm.tree[oldPath];
+          // A local update is applied to both managers. The other manager
+          // may never have cached this path (e.g. a failed thumbnail).
+          if (pathChanged && treeCache) {
+            fm.tree[file.path] = treeCache;
+            delete fm.tree[oldPath];
+          }
 
           // change path from parent's child
           if (pathChanged) {
